@@ -59,32 +59,50 @@ SUSPICIOUS_ORG_NAMES = {
 }
 
 
+_DENIAL = re.compile(
+    r"\b(?:no\s+(?:mandatory\s+)?|without\s+(?:an?\s+)?|"
+    r"(?:never|do not|don['’]t|will not|won['’]t)\s+"
+    r"(?:ask(?:\s+(?:you\s+)?for)?|require|request|collect|charge|pay)"
+    r"\s+(?:(?:you|to|provide|share|any|your|an?)\s+)*)$", re.I
+)
+_NOT_REQUIRED = re.compile(r"^\s*(?:is\s+|are\s+)?not\s+(?:required|requested|collected)\b", re.I)
+
+
+def _first_asserted_signal(patterns: list[str], text: str) -> str | None:
+    for pattern in patterns:
+        for match in re.finditer(pattern, text, re.I):
+            prefix = re.split(r"[.!?;:]|\b(?:but|however)\b", text[:match.start()], flags=re.I)[-1]
+            if _DENIAL.search(prefix):
+                continue
+            if _NOT_REQUIRED.match(text[match.end():]):
+                continue
+            return match[0]
+    return None
+
+
 def check_scam_signals(listing: Listing) -> ScamCheckResult:
     """
     Evaluates an opportunity listing against multi-factor risk heuristics.
     Returns non-accusatory risk flags referencing the exact evidence snippet.
     """
     flags: list[RiskFlag] = []
-    text_to_scan = f"{listing.title} {listing.description} {listing.eligibility_text or ''}".lower()
+    text_to_scan = ". ".join((listing.title, listing.description, listing.eligibility_text or ""))
 
     # 1. Fee Request Detection (High Risk)
-    for pattern in FEE_PATTERNS:
-        match = re.search(pattern, text_to_scan, re.IGNORECASE)
-        if match:
-            snippet = match.group(0)
-            flags.append(
-                RiskFlag(
-                    code="FEE_REQUEST",
-                    severity=RiskSeverity.HIGH,
-                    explanation=(
-                        "Possible risk signal: The listing mentions a required fee or financial deposit. "
-                        "Legitimate employers rarely ask applicants to pay registration, training, or deposit fees."
-                    ),
-                    evidence_snippet=snippet,
-                    checked_at=datetime.utcnow(),
-                )
+    snippet = _first_asserted_signal(FEE_PATTERNS, text_to_scan)
+    if snippet:
+        flags.append(
+            RiskFlag(
+                code="FEE_REQUEST",
+                severity=RiskSeverity.HIGH,
+                explanation=(
+                    "Possible risk signal: The listing mentions a required fee or financial deposit. "
+                    "Legitimate employers rarely ask applicants to pay registration, training, or deposit fees."
+                ),
+                evidence_snippet=snippet,
+                checked_at=datetime.utcnow(),
             )
-            break
+        )
 
     # 2. Implausible Urgency or Pressure (Medium Risk)
     for pattern in URGENCY_PATTERNS:
@@ -106,23 +124,20 @@ def check_scam_signals(listing: Listing) -> ScamCheckResult:
             break
 
     # 3. Sensitive Information Requests (High Risk)
-    for pattern in SENSITIVE_INFO_PATTERNS:
-        match = re.search(pattern, text_to_scan, re.IGNORECASE)
-        if match:
-            snippet = match.group(0)
-            flags.append(
-                RiskFlag(
-                    code="SENSITIVE_INFO_REQUEST",
-                    severity=RiskSeverity.HIGH,
-                    explanation=(
-                        "Possible risk signal: The listing appears to request sensitive financial or identity details "
-                        "(e.g., bank account, OTP, card details, or PIN) prior to legitimate employment onboarding."
-                    ),
-                    evidence_snippet=snippet,
-                    checked_at=datetime.utcnow(),
-                )
+    snippet = _first_asserted_signal(SENSITIVE_INFO_PATTERNS, text_to_scan)
+    if snippet:
+        flags.append(
+            RiskFlag(
+                code="SENSITIVE_INFO_REQUEST",
+                severity=RiskSeverity.HIGH,
+                explanation=(
+                    "Possible risk signal: The listing appears to request sensitive financial or identity details "
+                    "(e.g., bank account, OTP, card details, or PIN) prior to legitimate employment onboarding."
+                ),
+                evidence_snippet=snippet,
+                checked_at=datetime.utcnow(),
             )
-            break
+        )
 
     # 4. Personal Email Only Detection (Medium Risk)
     email_matches = re.findall(r"[\w\.-]+@[\w\.-]+\.\w+", text_to_scan)
@@ -165,8 +180,8 @@ def check_scam_signals(listing: Listing) -> ScamCheckResult:
     # 6. Domain Mismatch / Unofficial Hosting (Medium Risk)
     try:
         parsed_url = urlparse(listing.canonical_url)
-        url_netloc = parsed_url.netloc.lower()
-        if any(susp in url_netloc for susp in GENERIC_SUSPICIOUS_DOMAINS):
+        url_netloc = (parsed_url.hostname or "").lower().rstrip(".")
+        if any(url_netloc == domain or url_netloc.endswith(f".{domain}") for domain in GENERIC_SUSPICIOUS_DOMAINS):
             flags.append(
                 RiskFlag(
                     code="DOMAIN_MISMATCH",
@@ -179,7 +194,7 @@ def check_scam_signals(listing: Listing) -> ScamCheckResult:
                     checked_at=datetime.utcnow(),
                 )
             )
-    except Exception:
+    except ValueError:
         pass
 
     # Determine highest severity

@@ -17,6 +17,8 @@ Implements FR-06 and Table 7 / Section 7.3 specifications:
 
 from datetime import date, datetime
 
+import re
+
 import numpy as np
 
 from tools.schemas import (
@@ -38,6 +40,7 @@ DEFAULT_WEIGHTS: dict[str, float] = {
 
 _EMBEDDING_MODEL = None
 _EMBEDDING_FAILED = False
+EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 def _get_embedding_model():
@@ -50,11 +53,15 @@ def _get_embedding_model():
 
     try:
         from sentence_transformers import SentenceTransformer
-        _EMBEDDING_MODEL = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+        _EMBEDDING_MODEL = SentenceTransformer(EMBEDDING_MODEL_NAME, local_files_only=True)
         return _EMBEDDING_MODEL
     except Exception:
         _EMBEDDING_FAILED = True
         return None
+
+
+def semantic_backend() -> str:
+    return EMBEDDING_MODEL_NAME if _get_embedding_model() is not None else "TF-IDF fallback"
 
 
 def _cosine_similarity(vec_a: np.ndarray, vec_b: np.ndarray) -> float:
@@ -78,7 +85,7 @@ def _tf_idf_semantic_fallback(text_a: str, text_b: str) -> float:
 
 
 def _normalize_token(s: str) -> str:
-    return "".join(c.lower() for c in s if c.isalnum() or c.isspace()).strip()
+    return " ".join(s.casefold().split())
 
 
 def calculate_skills_factor(
@@ -89,7 +96,8 @@ def calculate_skills_factor(
     Computes skills match factor and skill gaps.
     Returns: (score, matched_skills, missing_skills, evidence_coverage)
     """
-    if not listing.required_skills:
+    required = {_normalize_token(skill): skill for skill in listing.required_skills if skill.strip()}
+    if not required:
         return None, [], [], 1.0
 
     profile_skills_norm = {_normalize_token(s) for s in profile.skills}
@@ -101,16 +109,13 @@ def calculate_skills_factor(
     matched: list[str] = []
     missing: list[str] = []
 
-    for req in listing.required_skills:
-        norm_req = _normalize_token(req)
-        # Check direct or substring match
-        if any(norm_req == ps or norm_req in ps or ps in norm_req for ps in profile_skills_norm):
+    for norm_req, req in required.items():
+        if norm_req in profile_skills_norm:
             matched.append(req)
         else:
             missing.append(req)
 
-    total_req = len(listing.required_skills)
-    coverage = len(matched) / total_req if total_req > 0 else 1.0
+    coverage = len(matched) / len(required)
     score = coverage  # In ranker_v1, normalized required skill match fraction
 
     return score, matched, missing, coverage
@@ -126,18 +131,19 @@ def calculate_semantic_factor(
     Uses candidate summary (goals + skills + projects) vs job description + title.
     """
     # Build candidate representation
-    cand_parts = [profile.full_name]
-    if preference and preference.target_roles:
-        cand_parts.append("Target roles: " + ", ".join(preference.target_roles))
-    if preference and preference.domains:
-        cand_parts.append("Interests: " + ", ".join(preference.domains))
-    if profile.skills:
-        cand_parts.append("Skills: " + ", ".join(profile.skills))
+    cand_parts = []
+    if preference and any(role.strip() for role in preference.target_roles):
+        cand_parts.append("Target roles: " + ", ".join(role.strip() for role in preference.target_roles if role.strip()))
+    if preference and any(domain.strip() for domain in preference.domains):
+        cand_parts.append("Interests: " + ", ".join(domain.strip() for domain in preference.domains if domain.strip()))
+    if any(skill.strip() for skill in profile.skills):
+        cand_parts.append("Skills: " + ", ".join(skill.strip() for skill in profile.skills if skill.strip()))
     for proj in profile.projects:
-        cand_parts.append(f"Project: {proj.title}. {proj.description}")
+        if proj.title.strip() or proj.description.strip():
+            cand_parts.append(f"Project: {proj.title}. {proj.description}")
     cand_text = " ".join(cand_parts).strip()
 
-    job_text = f"{listing.title}. {listing.organization}. {listing.description}".strip()
+    job_text = ". ".join(part.strip() for part in (listing.title, listing.organization, listing.description) if part.strip())
     if not job_text or not cand_text:
         return None
 
@@ -154,6 +160,10 @@ def calculate_semantic_factor(
     # Linear mapping from [-1, 1] to [0, 1], clipped
     norm_sim = float(np.clip((raw_sim + 1.0) / 2.0, 0.0, 1.0))
     return norm_sim
+
+
+def _contains_term(haystack: str, term: str) -> bool:
+    return bool(term and re.search(rf"(?<!\w){re.escape(term)}(?!\w)", haystack))
 
 
 def calculate_preference_factor(
@@ -175,7 +185,7 @@ def calculate_preference_factor(
     if preference.target_roles:
         assessable += 1
         listing_title_norm = _normalize_token(listing.title)
-        role_matched = any(_normalize_token(role) in listing_title_norm or listing_title_norm in _normalize_token(role) for role in preference.target_roles)
+        role_matched = any(_contains_term(listing_title_norm, _normalize_token(role)) for role in preference.target_roles)
         if role_matched:
             satisfied += 1
             explanations.append(f"Role match: '{listing.title}' matches target roles")
@@ -186,7 +196,7 @@ def calculate_preference_factor(
     if preference.domains:
         assessable += 1
         desc_norm = _normalize_token(f"{listing.title} {listing.description}")
-        domain_matched = any(_normalize_token(d) in desc_norm for d in preference.domains)
+        domain_matched = any(_contains_term(desc_norm, _normalize_token(domain)) for domain in preference.domains)
         if domain_matched:
             satisfied += 1
             explanations.append("Domain match: Job aligns with target domain")
@@ -194,11 +204,11 @@ def calculate_preference_factor(
             explanations.append("Domain non-match: Job does not contain target domain keywords")
 
     # 3. Location match
-    if preference.locations and listing.locations:
+    if preference.locations and (listing.locations or listing.work_mode == WorkMode.REMOTE):
         assessable += 1
         loc_pref_norm = {_normalize_token(l) for l in preference.locations}
         listing_loc_norm = {_normalize_token(l) for l in listing.locations}
-        if listing.work_mode == WorkMode.REMOTE or any(lp in listing_loc_norm or any(lp in ll for ll in listing_loc_norm) for lp in loc_pref_norm):
+        if listing.work_mode == WorkMode.REMOTE or any(_contains_term(location, preferred) for location in listing_loc_norm for preferred in loc_pref_norm):
             satisfied += 1
             explanations.append(f"Location match: Role location {listing.locations} aligns with preferences")
         else:
@@ -214,7 +224,7 @@ def calculate_preference_factor(
             explanations.append(f"Work mode non-match: {listing.work_mode.value} not preferred")
 
     # 5. Stipend preference
-    if preference.min_stipend is not None and listing.stipend is not None:
+    if preference.min_stipend is not None and listing.stipend is not None and listing.currency.upper() == "INR":
         assessable += 1
         if listing.stipend >= preference.min_stipend:
             satisfied += 1
@@ -269,7 +279,9 @@ def score_opportunity(
     """
     Computes transparent hybrid match score with step-by-step audit explanations.
     """
-    weights = dict(custom_weights or DEFAULT_WEIGHTS)
+    weights = DEFAULT_WEIGHTS | (custom_weights or {})
+    if weights.keys() != DEFAULT_WEIGHTS.keys() or any(not np.isfinite(w) or w < 0 for w in weights.values()):
+        raise ValueError("Ranking weights must use known factors and finite non-negative values")
     explanations: list[str] = []
 
     # 1. Skills factor
@@ -282,7 +294,7 @@ def score_opportunity(
     # 2. Semantic fit factor
     semantic_score = calculate_semantic_factor(listing, profile, preference)
     if semantic_score is not None:
-        explanations.append(f"Semantic fit factor: {semantic_score:.2f} (Sentence-Transformers all-MiniLM-L6-v2)")
+        explanations.append(f"Semantic fit factor: {semantic_score:.2f} (semantic similarity)")
     else:
         explanations.append("Semantic fit factor: Unavailable")
 

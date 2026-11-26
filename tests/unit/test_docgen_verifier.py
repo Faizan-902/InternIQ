@@ -118,7 +118,7 @@ def test_claim_verifier_flags_unsupported_technical_skill(candidate_profile):
     sentence = "Designed backend microservices in Go and deployed with Docker containers."
     audit = verifier.verify_sentence(sentence, claim_id="test_c1")
     assert audit.status == ClaimStatus.UNSUPPORTED
-    assert "go" in audit.audit_note.lower() or "docker" in audit.audit_note.lower()
+    assert not audit.supporting_fact_ids
 
 
 def test_llm_adapter_with_grounded_response(sample_listing, candidate_profile):
@@ -126,14 +126,14 @@ def test_llm_adapter_with_grounded_response(sample_listing, candidate_profile):
     def mock_compliant_llm(prompt: str) -> dict:
         return {
             "bullets": [
-                "Engineered agentic workflow assistant using Python and LangGraph.",
+                "Agentic Workflow Orchestrator: Built an autonomous multi-agent system in Python and LangGraph with automated verification",
                 "Proficient in Python and machine learning pipelines.",
             ],
             "cover_letter": (
                 "Dear Hiring Team at Nova AI Labs,\n\n"
                 "I am writing to express my strong interest in the Machine Learning Intern role. "
-                "I am currently pursuing my B.Tech Computer Science & Engineering at S-VYASA University. "
-                "My technical foundation includes proficiency in Python and PyTorch.\n\n"
+                "My education includes B.Tech Computer Science & Engineering at S-VYASA University. "
+                "My skills include Python, PyTorch.\n\n"
                 "Sincerely,\nMohd Faizan Khan"
             ),
         }
@@ -142,6 +142,7 @@ def test_llm_adapter_with_grounded_response(sample_listing, candidate_profile):
     assert draft.is_fully_grounded is True
     assert draft.unsupported_claim_count == 0
     assert len(draft.tailored_resume_bullets) == 2
+    assert draft.version == 1
 
 
 def test_llm_adapter_catches_hallucinating_model_and_repairs(sample_listing, candidate_profile):
@@ -183,3 +184,44 @@ def test_llm_adapter_gracefully_falls_back_on_exception(sample_listing, candidat
     assert len(draft.tailored_resume_bullets) > 0
     assert "Nova AI Labs" in draft.cover_letter
 
+
+
+@pytest.mark.parametrize("claim", [
+    "Used Python to improve performance by 93%.",
+    "I look forward to discussing my application because I shipped Python tools.",
+    "Promoted twice.",
+])
+def test_unverified_assertions_are_never_counted_as_grounded(candidate_profile, claim):
+    result = ClaimVerifier(candidate_profile).verify_sentence(claim, "claim")
+    assert result.status == ClaimStatus.UNSUPPORTED
+
+
+def test_missing_education_and_unconfirmed_fact(sample_listing, candidate_profile):
+    candidate_profile.education = []
+    candidate_profile.skills = []
+    candidate_profile.projects = []
+    candidate_profile.confirmed_facts[0].confirmed_by_user = False
+    candidate_profile.confirmed_facts = candidate_profile.confirmed_facts[:1]
+    draft = generate_application_draft(sample_listing, candidate_profile)
+    assert draft.is_fully_grounded
+    assert not draft.tailored_resume_bullets
+    assert "education" not in draft.cover_letter.casefold()
+
+
+def test_malformed_llm_fields_fall_back(sample_listing, candidate_profile):
+    draft = generate_application_draft_llm(
+        sample_listing, candidate_profile, lambda _: {"bullets": "not a list", "cover_letter": ["not a string"]}
+    )
+    assert draft.is_fully_grounded
+    assert draft.draft_id.startswith("draft_opp_")
+
+
+def test_unsupported_cover_letter_is_replaced(sample_listing, candidate_profile):
+    claim = "Used Python to improve performance by 93%."
+    draft = generate_application_draft_llm(
+        sample_listing, candidate_profile,
+        lambda _: {"bullets": ["My skills include Python."], "cover_letter": claim},
+    )
+    assert draft.is_fully_grounded
+    assert claim not in draft.cover_letter
+    assert draft.tailored_resume_bullets == ["My skills include Python."]

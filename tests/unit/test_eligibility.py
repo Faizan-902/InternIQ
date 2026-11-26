@@ -127,3 +127,27 @@ def test_hard_work_mode_constraint(base_listing, base_profile):
     result = check_eligibility(base_listing, base_profile, preference=preference, current_date=ref_date)
     assert result.verdict == EligibilityVerdict.INELIGIBLE
     assert any("Work mode conflict" in d for d in result.disqualifiers)
+
+
+def test_academic_requirements_belong_to_one_credential(base_listing, base_profile):
+    first = base_profile.education[0]
+    base_profile.education = [
+        first.model_copy(update={"graduation_year": 2024}),
+        first.model_copy(update={"branch": "Mechanical Engineering", "cgpa": 7.0}),
+    ]
+    result = check_eligibility(base_listing, base_profile, current_date=date(2026, 11, 15))
+    assert result.verdict == EligibilityVerdict.INELIGIBLE
+
+
+def test_generic_degree_and_unknown_work_mode_require_review(base_listing, base_profile):
+    base_profile.education[0].degree = "B.Tech"
+    base_profile.education[0].branch = None
+    base_listing.work_mode = WorkMode.UNKNOWN
+    preference = Preference(
+        profile_id=base_profile.profile_id, work_modes=[WorkMode.REMOTE],
+        constraints={"hard_work_mode": True},
+    )
+    result = check_eligibility(base_listing, base_profile, preference, date(2026, 11, 15))
+    assert result.verdict == EligibilityVerdict.UNKNOWN
+    assert any("branch" in reason for reason in result.unknown_factors)
+    assert any("work mode" in reason for reason in result.unknown_factors)

@@ -119,3 +119,13 @@ def test_domain_mismatch_flagged():
     )
     result = check_scam_signals(listing)
     assert any(f.code == "DOMAIN_MISMATCH" for f in result.flags)
+
+
+def test_explicit_denials_are_not_treated_as_requests():
+    listing = Listing(
+        listing_id="clear-policy", source_id="csv", source_record_id="policy",
+        canonical_url="https://example.com/apply", title="Engineering intern",
+        organization="Example Company",
+        description="There is no application fee. We never ask for your bank account details.",
+    )
+    assert not check_scam_signals(listing).is_suspicious

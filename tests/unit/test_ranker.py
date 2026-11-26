@@ -197,3 +197,40 @@ def test_ranking_sorts_descending(candidate_profile, candidate_preference):
     assert ranked[0][0].listing_id == "best_match"
     assert ranked[1][0].listing_id == "low_match"
     assert ranked[0][1].total_score > ranked[1][1].total_score
+
+
+def test_skill_matching_preserves_language_identity(candidate_profile):
+    candidate_profile.skills = ["JavaScript", "C++", "", "React"]
+    candidate_profile.projects = []
+    listing = Listing(
+        listing_id="languages", source_id="csv", source_record_id="1",
+        canonical_url="https://example.com/internship", title="Developer intern",
+        organization="Example", description="Development work.",
+        required_skills=["Java", "C", "react", "REACT", ""],
+    )
+    score, matched, missing, coverage = calculate_skills_factor(listing, candidate_profile)
+    assert [skill.casefold() for skill in matched] == ["react"]
+    assert missing == ["Java", "C"]
+    assert score == coverage == pytest.approx(1 / 3)
+
+
+def test_blank_candidate_evidence_has_no_semantic_score(candidate_profile):
+    from tools.ranker import calculate_semantic_factor
+    from tools.schemas import Project
+    candidate_profile.skills = ["", " "]
+    candidate_profile.projects = [Project(title=" ", description="")]
+    preference = Preference(profile_id=candidate_profile.profile_id, target_roles=[" "], domains=[""])
+    listing = Listing(
+        listing_id="empty-evidence", source_id="csv", source_record_id="1",
+        canonical_url="", title="Developer", organization="Example", description="Build software.",
+    )
+    assert calculate_semantic_factor(listing, candidate_profile, preference) is None
+
+
+def test_empty_listing_has_no_semantic_score(candidate_profile):
+    from tools.ranker import calculate_semantic_factor
+    listing = Listing(
+        listing_id="empty-listing", source_id="csv", source_record_id="1",
+        canonical_url="", title=" ", organization="", description=" ",
+    )
+    assert calculate_semantic_factor(listing, candidate_profile) is None
