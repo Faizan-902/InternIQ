@@ -1,0 +1,44 @@
+{
+  "name": "interniq-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 5174",
+    "build": "next build",
+    "start": "next start --port 5174",
+    "preview": "next start --port 5174",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3",
+    "@fontsource-variable/jetbrains-mono": "^5.3",
+    "csv-parse": "^7.0.3",
+    "lucide-react": "^0.475.0",
+    "mammoth": "^1",
+    "next": "15.5.29",
+    "pdf-lib": "^1.17",
+    "pdf-parse": "^2.4.5",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "postcss": "^8.5.33",
+    "typescript": "~5.7.2"
+  },
+  "engines": {
+    "node": ">=22.3.0"
+  },
+  "overrides": {
+    "postcss": "$postcss"
+  }
+}

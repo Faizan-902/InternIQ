@@ -1,0 +1,115 @@
+export type ShowcaseView = 'hero' | 'workflow' | 'discover' | 'studio' | 'team';
+export type PortalView = 'app-profile' | 'app-discover' | 'app-studio' | 'app-apply' | 'app-tracker';
+export type ActiveView = ShowcaseView | PortalView;
+
+export type EligibilityStatus = 'ELIGIBLE' | 'INELIGIBLE' | 'UNKNOWN';
+
+export interface ScoreBreakdown {
+  technical: number;
+  experience: number;
+  location: number;
+}
+
+export interface InternshipOpportunity {
+  id: string;
+  company: string;
+  role: string;
+  location: string;
+  matchScore: number;
+  eligible: EligibilityStatus;
+  eligibilityReasons: string[];
+  scamSignal: boolean;
+  scamReason?: string;
+  breakdown: ScoreBreakdown;
+  missingSkills: string[];
+  deadline: string;
+  applyUrl: string;
+  portalVerified: boolean;
+  description?: string;
+  source?: ListingSource['source'];
+  deadlineDate?: string | null;
+  matchedSkills?: string[];
+  evidence?: string[];
+}
+
+export interface StudentProfile {
+  name: string;
+  email: string;
+  degree: string;
+  graduationYear: number | null;
+  skills: string[];
+  rolesPreference: string[];
+  locationsPreference: string[];
+  resumeParsed: boolean;
+  rawFilename?: string;
+  branch?: string;
+  projects?: string[];
+  customPreferences?: string[];
+  skillsPreference?: string[];
+  gpa?: number;
+  gpaScale?: number;
+}
+
+export interface TailoredPacket {
+  opportunityId: string;
+  tailoredBullets: string[];
+  coverLetter: string;
+  profileFactsVerified: boolean;
+  approved: boolean;
+  audit?: string[];
+}
+
+export type ResumeIdentity = Pick<StudentProfile, 'name' | 'email' | 'degree' | 'branch' | 'graduationYear' | 'skills'>;
+
+export type ApplicationStatus = 'Saved' | 'Packet Approved' | 'Applied' | 'Shortlisted' | 'Interview' | 'Rejected';
+
+export interface TrackerItem {
+  id: string;
+  opportunityId: string;
+  company: string;
+  role: string;
+  status: ApplicationStatus;
+  timestamp: string;
+  deadline: string;
+  notes?: string;
+  confirmedAt?: string;
+  packetSnapshot?: TailoredPacket;
+  resumeProfile?: ResumeIdentity;
+  deadlineDate?: string | null;
+}
+
+export type AgentStep =
+  | '01 PERCEIVE'
+  | '02 PLAN'
+  | '03 ACT'
+  | '04 OBSERVE'
+  | '05 VET'
+  | '06 RANK'
+  | '07 GENERATE'
+  | '08 APPROVE'
+  | '09 RECORD';
+
+export interface AgentProgressEvent {
+  step: AgentStep;
+  agent: string;
+  message: string;
+  timestamp: string;
+  opportunities?: InternshipOpportunity[];
+  error?: string;
+}
+
+export interface ListingSource {
+  id: string;
+  company: string;
+  role: string;
+  location: string;
+  description: string;
+  requiredSkills: string[];
+  eligibleYears: number[];
+  branches: string[];
+  deadlineDate: string | null;
+  minGpa?: number;
+  gpaScale?: number;
+  url: string;
+  source: 'catalog' | 'csv' | 'url';
+}

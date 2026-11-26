@@ -1,0 +1,8 @@
+services:
+  interniq:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
+    restart: unless-stopped

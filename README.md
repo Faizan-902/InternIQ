@@ -83,13 +83,61 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Run Verification Tests
-```bash
-pytest tests/ -v
-```
-*Current test suite status: **31 / 31 PASSED** across unit and scenario tests.*
+## InternIQ website and HTTP API
 
-### 4. Run Evaluation Suite
+Use Node.js 22.3 or newer.
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open [InternIQ](http://127.0.0.1:5174/) to explore Team HumanBot’s project, try the match demo, or open the student portal. The portal keeps your profile, preferences, drafts, and tracking data in this browser.
+
+The Next.js service exposes API routes at `http://127.0.0.1:5174/api/`. Use `GET /api/opportunities` to read the practice catalog, `POST /api/profile/sample` to load a sample profile, or `POST /api/profile/upload` with a multipart PDF or DOCX file up to 5 MB. Route examples are in `web/tests/portal-api.test.mjs`.
+
+The TypeScript routes run without API keys. The catalog includes illustrative requirements and dates plus labelled risk examples. The source importer accepts an HTTPS URL with optional posting text or a CSV. It reads public Greenhouse and Lever postings when their APIs are reachable. Missing eligibility requirements stay unverified. CSV headers include `title,company,url,description,location,deadline,required_skills,eligible_years,eligible_branches,min_gpa,gpa_scale`.
+
+The résumé is parsed for the upload request. The Next.js service does not retain the uploaded file.
+
+### Optional Python ranking service
+
+Run the existing FastAPI backend locally:
+
+```bash
+source .venv/bin/activate
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` in `web/.env.local` and restart Next.js. The server may use the Python semantic ranking endpoint and falls back to the built-in scorer on failure. The HTTP API also runs without FastAPI.
+
+### Production build and Vercel
+
+```bash
+cd web
+npm run typecheck
+npm run lint
+npm run build
+npm start
+```
+
+For Vercel, import the repository and set the Root Directory to `web`, the preset to **Next.js**, and the Node.js version to 22 or later. Configure `NEXT_PUBLIC_API_URL` only if a hosted FastAPI ranking service is available. Docker users can run `docker compose up --build` from the repository root and call [the catalog API on port 8000](http://127.0.0.1:8000/api/opportunities).
+
+---
+
+## 🧪 Verification Tests & Evaluation
+
+### Run Test Suite
+```bash
+# From the repository root
+pytest tests/ -v
+# With the Next.js app running on port 5174
+node --test web/tests/portal-api.test.mjs
+```
+*Current test suite status: **181 / 181 PASSED** across all unit and scenario tests.*
+
+### Run Evaluation Suite
 ```bash
 python -m eval.run_eval
 ```
@@ -108,3 +156,10 @@ Detailed task-by-task documentation and integration guides authored by **Mohd Fa
 - [Task 5: Grounded Document Generator & Claim Verifier](docs/NOTES_TASK5_DOCGEN_VERIFIER.md)
 - [Task 6: Evaluation Benchmarks, Harness & Scenario Tests](docs/NOTES_TASK6_EVALUATION.md)
 - [Evaluation Report Markdown](eval/results/evaluation_report.md)
+
+
+### Full Python workflow and pilot collection
+
+The complete verification and approval graph is available through POST /api/agent/run on the optional Python backend. It streams actual node results, pauses for packet review, and records a confirmed decision through SQLite. See [Application pipeline](docs/APPLICATION_PIPELINE.md) for the Python schemas and resume endpoint.
+
+The pilot harness can generate blank counterbalanced records and analyze supplied measurements. The repository's pilot results use synthetic sessions. Actual participant sessions are still required. See [Pilot study collection protocol](docs/PILOT_STUDY_PROTOCOL.md).
