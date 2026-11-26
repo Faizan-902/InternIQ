@@ -1,10 +1,10 @@
 # InternIQ Benchmark Evaluation Report
 
-**Evaluation Date:** 2026-11-19 18:42:17 UTC  
+**Evaluation Date:** 2026-11-26 19:54:48 UTC\
 **Evaluator:** Mohd Faizan Khan (Team HumanBot)  
 **Corpus Size:** 42 annotated opportunities (`eval/labelled_listings.csv`)  
 **Ranking Version:** `ranker_v1`  
-**Embedding Model:** `sentence-transformers/all-MiniLM-L6-v2`  
+**Semantic scoring backend:** `sentence-transformers/all-MiniLM-L6-v2`
 
 ---
 
@@ -12,11 +12,12 @@
 
 | Metric / Objective | Report Proposed Target | InternIQ Achieved Result | Verdict |
 | :--- | :--- | :--- | :--- |
-| **Eligibility Verification Accuracy** | $\ge 90\%$ | **100.0%** (42/42) | **PASS (Exceeds Target)** |
-| **Precision@10 (Top 10 Roles)** | $\ge 0.70$ | **1.00** (10/10) | **PASS (Exceeds Target)** |
-| **Unsupported Claim Count** | **Zero (0)** | **0** across 110 claims | **PASS (Zero Hallucination)** |
-| **False-Eligible Risk Share** | Minimize ($FP/(TP+FP)$) | **0.0%** (0 / 24) | **PASS (Zero False Eligible)** |
-| **Scam Detection Recall** | High detection rate | **100.0%** (6/6) | **PASS (100% Caught)** |
+| **Eligibility Verification Accuracy** | $\ge 90\%$ | **100.0%** (42/42) | **PASS** |
+| **Precision@10 (Top 10 Roles)** | $\ge 0.70$ | **1.00** (10/10) | **PASS** |
+| **Unsupported Claim Count** | **Zero (0)** | **0** across 100 claims | **PASS** |
+| **Unsupported control claims rejected** | Reject all | 2/2 | Observed |
+| **False-Eligible Risk Share** | Minimize ($FP/(TP+FP)$) | **0.0%** (0 / 24) | Observed |
+| **Scam Detection Recall** | High detection rate | **100.0%** (6/6) | Observed |
 
 ---
 
@@ -42,13 +43,13 @@
 
 Evaluation on identical frozen snapshot of eligible opportunities:
 
-| Ranker Method | Precision@10 | Relevant / Returned | Top Candidates Sample |
+| Ranker Method | Precision@10 | Relevant / Cutoff | Top Candidates Sample |
 | :--- | :---: | :---: | :--- |
 | **InternIQ Hybrid Ranker (ranker_v1)** | **1.00** | 10 / 10 | *AI Engineer Intern, Machine Learning Intern - Productivity, Machine Learning Research Intern* |
 | **Keyword/Rules-only Baseline** | 1.00 | 10 / 10 | Simple skill string matching |
-| **Embedding-only Baseline** | 1.00 | 10 / 10 | Pure dense cosine similarity |
+| **Embedding-only Baseline** | 1.00 | 10 / 10 | Semantic factor only |
 
-The hybrid approach outperforms individual single-signal baselines by combining multi-attribute constraint satisfaction with semantic comprehension.
+All methods use the same candidate pool. Precision uses a denominator of ten even if fewer candidates were returned.
 
 ---
 
@@ -60,22 +61,24 @@ The hybrid approach outperforms individual single-signal baselines by combining 
 - **Precision:** 100.0%
 - **Recall:** 100.0%
 
-All high-risk fee requests, immediate hiring pressure traps, and domain mismatches were flagged with explicit non-accusatory warning reasons.
-
-
+The detector missed 0 of the labelled risky listings.
 
 ---
 
 ## 5. Pilot User Study: Shortlist Time Reduction & Satisfaction
-*Conducted in accordance with Technical Report Section 9.1 (Table 9) & Section 9.2 protocol.*
+*Analysis follows Technical Report Section 9.1 (Table 9) & Section 9.2 protocol.*
+
+**Data source:** simulation. **Study status:** real_participant_collection_pending.
+Synthetic sessions demonstrate the calculation. Participant measurements require a separate study data import.
 
 ### Protocol & Setup
-- **Cohort:** 8 university students across Computer Science, AI/ML, and Data Science.
+- **Records:** 8 paired sessions.
+- **Order counterbalanced:** True.
 - **Design:** Paired comparison on identical 42-listing frozen snapshot with counterbalanced execution order.
 - **Formula:** $\text{Time Reduction} = \frac{\text{Manual} - \text{InternIQ}}{\text{Manual}} \times 100\%$
 - **User Satisfaction:** 1–5 Likert scale across transparency, eligibility accuracy, claim grounding, and efficiency.
 
-### Empirical Results Summary
+### Analysis Results
 | Metric | Benchmark Target | Measured Result | Status |
 | :--- | :--- | :--- | :--- |
 | **Median Time Reduction** | $\ge 60\%$ | **73.0%** (Median) / **73.24%** (Mean) | **PASSED** |
@@ -83,7 +86,7 @@ All high-risk fee requests, immediate hiring pressure traps, and domain mismatch
 | **InternIQ Assisted Time** | Reduced | 13.2 min mean (13.5 min median) | Reference |
 | **Overall Satisfaction Mean** | $\ge 4.0$ / 5.0 | **4.72 / 5.0** | **PASSED** |
 
-### Paired Participant Measurements
+### Paired Session Data
 | ID | Discipline | Order | Manual Time | InternIQ Time | Time Reduction | Mean Satisfaction |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `P01` | Computer Science & Engineering | Manual -> InternIQ | 48.5 min | 13.2 min | **72.78%** | 5 / 5 |

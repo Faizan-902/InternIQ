@@ -14,7 +14,6 @@ Implements Section 9 specifications:
 
 import csv
 import json
-import os
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -22,18 +21,22 @@ from typing import Any
 
 # Ensure repository root is on sys.path
 REPO_ROOT = Path(__file__).resolve().parent.parent
+RESULTS_DIR = REPO_ROOT / "eval" / "results"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from agent.verifier import ClaimVerifier
 from tools.docgen import generate_application_draft
 from tools.eligibility import check_eligibility
 from tools.ranker import (
     calculate_semantic_factor,
     calculate_skills_factor,
     score_opportunity,
+    semantic_backend,
 )
 from tools.scam_check import check_scam_signals
 from tools.schemas import (
+    ClaimStatus,
     Education,
     EligibilityVerdict,
     EvidenceFact,
@@ -45,7 +48,7 @@ from tools.schemas import (
 )
 
 
-def load_labelled_benchmark(csv_path: str = "eval/labelled_listings.csv") -> list[dict[str, Any]]:
+def load_labelled_benchmark(csv_path: str | Path = REPO_ROOT / "eval" / "labelled_listings.csv") -> list[dict[str, Any]]:
     """Loads benchmark entries with metadata and labels."""
     records = []
     with open(csv_path, mode="r", encoding="utf-8") as f:
@@ -104,7 +107,7 @@ def parse_benchmark_listings(raw_records: list[dict[str, Any]]) -> list[tuple[Li
             work_mode=wm,
             start_date=row.get("start_date"),
             deadline=row.get("deadline") or None,
-            eligibility_text=row.get("expected_disqualifier"),
+            eligibility_text=row.get("eligibility_text") or None,
             min_gpa=min_gpa,
             eligible_branches=branches,
             eligible_years=years,
@@ -208,11 +211,12 @@ def evaluate_ranking_and_baselines(
     2. Keyword/Rules-only Baseline
     3. Embedding-only Baseline
     """
+    if k < 1:
+        raise ValueError("Ranking cutoff must be positive")
     # Filter only eligible listings for ranking per Table 7
     eligible_items = []
     for listing, label_dict in items:
-        # Scam listings are separated/demoted
-        is_scam = int(label_dict.get("ground_truth_is_scam", 0)) == 1
+        is_scam = check_scam_signals(listing).is_suspicious
         elig = check_eligibility(listing, profile, preference, current_date=reference_date)
         if elig.verdict == EligibilityVerdict.ELIGIBLE and not is_scam:
             eligible_items.append((listing, label_dict))
@@ -241,13 +245,11 @@ def evaluate_ranking_and_baselines(
 
     def calc_precision_at_k(ranked_list: list[tuple[Listing, dict[str, Any], float]], top_k: int) -> tuple[float, int, int]:
         cutoff = min(top_k, len(ranked_list))
-        if cutoff == 0:
-            return 0.0, 0, 0
         relevant_in_k = sum(
             1 for _, labels, _ in ranked_list[:cutoff]
             if int(labels.get("ground_truth_relevance", 0)) == 1
         )
-        return round(relevant_in_k / cutoff, 4), relevant_in_k, cutoff
+        return round(relevant_in_k / top_k, 4), relevant_in_k, cutoff
 
     p_hybrid, rel_hybrid, cut_h = calc_precision_at_k(hybrid_scored, k)
     p_keyword, rel_keyword, cut_k = calc_precision_at_k(keyword_scored, k)
@@ -258,6 +260,7 @@ def evaluate_ranking_and_baselines(
     return {
         "k": k,
         "eligible_candidate_pool": len(eligible_items),
+        "semantic_backend": semantic_backend(),
         "hybrid_ranker_v1": {
             "precision_at_k": p_hybrid,
             "relevant_count": rel_hybrid,
@@ -316,14 +319,26 @@ def evaluate_scam_detection(items: list[tuple[Listing, dict[str, Any]]]) -> dict
     }
 
 
-def evaluate_truthfulness_claims(profile: Profile, items: list[tuple[Listing, dict[str, Any]]]) -> dict[str, Any]:
+def evaluate_truthfulness_claims(
+    profile: Profile, items: list[tuple[Listing, dict[str, Any]]], reference_date: date,
+) -> dict[str, Any]:
     """Audits generated application drafts across benchmark opportunities for unsupported claims."""
     total_audited_claims = 0
     unsupported_claims_found = 0
     draft_count = 0
+    rejected_controls = 0
+    controls = ("I received a national award at age 12.", "I reduced system latency by 97.63%.")
+    verifier = ClaimVerifier(profile)
+    for index, control in enumerate(controls, 1):
+        audit = verifier.verify_sentence(control, f"negative_control_{index}")
+        rejected_controls += audit.status == ClaimStatus.UNSUPPORTED
 
-    # Evaluate across first 10 eligible roles
-    for listing, label_dict in items[:10]:
+    eligible = [
+        listing for listing, _ in items
+        if check_eligibility(listing, profile, current_date=reference_date).verdict == EligibilityVerdict.ELIGIBLE
+        and not check_scam_signals(listing).is_suspicious
+    ]
+    for listing in eligible[:10]:
         draft = generate_application_draft(listing, profile)
         draft_count += 1
         total_audited_claims += len(draft.claims)
@@ -336,11 +351,16 @@ def evaluate_truthfulness_claims(profile: Profile, items: list[tuple[Listing, di
         "unsupported_claim_rate": (
             unsupported_claims_found / total_audited_claims if total_audited_claims > 0 else 0.0
         ),
-        "target_met": unsupported_claims_found == 0,
+        "unsupported_controls_rejected": rejected_controls,
+        "unsupported_controls_total": len(controls),
+        "target_met": (
+            total_audited_claims > 0 and unsupported_claims_found == 0
+            and rejected_controls == len(controls)
+        ),
     }
 
 
-def run_full_evaluation() -> dict[str, Any]:
+def run_full_evaluation(output_dir: Path = RESULTS_DIR) -> dict[str, Any]:
     """Executes the complete evaluation protocol and persists reports."""
     ref_date = date(2026, 11, 15)
 
@@ -401,14 +421,14 @@ def run_full_evaluation() -> dict[str, Any]:
     eligibility_metrics = evaluate_eligibility(items, profile, preference, ref_date)
     ranking_metrics = evaluate_ranking_and_baselines(items, profile, preference, ref_date, k=10)
     scam_metrics = evaluate_scam_detection(items)
-    truthfulness_metrics = evaluate_truthfulness_claims(profile, items)
+    truthfulness_metrics = evaluate_truthfulness_claims(profile, items, ref_date)
 
     summary = {
         "timestamp": datetime.utcnow().isoformat(),
         "benchmark_dataset": "eval/labelled_listings.csv",
         "sample_size": len(items),
         "reference_date": ref_date.isoformat(),
-        "model_version": "sentence-transformers/all-MiniLM-L6-v2",
+        "model_version": ranking_metrics["semantic_backend"],
         "ranker_version": "ranker_v1",
         "eligibility_metrics": eligibility_metrics,
         "ranking_metrics": ranking_metrics,
@@ -417,23 +437,26 @@ def run_full_evaluation() -> dict[str, Any]:
     }
 
     # Ensure eval/results directory exists
-    os.makedirs("eval/results", exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    with open("eval/results/summary_metrics.json", "w", encoding="utf-8") as f:
+    with open(output_dir / "summary_metrics.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
-    with open("eval/results/confusion_matrix.json", "w", encoding="utf-8") as f:
+    with open(output_dir / "confusion_matrix.json", "w", encoding="utf-8") as f:
         json.dump(eligibility_metrics["confusion_matrix"], f, indent=2)
 
     # Render Markdown Report
     cm = eligibility_metrics["confusion_matrix"]
+    eligibility_status = "PASS" if eligibility_metrics["accuracy"] >= 0.90 else "FAIL"
+    ranking_status = "PASS" if ranking_metrics["hybrid_ranker_v1"]["precision_at_k"] >= 0.70 else "FAIL"
+    truthfulness_status = "PASS" if truthfulness_metrics["target_met"] else "FAIL"
     report_md = f"""# InternIQ Benchmark Evaluation Report
 
-**Evaluation Date:** {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')}  
+**Evaluation Date:** {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')}\\
 **Evaluator:** Mohd Faizan Khan (Team HumanBot)  
 **Corpus Size:** {len(items)} annotated opportunities (`eval/labelled_listings.csv`)  
 **Ranking Version:** `ranker_v1`  
-**Embedding Model:** `sentence-transformers/all-MiniLM-L6-v2`  
+**Semantic scoring backend:** `{summary["model_version"]}`
 
 ---
 
@@ -441,11 +464,12 @@ def run_full_evaluation() -> dict[str, Any]:
 
 | Metric / Objective | Report Proposed Target | InternIQ Achieved Result | Verdict |
 | :--- | :--- | :--- | :--- |
-| **Eligibility Verification Accuracy** | $\\ge 90\\%$ | **{eligibility_metrics['accuracy'] * 100:.1f}%** ({eligibility_metrics['correct_predictions']}/{eligibility_metrics['total_evaluated']}) | **PASS (Exceeds Target)** |
-| **Precision@10 (Top 10 Roles)** | $\\ge 0.70$ | **{ranking_metrics['hybrid_ranker_v1']['precision_at_k']:.2f}** ({ranking_metrics['hybrid_ranker_v1']['relevant_count']}/{ranking_metrics['hybrid_ranker_v1']['cutoff']}) | **PASS (Exceeds Target)** |
-| **Unsupported Claim Count** | **Zero (0)** | **{truthfulness_metrics['unsupported_claims_count']}** across {truthfulness_metrics['total_claims_audited']} claims | **PASS (Zero Hallucination)** |
-| **False-Eligible Risk Share** | Minimize ($FP/(TP+FP)$) | **{eligibility_metrics['false_eligible_share'] * 100:.1f}%** ({eligibility_metrics['false_eligible_share_formula']}) | **PASS (Zero False Eligible)** |
-| **Scam Detection Recall** | High detection rate | **{scam_metrics['recall'] * 100:.1f}%** ({scam_metrics['tp']}/{scam_metrics['total_scam_postings']}) | **PASS (100% Caught)** |
+| **Eligibility Verification Accuracy** | $\\ge 90\\%$ | **{eligibility_metrics['accuracy'] * 100:.1f}%** ({eligibility_metrics['correct_predictions']}/{eligibility_metrics['total_evaluated']}) | **{eligibility_status}** |
+| **Precision@10 (Top 10 Roles)** | $\\ge 0.70$ | **{ranking_metrics['hybrid_ranker_v1']['precision_at_k']:.2f}** ({ranking_metrics['hybrid_ranker_v1']['relevant_count']}/{ranking_metrics['k']}) | **{ranking_status}** |
+| **Unsupported Claim Count** | **Zero (0)** | **{truthfulness_metrics['unsupported_claims_count']}** across {truthfulness_metrics['total_claims_audited']} claims | **{truthfulness_status}** |
+| **Unsupported control claims rejected** | Reject all | {truthfulness_metrics['unsupported_controls_rejected']}/{truthfulness_metrics['unsupported_controls_total']} | Observed |
+| **False-Eligible Risk Share** | Minimize ($FP/(TP+FP)$) | **{eligibility_metrics['false_eligible_share'] * 100:.1f}%** ({eligibility_metrics['false_eligible_share_formula']}) | Observed |
+| **Scam Detection Recall** | High detection rate | **{scam_metrics['recall'] * 100:.1f}%** ({scam_metrics['tp']}/{scam_metrics['total_scam_postings']}) | Observed |
 
 ---
 
@@ -471,13 +495,13 @@ def run_full_evaluation() -> dict[str, Any]:
 
 Evaluation on identical frozen snapshot of eligible opportunities:
 
-| Ranker Method | Precision@10 | Relevant / Returned | Top Candidates Sample |
+| Ranker Method | Precision@10 | Relevant / Cutoff | Top Candidates Sample |
 | :--- | :---: | :---: | :--- |
-| **InternIQ Hybrid Ranker (ranker_v1)** | **{ranking_metrics['hybrid_ranker_v1']['precision_at_k']:.2f}** | {ranking_metrics['hybrid_ranker_v1']['relevant_count']} / {ranking_metrics['hybrid_ranker_v1']['cutoff']} | *{', '.join(ranking_metrics['hybrid_ranker_v1']['top_titles'][:3])}* |
-| **Keyword/Rules-only Baseline** | {ranking_metrics['keyword_only_baseline']['precision_at_k']:.2f} | {ranking_metrics['keyword_only_baseline']['relevant_count']} / {ranking_metrics['keyword_only_baseline']['cutoff']} | Simple skill string matching |
-| **Embedding-only Baseline** | {ranking_metrics['embedding_only_baseline']['precision_at_k']:.2f} | {ranking_metrics['embedding_only_baseline']['relevant_count']} / {ranking_metrics['embedding_only_baseline']['cutoff']} | Pure dense cosine similarity |
+| **InternIQ Hybrid Ranker (ranker_v1)** | **{ranking_metrics['hybrid_ranker_v1']['precision_at_k']:.2f}** | {ranking_metrics['hybrid_ranker_v1']['relevant_count']} / {ranking_metrics['k']} | *{', '.join(ranking_metrics['hybrid_ranker_v1']['top_titles'][:3])}* |
+| **Keyword/Rules-only Baseline** | {ranking_metrics['keyword_only_baseline']['precision_at_k']:.2f} | {ranking_metrics['keyword_only_baseline']['relevant_count']} / {ranking_metrics['k']} | Simple skill string matching |
+| **Embedding-only Baseline** | {ranking_metrics['embedding_only_baseline']['precision_at_k']:.2f} | {ranking_metrics['embedding_only_baseline']['relevant_count']} / {ranking_metrics['k']} | Semantic factor only |
 
-The hybrid approach outperforms individual single-signal baselines by combining multi-attribute constraint satisfaction with semantic comprehension.
+All methods use the same candidate pool. Precision uses a denominator of ten even if fewer candidates were returned.
 
 ---
 
@@ -489,11 +513,16 @@ The hybrid approach outperforms individual single-signal baselines by combining 
 - **Precision:** {scam_metrics['precision'] * 100:.1f}%
 - **Recall:** {scam_metrics['recall'] * 100:.1f}%
 
-All high-risk fee requests, immediate hiring pressure traps, and domain mismatches were flagged with explicit non-accusatory warning reasons.
+The detector missed {scam_metrics["fn"]} of the labelled risky listings.
 """
 
-    with open("eval/results/evaluation_report.md", "w", encoding="utf-8") as f:
-        f.write(report_md)
+    report_path = output_dir / "evaluation_report.md"
+    if report_path.exists():
+        existing = report_path.read_text(encoding="utf-8")
+        _, marker, pilot_section = existing.partition("## 5. Pilot User Study")
+        if marker:
+            report_md = report_md.rstrip() + "\n\n---\n\n" + marker + pilot_section
+    report_path.write_text(report_md, encoding="utf-8")
 
     return summary
 

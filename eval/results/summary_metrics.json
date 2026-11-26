@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-19T18:42:17.411894",
+  "timestamp": "2026-11-26T19:54:48.256914",
   "benchmark_dataset": "eval/labelled_listings.csv",
   "sample_size": 42,
   "reference_date": "2026-11-15",
@@ -58,6 +58,7 @@
   "ranking_metrics": {
     "k": 10,
     "eligible_candidate_pool": 18,
+    "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
     "hybrid_ranker_v1": {
       "precision_at_k": 1.0,
       "relevant_count": 10,
@@ -143,9 +144,11 @@
   },
   "truthfulness_metrics": {
     "drafts_audited": 10,
-    "total_claims_audited": 110,
+    "total_claims_audited": 100,
     "unsupported_claims_count": 0,
     "unsupported_claim_rate": 0.0,
+    "unsupported_controls_rejected": 2,
+    "unsupported_controls_total": 2,
     "target_met": true
   }
 }

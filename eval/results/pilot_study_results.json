@@ -1,5 +1,8 @@
 {
-  "timestamp": "2026-11-19T18:42:24.683839",
+  "timestamp": "2026-11-26T19:54:48.694406",
+  "data_source": "simulation",
+  "study_status": "real_participant_collection_pending",
+  "counterbalanced": true,
   "protocol": "Paired counterbalanced manual vs. InternIQ assisted internship shortlisting",
   "snapshot_dataset": "eval/labelled_listings.csv (42 frozen listings)",
   "timing_metrics": {

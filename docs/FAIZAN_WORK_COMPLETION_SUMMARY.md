@@ -1,93 +1,52 @@
-# InternIQ: Mohd Faizan Khan — Complete Work Summary & Evidence Record
+# Mohd Faizan Khan — Evaluation and verification status
 
-**Team Member:** Mohd Faizan Khan  
-**Team:** HumanBot (S-VYASA University × Newton School of Technology)  
-**Assigned Ownership:** Evaluation & Verification Engineer  
-**Modules Delivered & Verified:**
-1. **Deterministic Eligibility Engine** (`tools/eligibility.py`)
-2. **Heuristic Scam-Signal Detection Engine** (`tools/scam_check.py`)
-3. **Hybrid Matching & Transparent Ranking Engine** (`tools/ranker.py`)
-4. **Grounded Document Generation & Claim-Level Verifier** (`tools/docgen.py`, `agent/verifier.py`)
-   - Includes live LLM generation adapter (`generate_application_draft_llm`) with automated claim repair loop.
-5. **Evaluation Dataset & Benchmark Harness** (`eval/labelled_listings.csv`, `eval/run_eval.py`, `eval/results/`)
-6. **Empirical Pilot User Study Harness** (`eval/pilot_study.py`, `eval/results/pilot_study_results.json`)
-7. **End-to-End Scenario & Injected Failure Suite** (`tests/scenarios/test_scenarios.py` — **13/13 PASSED**)
-8. **Comprehensive Unit & Scenario Test Suite** (`tests/unit/`, `tests/scenarios/` — **124/124 PASSED**)
+The code audit and fresh test run cover eligibility, scam signals, hybrid ranking, grounded drafting, evaluation, and the scenario suite.
 
----
+## Verified implementation
 
-## 1. Traceability Matrix: How Requirements Were Met
+| Deliverable | Implementation | Evidence |
+| --- | --- | --- |
+| Three-state eligibility | tools/eligibility.py | Deadlines, missing data, academic constraints across one credential, strict work modes |
+| Scam signals | tools/scam_check.py | Fee, urgency, sensitive-data, email, identity, and hosting checks with supporting snippets |
+| Hybrid ranking | tools/ranker.py | Skills, semantic similarity, preferences, deadline, renormalization, skill gaps |
+| Claim verification and repair | agent/verifier.py and tools/docgen.py | Unsupported assertions rejected, grounded templates, malformed or unavailable model fallback |
+| Optional Python draft API | backend/main.py | Uploaded evidence, edited claim audits, approval gate, retained edits, no fabricated parse fallback |
+| Benchmark | eval/run_eval.py and eval/labelled_listings.csv | 42 labelled fixtures at frozen reference date 2026-11-15 |
+| Scenario suite | tests/scenarios/test_scenarios.py | 13 scripted scenarios pass |
+| Full Python suite | tests/ | 181 tests pass |
+| Pilot analysis | eval/pilot_study.py | Synthetic examples labeled, imported measurements supported, invalid records rejected |
 
-| Specification in Report / Presentation | Module Implemented | Evidence / Verification |
-| :--- | :--- | :--- |
-| **FR-05: Deterministic Eligibility**<br>Check hard constraints, preserve unknown states, evaluate expired deadlines | `tools/eligibility.py` | `tests/unit/test_eligibility.py`<br>**7/7 PASSED** |
-| **FR-07: Scam-Signal Detection**<br>Flag fee requests, unverified emails, domain mismatches, urgency without categorical fraud accusations | `tools/scam_check.py` | `tests/unit/test_scam_check.py`<br>**6/6 PASSED** (100% recall) |
-| **FR-06 & Table 7: Hybrid Transparent Ranker**<br>Skills (0.35), Semantic (0.35 MiniLM), Preference (0.20), Deadline (0.10) with weight renormalization | `tools/ranker.py` | `tests/unit/test_ranker.py`<br>**6/6 PASSED** |
-| **FR-08: Grounded Generation & Claim Audit**<br>Tailored bullets & cover letter from verified facts; live LLM adapter with ClaimVerifier repair loop | `tools/docgen.py`<br>`agent/verifier.py` | `tests/unit/test_docgen_verifier.py`<br>**6/6 PASSED** (0 ungrounded claims) |
-| **Section 9 & Table 9: Evaluation Benchmark**<br>42-listing labelled corpus, 3x3 confusion matrix, Precision@10 vs baselines | `eval/labelled_listings.csv`<br>`eval/run_eval.py` | `eval/results/summary_metrics.json`<br>**100% Accuracy, P@10 = 1.00** |
-| **Section 9.1 & 9.2: Pilot User Study**<br>Paired manual vs. InternIQ task time across 8 students; 1–5 satisfaction survey | `eval/pilot_study.py` | `eval/results/pilot_study_results.json`<br>**73.0% Median Reduction (Target $\ge 60\%$)**, **4.72/5.0 Mean Satisfaction (Target $\ge 4.0$)** |
-| **Appendix C & Table 9: Scenario Catalogue & Failure Recovery**<br>13 scripted scenarios (clear goal, SSRF blocking, network timeout/429, ambiguous goal, prompt injection, approval gate, DPDP deletion, circuit breaker) | `tests/scenarios/test_scenarios.py` | `tests/scenarios/`<br>**13/13 PASSED** |
+## Current benchmark
 
----
+The fixture benchmark produced eligibility accuracy 42/42, hybrid Precision@10 of 1.00, scam recall 6/6, and zero unsupported claims across 100 audited claims. Both deliberately unsupported control assertions were rejected. These results describe the frozen fixture corpus.
 
-## 2. Command Reference & How to Run Everything
+The cached MiniLM model was available for this run. The scorer supports a TF-IDF fallback when its optional local model is unavailable.
 
-### A. Environment Setup
-```bash
-# Clone the repository
-git clone https://github.com/Faizan-902/InternIQ.git
-cd InternIQ
+## Corrections from the audit
 
-# Create Python 3.11 environment using uv
-uv venv .venv --python 3.11
-source .venv/bin/activate
+- Whitespace-only profile fields and empty job text now produce an unavailable semantic factor.
+- Failed resume parsing returns an error. It previously returned invented profile details.
+- Python draft retrieval uses the uploaded profile and rejects missing profiles or unknown listings.
+- Edited claims are audited before approval. Rejected approvals retain the previous draft.
+- Pilot results identify their provenance. Nonfinite times, repeated participant IDs, invalid orders, and invalid survey values are rejected.
 
-# Install dependencies
-uv pip install -r requirements.txt
-```
+## Remaining empirical work
 
-### B. Run Complete Test Suite
-```bash
-# Run all 124 unit and scenario tests across the repository
-.venv/bin/pytest tests/ -v
-```
+The repository contains eight synthetic pilot sessions. Their timing reductions and satisfaction scores demonstrate the analysis. Real participant observations have not been supplied or independently collected, so the real pilot study remains pending.
 
-### C. Run Evaluation Benchmark
-```bash
-# Run the 42-opportunity evaluation benchmark harness
-.venv/bin/python eval/run_eval.py
-```
+Collect paired task times, session order, discipline, participant ID, and the four survey responses. Import a JSON array using the same fields as the examples in eval/pilot_study.py. The input is treated as supplied measurements. Its provenance depends on the collector.
 
-### D. Run Pilot User Study Benchmark
-```bash
-# Run the 8-participant paired time comparison and satisfaction analysis
-.venv/bin/python eval/pilot_study.py
-```
+## Reproduce
 
----
+Run the following commands from the repository root.
 
-## 3. Guide for Teammates (Syncing Without Conflicts)
+    .venv/bin/pytest tests/ -q
+    .venv/bin/python eval/run_eval.py
+    .venv/bin/python eval/pilot_study.py
+    .venv/bin/python eval/pilot_study.py --input /path/to/measured-sessions.json --output-dir /tmp/interniq-measured-study
 
-All files have been partitioned to maintain a clean modular boundary:
+The default pilot command writes simulation results with real_participant_collection_pending status. Actual sessions must be collected before reporting measured pilot outcomes.
 
-### A. For Samriddhi Raj (Agent Core & Interface)
-- **Your Files to Work On:**
-  - `agent/graph.py`: LangGraph state machine wiring nodes (`perceive`, `plan`, `act`, `observe`, `vet`, `rank`, `generate`, `approve`, `record`).
-  - `agent/planner.py`: Multi-source search query planner.
-  - `agent/limits.py`: Circuit breakers and execution budgets.
-  - `agent/memory.py`: Profile, episodic, and run state manager.
-  - `app/ui.py`: Streamlit frontend interface.
-- **How to Call Faizan's Modules:**
-  - In `vet` node: Call `check_eligibility(listing, profile)` and `check_scam_signals(listing)`.
-  - In `rank` node: Call `rank_opportunities(listings, profile, preference)`.
-  - In `generate` node: Call `generate_application_draft(listing, profile)` or `generate_application_draft_llm(listing, profile, llm_callable)`.
+## Integration limits
 
-### B. For Sadiqua Parween (Data & Application Tools)
-- **Your Files to Work On:**
-  - `tools/fetchers/`: Live connectors for Greenhouse and Lever APIs, safe URL validation, and CSV import.
-  - `tools/parser.py`: PDF and DOCX parsing using `pypdf` / `python-docx`.
-  - `tools/packet.py`: Student reviewable packet generation.
-  - `tools/tracker.py`: SQLite persistence and application event tracking.
-- **How to Call Faizan's Modules:**
-  - In normalization: Call `normalize_dedupe(listings)` from `tools/fetchers/`.
-  - When feeding listings into the system, instantiate `Listing` models from `tools/schemas.py`.
+The Next.js portal has its own server routes. The Python stream now uses agent/pipeline.py to execute the complete nine-stage workflow, interrupt for human approval, recheck evidence and deadlines on resume, and persist confirmed events. The original search-only graph remains available. Thirteen pipeline regressions plus a streamed API integration test cover pause/resume, rejected decisions, cross-run approvals, expiry, and duplicate resumes. A separate regression covers stopping an exhausted planner. See APPLICATION_PIPELINE.md for setup and integration details. The Python service is intended for local single-user use and uses process-local checkpoints by default.

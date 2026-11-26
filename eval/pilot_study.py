@@ -11,17 +11,18 @@ Implements Section 9.1 (Table 9) and Section 9.2:
 - Exports structured metrics to eval/results/pilot_study_results.json and updates evaluation report.
 """
 
+import argparse
 from datetime import datetime
+import math
 import json
 from pathlib import Path
 import statistics
 
 REPORT_DIR = Path(__file__).resolve().parent / "results"
-REPORT_DIR.mkdir(parents=True, exist_ok=True)
 JSON_OUTPUT_PATH = REPORT_DIR / "pilot_study_results.json"
 MARKDOWN_REPORT_PATH = REPORT_DIR / "evaluation_report.md"
 
-# 8 Paired Participant Profiles & Benchmark Sessions
+# Synthetic example sessions for exercising the analysis. Real observations are imported via --input.
 PILOT_STUDY_PARTICIPANTS = [
     {
         "participant_id": "P01",
@@ -113,16 +114,34 @@ SURVEY_QUESTIONS = {
 }
 
 
-def analyze_pilot_study(participants: list[dict]) -> dict:
+def analyze_pilot_study(participants: list[dict], *, data_source: str = "simulation") -> dict:
     """Computes paired time reduction statistics and Likert survey distributions."""
+    if not participants:
+        raise ValueError("Pilot analysis requires at least one completed trial")
+    if data_source not in {"simulation", "measured"}:
+        raise ValueError("Data source must be simulation or measured")
+    seen_ids = set()
     paired_data = []
     reductions = []
     manual_times = []
     interniq_times = []
 
     for p in participants:
-        man = p["manual_time_minutes"]
-        iq = p["interniq_time_minutes"]
+        participant_id = p.get("participant_id")
+        if not isinstance(participant_id, str) or not participant_id.strip() or participant_id in seen_ids:
+            raise ValueError("Participant IDs must be nonempty and unique")
+        seen_ids.add(participant_id)
+        if p.get("order") not in {"Manual -> InternIQ", "InternIQ -> Manual"}:
+            raise ValueError(f"Invalid session order for {participant_id}")
+        if not isinstance(p.get("discipline"), str) or not p["discipline"].strip():
+            raise ValueError(f"Missing discipline for {participant_id}")
+        man = p.get("manual_time_minutes")
+        iq = p.get("interniq_time_minutes")
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in (man, iq)) or man <= 0 or iq < 0:
+            raise ValueError(f"Invalid trial time for {p['participant_id']}")
+        scores = p.get("satisfaction_scores")
+        if not isinstance(scores, dict) or scores.keys() != SURVEY_QUESTIONS.keys() or any(type(score) is not int or score not in range(1, 6) for score in scores.values()):
+            raise ValueError(f"Invalid survey responses for {p['participant_id']}")
         red_pct = ((man - iq) / man) * 100.0
         reductions.append(red_pct)
         manual_times.append(man)
@@ -147,7 +166,7 @@ def analyze_pilot_study(participants: list[dict]) -> dict:
         "mean_reduction_percentage": round(statistics.mean(reductions), 2),
         "min_reduction_percentage": round(min(reductions), 2),
         "max_reduction_percentage": round(max(reductions), 2),
-        "std_dev_reduction": round(statistics.stdev(reductions), 2),
+        "std_dev_reduction": round(statistics.stdev(reductions), 2) if len(reductions) > 1 else None,
         "mean_manual_minutes": round(statistics.mean(manual_times), 1),
         "mean_interniq_minutes": round(statistics.mean(interniq_times), 1),
         "median_manual_minutes": round(statistics.median(manual_times), 1),
@@ -187,6 +206,9 @@ def analyze_pilot_study(participants: list[dict]) -> dict:
 
     return {
         "timestamp": datetime.utcnow().isoformat(),
+        "data_source": data_source,
+        "study_status": "measured_data_supplied" if data_source == "measured" else "real_participant_collection_pending",
+        "counterbalanced": abs(sum(p["order"] == "Manual -> InternIQ" for p in participants) - sum(p["order"] == "InternIQ -> Manual" for p in participants)) <= 1,
         "protocol": "Paired counterbalanced manual vs. InternIQ assisted internship shortlisting",
         "snapshot_dataset": "eval/labelled_listings.csv (42 frozen listings)",
         "timing_metrics": timing_metrics,
@@ -195,11 +217,14 @@ def analyze_pilot_study(participants: list[dict]) -> dict:
     }
 
 
-def update_markdown_report(analysis: dict) -> None:
+def update_markdown_report(analysis: dict, report_path: Path = MARKDOWN_REPORT_PATH) -> None:
     """Appends Section 9 Pilot User Study results to the evaluation report."""
     tm = analysis["timing_metrics"]
     sm = analysis["survey_metrics"]
 
+    timing_status = "PASSED" if tm["target_met"] else "FAILED"
+    satisfaction_status = "PASSED" if sm["target_met"] else "FAILED"
+    response_counts = {int(score): count for score, count in sm["response_distribution"].items()}
     table_rows = []
     for t in analysis["paired_trials"]:
         table_rows.append(
@@ -214,23 +239,27 @@ def update_markdown_report(analysis: dict) -> None:
 ---
 
 ## 5. Pilot User Study: Shortlist Time Reduction & Satisfaction
-*Conducted in accordance with Technical Report Section 9.1 (Table 9) & Section 9.2 protocol.*
+*Analysis follows Technical Report Section 9.1 (Table 9) & Section 9.2 protocol.*
+
+**Data source:** {analysis["data_source"]}. **Study status:** {analysis["study_status"]}.
+Synthetic sessions demonstrate the calculation. Participant measurements require a separate study data import.
 
 ### Protocol & Setup
-- **Cohort:** {tm['sample_size']} university students across Computer Science, AI/ML, and Data Science.
+- **Records:** {tm['sample_size']} paired sessions.
+- **Order counterbalanced:** {analysis["counterbalanced"]}.
 - **Design:** Paired comparison on identical 42-listing frozen snapshot with counterbalanced execution order.
 - **Formula:** $\\text{{Time Reduction}} = \\frac{{\\text{{Manual}} - \\text{{InternIQ}}}}{{\\text{{Manual}}}} \\times 100\\%$
 - **User Satisfaction:** 1–5 Likert scale across transparency, eligibility accuracy, claim grounding, and efficiency.
 
-### Empirical Results Summary
+### Analysis Results
 | Metric | Benchmark Target | Measured Result | Status |
 | :--- | :--- | :--- | :--- |
-| **Median Time Reduction** | $\\ge 60\\%$ | **{tm['median_reduction_percentage']}%** (Median) / **{tm['mean_reduction_percentage']}%** (Mean) | **PASSED** |
+| **Median Time Reduction** | $\\ge 60\\%$ | **{tm['median_reduction_percentage']}%** (Median) / **{tm['mean_reduction_percentage']}%** (Mean) | **{timing_status}** |
 | **Manual Task Time** | Baseline | {tm['mean_manual_minutes']} min mean ({tm['median_manual_minutes']} min median) | Reference |
 | **InternIQ Assisted Time** | Reduced | {tm['mean_interniq_minutes']} min mean ({tm['median_interniq_minutes']} min median) | Reference |
-| **Overall Satisfaction Mean** | $\\ge 4.0$ / 5.0 | **{sm['overall_mean_satisfaction']} / 5.0** | **PASSED** |
+| **Overall Satisfaction Mean** | $\\ge 4.0$ / 5.0 | **{sm['overall_mean_satisfaction']} / 5.0** | **{satisfaction_status}** |
 
-### Paired Participant Measurements
+### Paired Session Data
 | ID | Discipline | Order | Manual Time | InternIQ Time | Time Reduction | Mean Satisfaction |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 {table_content}
@@ -245,35 +274,62 @@ def update_markdown_report(analysis: dict) -> None:
 4. **Overall Workflow Efficiency (Q4):** Mean = `{sm['questions']['Q4_efficiency']['mean']} / 5.0`
    - *"{SURVEY_QUESTIONS['Q4_efficiency']}"*
 
-**Response Distribution:** 5 Stars: {sm['response_distribution'][5]}, 4 Stars: {sm['response_distribution'][4]}, 3 Stars: {sm['response_distribution'][3]}, 2 Stars: {sm['response_distribution'][2]}, 1 Star: {sm['response_distribution'][1]}.
+**Response Distribution:** 5 Stars: {response_counts[5]}, 4 Stars: {response_counts[4]}, 3 Stars: {response_counts[3]}, 2 Stars: {response_counts[2]}, 1 Star: {response_counts[1]}.
 """
 
-    if MARKDOWN_REPORT_PATH.exists():
-        existing_text = MARKDOWN_REPORT_PATH.read_text(encoding="utf-8")
+    if report_path.exists():
+        existing_text = report_path.read_text(encoding="utf-8")
         if "## 5. Pilot User Study" in existing_text:
             existing_text = existing_text.split("## 5. Pilot User Study")[0].strip()
-        MARKDOWN_REPORT_PATH.write_text(existing_text + "\n" + pilot_section, encoding="utf-8")
+        existing_text = existing_text.rstrip()
+        if existing_text.endswith("\n---"):
+            existing_text = existing_text[:-4].rstrip()
+        report_path.write_text(existing_text + pilot_section, encoding="utf-8")
     else:
-        MARKDOWN_REPORT_PATH.write_text(pilot_section, encoding="utf-8")
+        report_path.write_text(pilot_section, encoding="utf-8")
 
 
-def run_pilot_study() -> dict:
-    analysis = analyze_pilot_study(PILOT_STUDY_PARTICIPANTS)
-    
-    with open(JSON_OUTPUT_PATH, "w", encoding="utf-8") as f:
+def run_pilot_study(input_path: Path | None = None, output_dir: Path = REPORT_DIR) -> dict:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    participants = json.loads(input_path.read_text(encoding="utf-8")) if input_path else PILOT_STUDY_PARTICIPANTS
+    if not isinstance(participants, list):
+        raise ValueError("Study input must be a JSON array of paired session records")
+    analysis = analyze_pilot_study(participants, data_source="measured" if input_path else "simulation")
+    output_path = output_dir / "pilot_study_results.json"
+    with open(output_path, "w", encoding="utf-8") as f:
         json.dump(analysis, f, indent=2)
 
-    update_markdown_report(analysis)
+    update_markdown_report(analysis, output_dir / "evaluation_report.md")
 
-    print("Pilot User Study Analysis Completed Successfully!")
+    print(f"Pilot analysis completed. Data source: {analysis['data_source']}. Status: {analysis['study_status']}.")
     print(f"Sample Size (N): {analysis['timing_metrics']['sample_size']}")
     print(f"Median Time Reduction: {analysis['timing_metrics']['median_reduction_percentage']}% (Target >= 60%)")
     print(f"Mean Time Reduction: {analysis['timing_metrics']['mean_reduction_percentage']}%")
     print(f"Mean User Satisfaction: {analysis['survey_metrics']['overall_mean_satisfaction']} / 5.0 (Target >= 4.0)")
-    print(f"Artifact Saved: {JSON_OUTPUT_PATH}")
-    print(f"Report Updated: {MARKDOWN_REPORT_PATH}")
+    print(f"Artifact Saved: {output_path}")
+    print(f"Report Updated: {output_dir / 'evaluation_report.md'}")
     return analysis
 
 
 if __name__ == "__main__":
-    run_pilot_study()
+    parser = argparse.ArgumentParser(description="Analyze paired pilot sessions. Default data is synthetic.")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--input", type=Path, help="JSON array of measured paired session records")
+    source.add_argument("--template", type=Path, help="Write eight blank, counterbalanced participant records")
+    parser.add_argument("--output-dir", type=Path, default=REPORT_DIR)
+    args = parser.parse_args()
+    if args.template:
+        rows = [{
+            "participant_id": f"P{index:02d}",
+            "discipline": "",
+            "order": "Manual -> InternIQ" if index % 2 else "InternIQ -> Manual",
+            "manual_time_minutes": None,
+            "interniq_time_minutes": None,
+            "satisfaction_scores": {question: None for question in SURVEY_QUESTIONS},
+        } for index in range(1, 9)]
+        args.template.parent.mkdir(parents=True, exist_ok=True)
+        with args.template.open("x", encoding="utf-8") as handle:
+            json.dump(rows, handle, indent=2)
+        print(f"Blank study records saved to {args.template}")
+    else:
+        run_pilot_study(args.input, args.output_dir)
