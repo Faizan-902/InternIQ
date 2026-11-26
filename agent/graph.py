@@ -7,8 +7,8 @@ This module coordinates the InternIQ agent workflow.
 Milestone 3 Work Item 1 implements the Search-Observe-Replan discovery loop:
 START -> Perceive -> Plan -> Act -> Observe -> Conditional Route -> (Replan -> Plan | Sufficient -> END | Exhausted -> END)
 
-Downstream pipeline stages (Vet, Rank, Generate, Approve, Record) will be integrated
-in Milestone 3 Work Items 2-4.
+The complete verification and approval workflow is exposed by agent.pipeline.
+This module retains the search-only entry point for existing callers.
 """
 
 from datetime import datetime
@@ -314,7 +314,7 @@ def build_search_loop_graph() -> Any:
             "invalid": END,
         },
     )
-    workflow.add_edge("plan", "act")
+    workflow.add_conditional_edges("plan", lambda s: "act" if s.completion_status in {"planned", "replanned"} else "stop", {"act": "act", "stop": END})
     workflow.add_edge("act", "observe")
 
     workflow.add_conditional_edges(

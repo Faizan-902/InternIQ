@@ -71,19 +71,19 @@ def import_csv(file_content: str, source_id: str = "manual_csv") -> list[Listing
             continue
             
         req_skills_raw = row.get("required_skills", "")
-        req_skills = [s.strip() for s in req_skills_raw.split(",") if s.strip()]
+        req_skills = [s.strip() for s in req_skills_raw.replace(";", ",").split(",") if s.strip()]
         
         pref_skills_raw = row.get("preferred_skills", "")
-        pref_skills = [s.strip() for s in pref_skills_raw.split(",") if s.strip()]
+        pref_skills = [s.strip() for s in pref_skills_raw.replace(";", ",").split(",") if s.strip()]
         
         locations_raw = row.get("locations", row.get("location", ""))
-        locations = [l.strip() for l in locations_raw.split(",") if l.strip()]
+        locations = [l.strip() for l in locations_raw.replace(";", ",").split(",") if l.strip()]
         
         # Parse years
         years_raw = row.get("eligible_years", "")
         eligible_years = []
         if years_raw:
-            for y in years_raw.split(","):
+            for y in years_raw.replace(";", ",").split(","):
                 try:
                     eligible_years.append(int(y.strip()))
                 except ValueError:
@@ -127,7 +127,7 @@ def import_csv(file_content: str, source_id: str = "manual_csv") -> list[Listing
             deadline=row.get("deadline"),
             eligibility_text=row.get("eligibility_text"),
             min_gpa=min_gpa,
-            eligible_branches=[b.strip() for b in row.get("eligible_branches", "").split(",") if b.strip()],
+            eligible_branches=[b.strip() for b in row.get("eligible_branches", "").replace(";", ",").split(",") if b.strip()],
             eligible_years=eligible_years,
             required_skills=req_skills,
             preferred_skills=pref_skills,

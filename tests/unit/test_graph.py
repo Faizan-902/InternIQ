@@ -582,3 +582,13 @@ def test_compiled_graph_attempt_5_impossible(sample_preference, sample_profile):
 
     next_route = route_after_observe(state)
     assert next_route == "exhausted"  # Directs to END, Attempt 5 is blocked
+
+
+def test_empty_preferences_stop_when_planner_cannot_relax(sample_profile):
+    result = build_search_loop_graph().invoke({
+        "run_id": "empty-preferences",
+        "profile": sample_profile,
+        "preference": Preference(profile_id=sample_profile.profile_id, work_modes=[]),
+    }, {"recursion_limit": 30})
+    assert result["completion_status"] in {"replan_exhausted", "observed", "budget_exhausted"}
+    assert result["iteration"] <= 4

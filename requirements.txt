@@ -21,9 +21,14 @@ rich>=13.0.0
 
 # Agent Orchestration (LangGraph / LangChain)
 langchain-core>=0.1.30
-langgraph>=0.0.30
+langgraph>=1.0,<2
 
 # Testing & Quality Assurance
 pytest>=8.0.0
 pytest-cov>=4.1.0
 ruff>=0.3.0
+
+# Optional Python API and workflow transport
+fastapi>=0.115,<1
+uvicorn>=0.30
+python-multipart>=0.0.18

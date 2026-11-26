@@ -32,7 +32,12 @@ ui = [
 ]
 agent = [
     "langchain-core>=0.1.30",
-    "langgraph>=0.0.30",
+    "langgraph>=1.0,<2",
+]
+api = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.18",
 ]
 docs = [
     "pypdf>=4.0.0",
@@ -51,3 +56,6 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v"
+
+[tool.setuptools.packages.find]
+include = ["agent*", "app*", "tools*", "eval*", "backend*"]

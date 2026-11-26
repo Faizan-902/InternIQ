@@ -1,0 +1,163 @@
+"""
+Unit & Integration Tests for InternIQ FastAPI Backend API Routes
+Owner: Mohd Faizan Khan (Team HumanBot)
+Verification of Section 2 & Phase 5 Master Specification
+"""
+
+import io
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.main import app
+
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def isolated_tracker(tmp_path, monkeypatch):
+    import backend.main as backend
+    from tools.tracker import ApplicationTracker
+    monkeypatch.setattr(backend, "tracker", ApplicationTracker(str(tmp_path / "api.db")))
+
+
+
+def test_api_health():
+    """Verifies that the /api/health endpoint returns healthy status and active runtime."""
+    res = client.get("/api/health")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "healthy"
+    assert data["database"] == "sqlite_ready"
+    assert data["agent_runtime"] == "langgraph_active"
+
+
+def test_api_opportunities():
+    """Verifies that opportunities endpoint returns populated and vetted listing objects."""
+    res = client.get("/api/opportunities")
+    assert res.status_code == 200
+    opps = res.json()
+    assert isinstance(opps, list)
+    assert len(opps) > 0
+    
+    first = opps[0]
+    assert "id" in first
+    assert "company" in first
+    assert "role" in first
+    assert "matchScore" in first
+    assert "eligible" in first
+    assert "breakdown" in first
+
+
+def test_api_sources_ingest_safe_url():
+    """Verifies that safe external employer URLs pass ingest validation."""
+    payload = {"url": "https://careers.google.com/jobs/results/?q=software"}
+    res = client.post("/api/sources/ingest", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "success"
+
+
+def test_api_sources_ingest_blocked_ssrf():
+    """Verifies that internal / local IP addresses (SSRF attempts) are blocked by guardrails."""
+    payload = {"url": "http://127.0.0.1:8080/admin"}
+    res = client.post("/api/sources/ingest", json=payload)
+    assert res.status_code == 400
+    assert "rejected by security guardrail" in res.json()["detail"].lower()
+
+
+def test_api_profile_upload_invalid_format():
+    """Verifies that files with unapproved extensions (.exe, .sh) are rejected with 400."""
+    fake_file = io.BytesIO(b"echo 'malicious'")
+    res = client.post(
+        "/api/profile/upload",
+        files={"file": ("exploit.exe", fake_file, "application/octet-stream")}
+    )
+    assert res.status_code == 400
+    assert "invalid format" in res.json()["detail"].lower()
+
+
+def test_api_draft_flow(monkeypatch):
+    import backend.main as backend
+    from tools.schemas import Profile
+    monkeypatch.setattr(backend, "CURRENT_PROFILE_MODEL", Profile(
+        profile_id="test-user", full_name="Test Student", email="student@example.edu",
+        skills=["Python"],
+    ))
+    monkeypatch.setattr(backend, "DRAFTS", {})
+    monkeypatch.setattr(backend, "DRAFT_APPROVALS", {})
+    opp_id = "opp-google-sde"
+    response = client.get(f"/api/drafts/{opp_id}")
+    assert response.status_code == 200
+    draft = response.json()
+    assert draft["profileFactsVerified"]
+    assert "100% test coverage" not in str(draft)
+    assert "Test Student" in draft["coverLetter"]
+    payload = {
+        "tailoredBullets": draft["tailoredBullets"],
+        "coverLetter": draft["coverLetter"],
+        "approved": True,
+    }
+    assert client.put(f"/api/drafts/{opp_id}", json=payload).json()["approved"]
+    assert client.get(f"/api/drafts/{opp_id}").json()["approved"]
+    payload["tailoredBullets"] = ["I led 100 Kubernetes clusters."]
+    assert client.put(f"/api/drafts/{opp_id}", json=payload).status_code == 422
+    # Rejected changes leave the previously approved version intact.
+    assert client.get(f"/api/drafts/{opp_id}").json()["tailoredBullets"] == draft["tailoredBullets"]
+    payload["approved"] = False
+    saved = client.put(f"/api/drafts/{opp_id}", json=payload)
+    assert saved.status_code == 200
+    assert not saved.json()["profileFactsVerified"]
+    assert saved.json()["unsupportedClaimCount"] == 1
+    assert client.get(f"/api/drafts/{opp_id}").json()["tailoredBullets"] == payload["tailoredBullets"]
+
+
+def test_api_draft_requires_profile_and_known_listing(monkeypatch):
+    import backend.main as backend
+    monkeypatch.setattr(backend, "CURRENT_PROFILE_MODEL", None)
+    assert client.get("/api/drafts/opp-google-sde").status_code == 409
+    assert client.get("/api/drafts/does-not-exist").status_code == 404
+
+
+def test_api_parse_failure_cannot_fabricate_profile(monkeypatch):
+    import backend.main as backend
+    def fail(*args):
+        raise ValueError("Invalid PDF")
+    monkeypatch.setattr(backend, "parse_profile", fail)
+    response = client.post("/api/profile/upload", files={"file": ("broken.pdf", b"broken", "application/pdf")})
+    assert response.status_code == 422
+    assert "skills" not in response.json()
+
+
+
+def test_api_tracker_flow():
+    """Verifies tracker event retrieval and event recording."""
+    res = client.get("/api/tracker/events")
+    assert res.status_code == 200
+    items = res.json()
+    assert isinstance(items, list)
+
+    new_event = {
+        "opportunityId": "opp-test-123",
+        "company": "TestCorp",
+        "role": "AI Engineer Intern",
+        "status": "Applied",
+        "notes": "Submitted application test",
+        "confirmed": True,
+        "idempotencyKey": "test-submit"
+    }
+    post_res = client.post("/api/tracker/events", json=new_event)
+    assert post_res.status_code == 200
+    data = post_res.json()
+    assert data["company"] == "TestCorp"
+    assert data["status"] == "Applied"
+    assert client.post("/api/tracker/events", json=new_event).json()["id"] == data["id"]
+    assert len(client.get("/api/tracker/events").json()) == 1
+    assert client.post("/api/tracker/events", json={**new_event, "confirmed": False}).status_code == 422
+
+
+def test_api_dpdp_wipe():
+    """Verifies DPDP compliance endpoint wipes profile data."""
+    res = client.delete("/api/profile/data")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "deleted"

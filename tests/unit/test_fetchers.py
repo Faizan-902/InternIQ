@@ -202,3 +202,11 @@ def test_import_csv():
     assert 2026 in listing.eligible_years
     assert "Python" in listing.required_skills
     assert "SQL" in listing.required_skills
+
+
+
+def test_csv_preserves_semicolon_academic_constraints():
+    from tools.fetchers import import_csv
+    listings = import_csv("title,organization,description,eligible_years,eligible_branches\nIntern,Example,Build tools,2026;2027,Computer Science;AI")
+    assert listings[0].eligible_years == [2026, 2027]
+    assert listings[0].eligible_branches == ["Computer Science", "AI"]
