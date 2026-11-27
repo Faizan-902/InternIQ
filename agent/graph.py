@@ -38,7 +38,7 @@ from tools.schemas import (
 
 # Guarded import to avoid circular dependency when tools.docgen imports agent.verifier
 try:
-    from tools.docgen import generate_application_draft
+    from tools.docgen import generate_configured_application_draft as generate_application_draft
 except ImportError:
     generate_application_draft = None
 
@@ -541,7 +541,7 @@ def generate_node(state: InternIQAgentState) -> dict[str, Any]:
 
     global generate_application_draft
     if generate_application_draft is None:
-        from tools.docgen import generate_application_draft as _gen_func
+        from tools.docgen import generate_configured_application_draft as _gen_func
         generate_application_draft = _gen_func
 
     max_drafts = _parse_max_drafts(state.preference)

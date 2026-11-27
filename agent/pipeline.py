@@ -15,7 +15,7 @@ from agent.graph import (
 )
 from agent.memory import AgentMemoryManager
 from agent.verifier import ClaimVerifier
-from tools.docgen import generate_application_draft
+from tools.docgen import generate_configured_application_draft as generate_application_draft
 from tools.eligibility import check_eligibility
 from tools.packet import build_application_packet
 from tools.ranker import rank_opportunities
@@ -71,12 +71,12 @@ def rank_node(state: ApplicationState) -> dict[str, Any]:
     }
 
 
-def generate_node(state: ApplicationState) -> dict[str, Any]:
+def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, Any]:
     listings = {listing.listing_id: listing for listing in state.listings}
     drafts, packets = {}, {}
     for listing_id in state.ranked_listing_ids[:state.max_packets]:
         listing = listings[listing_id]
-        draft = generate_application_draft(
+        draft = (draft_generator or generate_application_draft)(
             listing, state.profile, max_regeneration_attempts=state.budget.max_generation_attempts,
         )
         if draft.is_fully_grounded:
@@ -110,6 +110,7 @@ def build_application_graph(
     tracker: ApplicationTracker,
     checkpointer=None,
     memory_manager: AgentMemoryManager | None = None,
+    draft_generator=None,
 ):
     """Compile a graph that pauses for a Command(resume=Approval payload).
 
@@ -162,7 +163,7 @@ def build_application_graph(
     for name, node in (
         ("perceive", perceive_with_memory), ("plan", plan_node), ("act", act_node),
         ("observe", observe_node), ("vet", vet_node), ("rank", rank_node),
-        ("generate", generate_node), ("approve", approve_node), ("record", record_node),
+        ("generate", lambda state: generate_node(state, draft_generator)), ("approve", approve_node), ("record", record_node),
     ):
         graph.add_node(name, node)
     graph.add_edge(START, "perceive")

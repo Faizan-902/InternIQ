@@ -19,7 +19,7 @@ from agent.verifier import ClaimVerifier
 from agent.pipeline import build_application_graph
 from backend.portal_ranking import router as portal_ranking_router
 from backend.workflows import WorkflowService
-from tools.docgen import generate_application_draft
+from tools.docgen import generate_configured_application_draft as generate_application_draft
 from tools.eligibility import check_eligibility
 from tools.fetchers import import_csv, normalize_dedupe
 from tools.fetchers.url_safety import validate_safe_url
@@ -112,6 +112,7 @@ def load_default_opportunities() -> list[dict[str, Any]]:
                 "experience": round(100 * (factor["semantic_fit"] or 0)),
                 "location": round(100 * (factor["preference_fit"] or 0)),
             },
+            "unknownSkills": score.unknown_skills, "evidenceCoverage": score.evidence_coverage,
             "missingSkills": score.missing_skills, "deadline": listing.deadline or "Unspecified",
             "applyUrl": listing.canonical_url, "portalVerified": False,
             "description": listing.description, "source": listing.source_id,
@@ -237,6 +238,7 @@ async def get_draft(opp_id: str):
         "opportunityId": opp_id,
         "tailoredBullets": draft.tailored_resume_bullets,
         "coverLetter": draft.cover_letter,
+        "generationMetadata": draft.generation_metadata,
         "profileFactsVerified": draft.is_fully_grounded,
         "unsupportedClaimCount": draft.unsupported_claim_count,
         "approved": DRAFT_APPROVALS.get(opp_id, False),
