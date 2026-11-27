@@ -179,3 +179,40 @@ class AgentMemoryManager:
         self.episodic_history.clear()
         self.run_scratchpad.clear()
         return self.tracker.delete_all_user_data()
+
+    # =========================================================================
+    # Pipeline Run Lifecycle Integration
+    # =========================================================================
+
+    def prepare_run(self, profile: Profile, preference: Preference, run_id: str) -> set[str]:
+        """
+        Hydrates Layer 1 (Profile/Preference), resets Layer 3 (Run Working State),
+        and queries Layer 2 (Episodic Memory) for already-applied opportunity IDs.
+        """
+        self.set_profile(profile, persist=True)
+        self.set_preference(preference)
+        self.clear_run_state()
+        self.update_run_state("run_id", run_id)
+        applied_ids = set(self.get_past_application_ids())
+        self.update_run_state("excluded_applied_ids", sorted(applied_ids))
+        return applied_ids
+
+    def complete_run(
+        self,
+        run_id: str,
+        completion_status: str,
+        summary: dict[str, Any] | None = None,
+    ) -> None:
+        """
+        Records a completed run summary into Layer 2 (Episodic Memory) and clears
+        ephemeral Layer 3 scratchpad state.
+        """
+        episode: dict[str, Any] = {
+            "type": "run",
+            "run_id": run_id,
+            "completion_status": completion_status,
+        }
+        if summary:
+            episode.update(summary)
+        self.record_episode(episode)
+        self.clear_run_state()

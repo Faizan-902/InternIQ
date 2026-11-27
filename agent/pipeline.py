@@ -13,6 +13,7 @@ from agent.graph import (
     InternIQAgentState, act_node, observe_node, perceive_node, plan_node,
     route_after_observe,
 )
+from agent.memory import AgentMemoryManager
 from agent.verifier import ClaimVerifier
 from tools.docgen import generate_application_draft
 from tools.eligibility import check_eligibility
@@ -28,6 +29,7 @@ class ApplicationState(InternIQAgentState):
     max_packets: int = Field(5, ge=1, le=10)
     packets: dict[str, dict[str, Any]] = Field(default_factory=dict)
     recorded_event_id: str | None = None
+    applied_listing_ids: list[str] = Field(default_factory=list)
 
 
 def validate_run(state: ApplicationState) -> dict[str, Any]:
@@ -54,9 +56,11 @@ def vet_node(state: ApplicationState) -> dict[str, Any]:
 
 
 def rank_node(state: ApplicationState) -> dict[str, Any]:
+    applied_ids = set(state.applied_listing_ids or [])
     candidates = [
         listing for listing in state.listings
-        if state.eligibility_map[listing.listing_id].verdict == EligibilityVerdict.ELIGIBLE
+        if listing.listing_id not in applied_ids
+        and state.eligibility_map[listing.listing_id].verdict == EligibilityVerdict.ELIGIBLE
         and not state.risk_map[listing.listing_id]
     ]
     ranked = rank_opportunities(candidates, state.profile, state.preference, current_date=state.reference_date)
@@ -102,12 +106,26 @@ def approve_node(state: ApplicationState) -> dict[str, Any]:
     return {"approval": approval, "completion_status": status}
 
 
-def build_application_graph(tracker: ApplicationTracker, checkpointer=None):
+def build_application_graph(
+    tracker: ApplicationTracker,
+    checkpointer=None,
+    memory_manager: AgentMemoryManager | None = None,
+):
     """Compile a graph that pauses for a Command(resume=Approval payload).
 
     Pass a durable LangGraph checkpointer when runs must survive process restarts.
     Each run needs its own configurable.thread_id. The default is process-local.
     """
+    memory = memory_manager if memory_manager is not None else AgentMemoryManager(tracker=tracker)
+
+    def perceive_with_memory(state: ApplicationState) -> dict[str, Any]:
+        update = validate_run(state)
+        if update.get("completion_status") == "failed_validation":
+            return update
+        applied_ids = memory.prepare_run(state.profile, state.preference, state.run_id)
+        update["applied_listing_ids"] = sorted(applied_ids)
+        return update
+
     def record_node(state: ApplicationState) -> dict[str, Any]:
         approval = state.approval
         if approval is None or approval.user_decision != UserDecision.APPROVE:
@@ -133,11 +151,16 @@ def build_application_graph(tracker: ApplicationTracker, checkpointer=None):
         ):
             if not success:
                 raise RuntimeError("Application record could not be persisted")
+        memory.complete_run(
+            state.run_id,
+            "recorded",
+            {"opportunity_id": listing.listing_id, "action": approval.action, "event_id": event_key},
+        )
         return {"completion_status": "recorded", "recorded_event_id": event_key}
 
     graph = StateGraph(ApplicationState)
     for name, node in (
-        ("perceive", validate_run), ("plan", plan_node), ("act", act_node),
+        ("perceive", perceive_with_memory), ("plan", plan_node), ("act", act_node),
         ("observe", observe_node), ("vet", vet_node), ("rank", rank_node),
         ("generate", generate_node), ("approve", approve_node), ("record", record_node),
     ):

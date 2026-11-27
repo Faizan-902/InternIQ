@@ -99,3 +99,44 @@ def test_cross_profile_preferences_fail_validation(workflow):
     state["preference"] = Preference(profile_id="other")
     assert app.invoke(state, config)["completion_status"] == "failed_validation"
     assert not tracker.get_events()
+
+
+def test_memory_integration_excludes_already_applied_and_records_episode(tmp_path):
+    from agent.memory import AgentMemoryManager
+    from tools.schemas import TrackerEvent, TrackerEventType
+
+    tracker = ApplicationTracker(str(tmp_path / "mem_pipe.db"))
+    memory = AgentMemoryManager(tracker=tracker)
+    tracker.record_event(
+        TrackerEvent(
+            event_id="evt_applied",
+            opportunity_id="safe",
+            event_type=TrackerEventType.APPLIED,
+            event_time=datetime.utcnow(),
+            user_confirmed=True,
+            idempotency_key="applied-safe",
+        )
+    )
+    app = build_application_graph(tracker, memory_manager=memory)
+    profile = Profile(
+        profile_id="student", full_name="Student", email="student@example.edu",
+        skills=["Python"], education=[Education(
+            degree="B.Tech", branch="Computer Science", institution="University",
+            graduation_year=2027, cgpa=8,
+        )],
+    )
+    listing = Listing(
+        listing_id="safe", source_id="csv", source_record_id="1",
+        canonical_url="https://example.com/jobs/1", title="Python Intern",
+        organization="Example", description="Build Python tools.",
+        required_skills=["Python"], eligible_years=[2027],
+        deadline=(datetime.utcnow().date() + timedelta(days=10)).isoformat(),
+    )
+    result = app.invoke(
+        {"run_id": "run-applied", "profile": profile, "preference": Preference(profile_id="student"), "listings": [listing]},
+        {"configurable": {"thread_id": "run-applied"}},
+    )
+    assert result["applied_listing_ids"] == ["safe"]
+    assert result["ranked_listing_ids"] == []
+    assert result["completion_status"] == "no_reviewable_matches"
+    assert tracker.get_profile("student") is not None

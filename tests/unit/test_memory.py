@@ -309,3 +309,32 @@ def test_privacy_purge_all_data(tmp_path, sample_profile, sample_preference):
     # SQLite persistence assertions
     assert mem.tracker.get_profile("prof_test_samriddhi") is None
     assert len(mem.tracker.get_events()) == 0
+
+
+def test_memory_run_lifecycle_helpers(tmp_path, sample_profile, sample_preference):
+    """Tests prepare_run and complete_run coordinate Layer 1, 2, and 3 cleanly."""
+    mem = AgentMemoryManager(db_path=str(tmp_path / "lifecycle.db"))
+    mem.tracker.record_event(
+        TrackerEvent(
+            event_id="evt_prev_applied",
+            opportunity_id="opp_already_applied",
+            event_type=TrackerEventType.APPLIED,
+            event_time=datetime.utcnow(),
+            user_confirmed=True,
+            idempotency_key="idemp_prev_applied",
+        )
+    )
+
+    applied = mem.prepare_run(sample_profile, sample_preference, run_id="run_mem_1")
+    assert applied == {"opp_already_applied"}
+    assert mem.get_profile() is sample_profile
+    assert mem.get_preference() is sample_preference
+    assert mem.get_run_state("run_id") == "run_mem_1"
+    assert mem.get_run_state("excluded_applied_ids") == ["opp_already_applied"]
+
+    mem.complete_run("run_mem_1", "recorded", {"opportunity_id": "opp_new"})
+    assert mem.run_scratchpad == {}
+    assert any(
+        ep.get("type") == "run" and ep.get("run_id") == "run_mem_1" and ep.get("completion_status") == "recorded"
+        for ep in mem.episodic_history
+    )
