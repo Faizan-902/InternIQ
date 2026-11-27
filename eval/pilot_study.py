@@ -204,6 +204,9 @@ def analyze_pilot_study(participants: list[dict], *, data_source: str = "simulat
             "scores": scores,
         }
 
+    timing_metrics["empirical_target_met"] = timing_metrics["target_met"] if data_source == "measured" else None
+    survey_metrics["empirical_target_met"] = survey_metrics["target_met"] if data_source == "measured" else None
+
     return {
         "timestamp": datetime.utcnow().isoformat(),
         "data_source": data_source,
@@ -222,8 +225,10 @@ def update_markdown_report(analysis: dict, report_path: Path = MARKDOWN_REPORT_P
     tm = analysis["timing_metrics"]
     sm = analysis["survey_metrics"]
 
-    timing_status = "PASSED" if tm["target_met"] else "FAILED"
-    satisfaction_status = "PASSED" if sm["target_met"] else "FAILED"
+    measured = analysis["data_source"] == "measured"
+    timing_status = ("PASSED" if tm["target_met"] else "FAILED") if measured else "Illustrative calculation only"
+    satisfaction_status = ("PASSED" if sm["target_met"] else "FAILED") if measured else "Illustrative calculation only"
+    result_label = "Supplied measurement result" if measured else "Synthetic calculation (not measured)"
     response_counts = {int(score): count for score, count in sm["response_distribution"].items()}
     table_rows = []
     for t in analysis["paired_trials"]:
@@ -252,7 +257,7 @@ Synthetic sessions demonstrate the calculation. Participant measurements require
 - **User Satisfaction:** 1–5 Likert scale across transparency, eligibility accuracy, claim grounding, and efficiency.
 
 ### Analysis Results
-| Metric | Benchmark Target | Measured Result | Status |
+| Metric | Benchmark Target | {result_label} | Status |
 | :--- | :--- | :--- | :--- |
 | **Median Time Reduction** | $\\ge 60\\%$ | **{tm['median_reduction_percentage']}%** (Median) / **{tm['mean_reduction_percentage']}%** (Mean) | **{timing_status}** |
 | **Manual Task Time** | Baseline | {tm['mean_manual_minutes']} min mean ({tm['median_manual_minutes']} min median) | Reference |

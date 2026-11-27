@@ -1,0 +1,1157 @@
+{
+  "dataset_version": "challenge-v1",
+  "provenance": "constructed_synthetic_engineering_fixtures",
+  "independent_human_review": false,
+  "reference_date": "2026-11-15",
+  "label_method": "Explicit authored relevance by family and responsibilities; labels fixed before score execution. No user judgements are claimed.",
+  "limitations": [
+    "Templated English-only corpus",
+    "Four synthetic profiles",
+    "Not independent external validation",
+    "Not source-authorization evidence"
+  ],
+  "listings": [
+    {
+      "listing_id": "ml-00",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-00",
+      "canonical_url": "https://example.invalid/challenge/ml-00",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 1",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 1: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-01",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-01",
+      "canonical_url": "https://example.invalid/challenge/ml-01",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 2",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 2: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-02",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-02",
+      "canonical_url": "https://example.invalid/challenge/ml-02",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 3",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 3: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-03",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-03",
+      "canonical_url": "https://example.invalid/challenge/ml-03",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 4",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 4: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-04",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-04",
+      "canonical_url": "https://example.invalid/challenge/ml-04",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 5",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 5: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-05",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-05",
+      "canonical_url": "https://example.invalid/challenge/ml-05",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 6",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 6: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-06",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-06",
+      "canonical_url": "https://example.invalid/challenge/ml-06",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 7",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 7: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-07",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-07",
+      "canonical_url": "https://example.invalid/challenge/ml-07",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 8",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 8: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-08",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-08",
+      "canonical_url": "https://example.invalid/challenge/ml-08",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 9",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 9: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-09",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-09",
+      "canonical_url": "https://example.invalid/challenge/ml-09",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 10",
+      "description": "Train and evaluate neural models for language classification and prediction. Student task 10: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "Machine Learning",
+        "PyTorch"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-10",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-10",
+      "canonical_url": "https://example.invalid/challenge/ml-10",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 11",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "ml-11",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "ml-11",
+      "canonical_url": "https://example.invalid/challenge/ml-11",
+      "title": "Machine Learning Intern",
+      "organization": "Fictional ML Team 12",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-00",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-00",
+      "canonical_url": "https://example.invalid/challenge/backend-00",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 1",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 1: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-01",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-01",
+      "canonical_url": "https://example.invalid/challenge/backend-01",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 2",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 2: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-02",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-02",
+      "canonical_url": "https://example.invalid/challenge/backend-02",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 3",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 3: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-03",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-03",
+      "canonical_url": "https://example.invalid/challenge/backend-03",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 4",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 4: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-04",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-04",
+      "canonical_url": "https://example.invalid/challenge/backend-04",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 5",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 5: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-05",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-05",
+      "canonical_url": "https://example.invalid/challenge/backend-05",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 6",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 6: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-06",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-06",
+      "canonical_url": "https://example.invalid/challenge/backend-06",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 7",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 7: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-07",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-07",
+      "canonical_url": "https://example.invalid/challenge/backend-07",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 8",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 8: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-08",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-08",
+      "canonical_url": "https://example.invalid/challenge/backend-08",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 9",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 9: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-09",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-09",
+      "canonical_url": "https://example.invalid/challenge/backend-09",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 10",
+      "description": "Build REST APIs, database queries and server services with Python. Student task 10: explain the methods and validate outcomes.",
+      "required_skills": [
+        "Python",
+        "SQL",
+        "FastAPI"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-10",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-10",
+      "canonical_url": "https://example.invalid/challenge/backend-10",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 11",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "backend-11",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "backend-11",
+      "canonical_url": "https://example.invalid/challenge/backend-11",
+      "title": "Backend Intern",
+      "organization": "Fictional BACKEND Team 12",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-00",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-00",
+      "canonical_url": "https://example.invalid/challenge/frontend-00",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 1",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 1: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-01",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-01",
+      "canonical_url": "https://example.invalid/challenge/frontend-01",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 2",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 2: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-02",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-02",
+      "canonical_url": "https://example.invalid/challenge/frontend-02",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 3",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 3: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-03",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-03",
+      "canonical_url": "https://example.invalid/challenge/frontend-03",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 4",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 4: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-04",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-04",
+      "canonical_url": "https://example.invalid/challenge/frontend-04",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 5",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 5: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-05",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-05",
+      "canonical_url": "https://example.invalid/challenge/frontend-05",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 6",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 6: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-06",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-06",
+      "canonical_url": "https://example.invalid/challenge/frontend-06",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 7",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 7: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-07",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-07",
+      "canonical_url": "https://example.invalid/challenge/frontend-07",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 8",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 8: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-08",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-08",
+      "canonical_url": "https://example.invalid/challenge/frontend-08",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 9",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 9: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-09",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-09",
+      "canonical_url": "https://example.invalid/challenge/frontend-09",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 10",
+      "description": "Build accessible interactive browser interfaces with React and CSS. Student task 10: explain the methods and validate outcomes.",
+      "required_skills": [
+        "JavaScript",
+        "React",
+        "CSS"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-10",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-10",
+      "canonical_url": "https://example.invalid/challenge/frontend-10",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 11",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "frontend-11",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "frontend-11",
+      "canonical_url": "https://example.invalid/challenge/frontend-11",
+      "title": "Frontend Intern",
+      "organization": "Fictional FRONTEND Team 12",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-00",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-00",
+      "canonical_url": "https://example.invalid/challenge/data-00",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 1",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 1: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-01",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-01",
+      "canonical_url": "https://example.invalid/challenge/data-01",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 2",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 2: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-02",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-02",
+      "canonical_url": "https://example.invalid/challenge/data-02",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 3",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 3: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-03",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-03",
+      "canonical_url": "https://example.invalid/challenge/data-03",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 4",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 4: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-04",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-04",
+      "canonical_url": "https://example.invalid/challenge/data-04",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 5",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 5: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-05",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-05",
+      "canonical_url": "https://example.invalid/challenge/data-05",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 6",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 6: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-06",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-06",
+      "canonical_url": "https://example.invalid/challenge/data-06",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 7",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 7: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-07",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-07",
+      "canonical_url": "https://example.invalid/challenge/data-07",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 8",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 8: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-08",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-08",
+      "canonical_url": "https://example.invalid/challenge/data-08",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 9",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 9: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-09",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-09",
+      "canonical_url": "https://example.invalid/challenge/data-09",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 10",
+      "description": "Analyze tabular data, test hypotheses and create business dashboards. Student task 10: explain the methods and validate outcomes.",
+      "required_skills": [
+        "SQL",
+        "Statistics",
+        "Excel"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-10",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-10",
+      "canonical_url": "https://example.invalid/challenge/data-10",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 11",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    },
+    {
+      "listing_id": "data-11",
+      "source_id": "synthetic-challenge-v1",
+      "source_record_id": "data-11",
+      "canonical_url": "https://example.invalid/challenge/data-11",
+      "title": "Data Analyst Intern",
+      "organization": "Fictional DATA Team 12",
+      "description": "Assist sales outreach, customer calls and CRM entry. This is a sales operations assignment; no software development, model training or statistical analysis is involved.",
+      "required_skills": [
+        "Sales",
+        "CRM"
+      ],
+      "deadline": "2026-12-10",
+      "work_mode": "remote",
+      "eligible_years": [
+        2027
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "query_id": "query-ml",
+      "goal": "Find remote Machine Learning Intern roles matching confirmed skills.",
+      "profile": {
+        "profile_id": "profile-ml",
+        "full_name": "Synthetic Student",
+        "email": "",
+        "skills": [
+          "Python",
+          "Machine Learning",
+          "PyTorch"
+        ],
+        "absent_skills": [
+          "CRM",
+          "CSS",
+          "Excel",
+          "FastAPI",
+          "JavaScript",
+          "React",
+          "SQL",
+          "Sales",
+          "Statistics"
+        ],
+        "education": [
+          {
+            "degree": "B.Tech",
+            "institution": "Fictional University",
+            "branch": "Computer Science",
+            "graduation_year": 2027,
+            "cgpa": 8
+          }
+        ]
+      },
+      "preference": {
+        "profile_id": "profile-ml",
+        "target_roles": [
+          "Machine Learning Intern"
+        ],
+        "domains": [],
+        "work_modes": [
+          "remote"
+        ],
+        "locations": [],
+        "min_stipend": null
+      },
+      "relevant_listing_ids": [
+        "ml-00",
+        "ml-01",
+        "ml-02",
+        "ml-03",
+        "ml-04",
+        "ml-05",
+        "ml-06",
+        "ml-07",
+        "ml-08",
+        "ml-09"
+      ],
+      "label_rationale": "Relevant iff the role is ml and its responsibilities implement the stated ml goal; same-title sales jobs and other role families are negative."
+    },
+    {
+      "query_id": "query-backend",
+      "goal": "Find remote Backend Intern roles matching confirmed skills.",
+      "profile": {
+        "profile_id": "profile-backend",
+        "full_name": "Synthetic Student",
+        "email": "",
+        "skills": [
+          "Python",
+          "SQL",
+          "FastAPI"
+        ],
+        "absent_skills": [
+          "CRM",
+          "CSS",
+          "Excel",
+          "JavaScript",
+          "Machine Learning",
+          "PyTorch",
+          "React",
+          "Sales",
+          "Statistics"
+        ],
+        "education": [
+          {
+            "degree": "B.Tech",
+            "institution": "Fictional University",
+            "branch": "Computer Science",
+            "graduation_year": 2027,
+            "cgpa": 8
+          }
+        ]
+      },
+      "preference": {
+        "profile_id": "profile-backend",
+        "target_roles": [
+          "Backend Intern"
+        ],
+        "domains": [],
+        "work_modes": [
+          "remote"
+        ],
+        "locations": [],
+        "min_stipend": null
+      },
+      "relevant_listing_ids": [
+        "backend-00",
+        "backend-01",
+        "backend-02",
+        "backend-03",
+        "backend-04",
+        "backend-05",
+        "backend-06",
+        "backend-07",
+        "backend-08",
+        "backend-09"
+      ],
+      "label_rationale": "Relevant iff the role is backend and its responsibilities implement the stated backend goal; same-title sales jobs and other role families are negative."
+    },
+    {
+      "query_id": "query-frontend",
+      "goal": "Find remote Frontend Intern roles matching confirmed skills.",
+      "profile": {
+        "profile_id": "profile-frontend",
+        "full_name": "Synthetic Student",
+        "email": "",
+        "skills": [
+          "JavaScript",
+          "React",
+          "CSS"
+        ],
+        "absent_skills": [
+          "CRM",
+          "Excel",
+          "FastAPI",
+          "Machine Learning",
+          "PyTorch",
+          "Python",
+          "SQL",
+          "Sales",
+          "Statistics"
+        ],
+        "education": [
+          {
+            "degree": "B.Tech",
+            "institution": "Fictional University",
+            "branch": "Computer Science",
+            "graduation_year": 2027,
+            "cgpa": 8
+          }
+        ]
+      },
+      "preference": {
+        "profile_id": "profile-frontend",
+        "target_roles": [
+          "Frontend Intern"
+        ],
+        "domains": [],
+        "work_modes": [
+          "remote"
+        ],
+        "locations": [],
+        "min_stipend": null
+      },
+      "relevant_listing_ids": [
+        "frontend-00",
+        "frontend-01",
+        "frontend-02",
+        "frontend-03",
+        "frontend-04",
+        "frontend-05",
+        "frontend-06",
+        "frontend-07",
+        "frontend-08",
+        "frontend-09"
+      ],
+      "label_rationale": "Relevant iff the role is frontend and its responsibilities implement the stated frontend goal; same-title sales jobs and other role families are negative."
+    },
+    {
+      "query_id": "query-data",
+      "goal": "Find remote Data Analyst Intern roles matching confirmed skills.",
+      "profile": {
+        "profile_id": "profile-data",
+        "full_name": "Synthetic Student",
+        "email": "",
+        "skills": [
+          "SQL",
+          "Statistics",
+          "Excel"
+        ],
+        "absent_skills": [
+          "CRM",
+          "CSS",
+          "FastAPI",
+          "JavaScript",
+          "Machine Learning",
+          "PyTorch",
+          "Python",
+          "React",
+          "Sales"
+        ],
+        "education": [
+          {
+            "degree": "B.Tech",
+            "institution": "Fictional University",
+            "branch": "Computer Science",
+            "graduation_year": 2027,
+            "cgpa": 8
+          }
+        ]
+      },
+      "preference": {
+        "profile_id": "profile-data",
+        "target_roles": [
+          "Data Analyst Intern"
+        ],
+        "domains": [],
+        "work_modes": [
+          "remote"
+        ],
+        "locations": [],
+        "min_stipend": null
+      },
+      "relevant_listing_ids": [
+        "data-00",
+        "data-01",
+        "data-02",
+        "data-03",
+        "data-04",
+        "data-05",
+        "data-06",
+        "data-07",
+        "data-08",
+        "data-09"
+      ],
+      "label_rationale": "Relevant iff the role is data and its responsibilities implement the stated data goal; same-title sales jobs and other role families are negative."
+    }
+  ]
+}

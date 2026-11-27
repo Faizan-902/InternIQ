@@ -49,3 +49,13 @@ def test_survey_requires_integer_likert_scores(value):
     trials[0]["satisfaction_scores"]["Q1_transparency"] = value
     with pytest.raises(ValueError):
         analyze_pilot_study(trials)
+
+
+def test_simulation_report_never_labels_synthetic_values_as_measured(tmp_path):
+    result=run_pilot_study(output_dir=tmp_path)
+    report=(tmp_path/'evaluation_report.md').read_text()
+    assert 'Synthetic calculation (not measured)' in report
+    assert 'Measured Result' not in report
+    assert 'Illustrative calculation only' in report
+    assert result['timing_metrics']['empirical_target_met'] is None
+    assert result['survey_metrics']['empirical_target_met'] is None
