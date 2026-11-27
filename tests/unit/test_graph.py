@@ -20,20 +20,34 @@ import pytest
 
 from agent.graph import (
     InternIQAgentState,
+    _parse_max_drafts,
     act_node,
+    build_graph,
+    build_pipeline_graph,
     build_search_loop_graph,
+    generate_node,
     observe_node,
     perceive_node,
     plan_node,
+    rank_node,
     route_after_observe,
     route_after_perceive,
+    vet_node,
 )
 from agent.limits import ExecutionBudget
 from agent.planner import ObservationEvaluation, SearchPlan, SearchPlanner
 from tools.schemas import (
+    ApplicationDraft,
     Education,
+    EligibilityResult,
+    EligibilityVerdict,
+    EvidenceFact,
+    Listing,
     Preference,
     Profile,
+    Project,
+    RiskFlag,
+    RiskSeverity,
     WorkMode,
 )
 
@@ -55,6 +69,50 @@ def sample_profile():
         skills=["Python", "Machine Learning", "PyTorch", "Docker"],
         projects=[],
         confirmed_facts=[],
+    )
+
+
+@pytest.fixture
+def grounded_profile():
+    return Profile(
+        profile_id="prof_graph_grounded",
+        full_name="Samriddhi Raj",
+        email="samriddhi@example.edu",
+        education=[
+            Education(
+                degree="B.Tech Computer Science & Engineering",
+                branch="Computer Science",
+                institution="S-VYASA University",
+                graduation_year=2026,
+                cgpa=9.1,
+            )
+        ],
+        skills=["Python", "Machine Learning", "PyTorch", "Docker", "Git"],
+        projects=[
+            Project(
+                title="Agentic Workflow Orchestrator",
+                description="Built an autonomous multi-agent pipeline in Python with verifiable deterministic checks",
+                skills_used=["Python", "Machine Learning", "Git"],
+            )
+        ],
+        confirmed_facts=[
+            EvidenceFact(
+                fact_id="fact_py_01",
+                fact_type="skill",
+                text="Proficient in Python and machine learning pipelines",
+                source_doc="resume.pdf",
+                confidence=1.0,
+                confirmed_by_user=True,
+            ),
+            EvidenceFact(
+                fact_id="fact_proj_01",
+                fact_type="project_achievement",
+                text="Engineered an agentic workflow in Python with verifiable deterministic checks",
+                source_doc="resume.pdf",
+                confidence=1.0,
+                confirmed_by_user=True,
+            ),
+        ],
     )
 
 
@@ -592,3 +650,756 @@ def test_empty_preferences_stop_when_planner_cannot_relax(sample_profile):
     }, {"recursion_limit": 30})
     assert result["completion_status"] in {"replan_exhausted", "observed", "budget_exhausted"}
     assert result["iteration"] <= 4
+
+
+
+# =====================================================================
+# Milestone 3, Work Item 2: Vetting Node Tests
+# =====================================================================
+
+def test_vet_node_evaluates_listings_populates_maps(grounded_profile, sample_preference):
+    """
+    Verifies that vet_node evaluates each listing against deterministic eligibility
+    and scam heuristics, populating eligibility_map and risk_map keyed by listing_id.
+    """
+    l_clean = Listing(
+        listing_id="list_vet_clean",
+        source_id="greenhouse",
+        source_record_id="gh_1",
+        canonical_url="https://boards.greenhouse.io/stripe/jobs/1",
+        title="Machine Learning Intern",
+        organization="Stripe",
+        description="Machine learning and distributed systems in Python.",
+        locations=["Bangalore"],
+        work_mode=WorkMode.HYBRID,
+        deadline="2026-12-31",
+        min_gpa=8.0,
+        eligible_branches=["Computer Science"],
+        eligible_years=[2026],
+        required_skills=["Python", "Machine Learning"],
+    )
+    l_expired = Listing(
+        listing_id="list_vet_expired",
+        source_id="lever",
+        source_record_id="lev_2",
+        canonical_url="https://jobs.lever.co/corp/2",
+        title="ML Intern",
+        organization="ExpiredCorp",
+        description="Old role.",
+        locations=["Bangalore"],
+        work_mode=WorkMode.HYBRID,
+        deadline="2020-01-01",  # Expired
+    )
+    l_scam = Listing(
+        listing_id="list_vet_scam",
+        source_id="manual_csv",
+        source_record_id="csv_3",
+        canonical_url="https://example.com/apply",
+        title="ML Trainee",
+        organization="ScamCorp",
+        description="Students must pay Rs 3000 registration fee for orientation kit.",
+        locations=["Bangalore"],
+        work_mode=WorkMode.REMOTE,
+        deadline="2026-12-31",
+        eligible_years=[2026],
+    )
+
+    state = InternIQAgentState(
+        run_id="run_vet_test",
+        preference=sample_preference,
+        profile=grounded_profile,
+        listings=[l_clean, l_expired, l_scam],
+    )
+
+    update = vet_node(state)
+
+    assert update["completion_status"] == "vetted"
+    assert "list_vet_clean" in update["eligibility_map"]
+    assert update["eligibility_map"]["list_vet_clean"].verdict == EligibilityVerdict.ELIGIBLE
+    assert len(update["risk_map"]["list_vet_clean"]) == 0
+
+    assert "list_vet_expired" in update["eligibility_map"]
+    assert update["eligibility_map"]["list_vet_expired"].verdict == EligibilityVerdict.INELIGIBLE
+    assert any("expired" in d.lower() for d in update["eligibility_map"]["list_vet_expired"].disqualifiers)
+
+    assert "list_vet_scam" in update["eligibility_map"]
+    assert any(f.severity == RiskSeverity.HIGH for f in update["risk_map"]["list_vet_scam"])
+
+
+def test_vet_node_handles_empty_listings_without_calls(grounded_profile, sample_preference):
+    """Verifies that empty listings collection safely returns empty maps without calls."""
+    state = InternIQAgentState(
+        run_id="run_vet_empty",
+        preference=sample_preference,
+        profile=grounded_profile,
+        listings=[],
+    )
+
+    update = vet_node(state)
+    assert update["completion_status"] == "vetted"
+    assert update["eligibility_map"] == {}
+    assert update["risk_map"] == {}
+
+
+def test_vet_node_missing_profile_safe(sample_preference):
+    """Verifies that missing profile sets failed_vetting and records an error without crashing."""
+    state = InternIQAgentState(
+        run_id="run_vet_no_profile",
+        preference=sample_preference,
+        profile=None,
+        listings=[
+            Listing(
+                listing_id="l1",
+                source_id="gh",
+                source_record_id="1",
+                canonical_url="https://example.com/1",
+                title="ML Intern",
+                organization="Corp",
+                description="ML role",
+            )
+        ],
+    )
+
+    update = vet_node(state)
+    assert update["completion_status"] == "failed_vetting"
+    assert any("Candidate profile is missing" in err for err in update["errors"])
+
+
+def test_vet_node_per_listing_error_isolation(grounded_profile, sample_preference):
+    """
+    Verifies that if one listing raises an unexpected exception during vetting,
+    the error is captured in errors and remaining listings are still vetted.
+    """
+    l_ok = Listing(
+        listing_id="l_ok",
+        source_id="gh",
+        source_record_id="1",
+        canonical_url="https://example.com/1",
+        title="ML Intern",
+        organization="Corp",
+        description="Role description",
+        deadline="2026-12-31",
+        eligible_years=[2026],
+    )
+    l_crash = Listing(
+        listing_id="l_crash",
+        source_id="gh",
+        source_record_id="2",
+        canonical_url="https://example.com/2",
+        title="Crash Intern",
+        organization="CrashCorp",
+        description="Will crash vetting",
+    )
+
+    state = InternIQAgentState(
+        run_id="run_vet_iso",
+        preference=sample_preference,
+        profile=grounded_profile,
+        listings=[l_ok, l_crash],
+    )
+
+    with patch("agent.graph.check_eligibility") as mock_check:
+        def side_effect(listing, profile, preference=None):
+            if listing.listing_id == "l_crash":
+                raise RuntimeError("Corrupted listing metadata")
+            return EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE)
+
+        mock_check.side_effect = side_effect
+        update = vet_node(state)
+
+    assert update["completion_status"] == "vetted"
+    assert "l_ok" in update["eligibility_map"]
+    assert any("Corrupted listing metadata" in err for err in update["errors"])
+
+
+# =====================================================================
+# Milestone 3, Work Item 2: Ranking Node Tests
+# =====================================================================
+
+def test_rank_node_filters_eligible_and_non_high_risk(grounded_profile, sample_preference):
+    """
+    Verifies that rank_node:
+    - Ranks strictly ELIGIBLE listings.
+    - Excludes INELIGIBLE and UNKNOWN listings.
+    - Excludes HIGH severity risk listings.
+    - Permits MEDIUM, LOW, and clean listings into ranking.
+    """
+    l_clean = Listing(
+        listing_id="l_clean",
+        source_id="gh",
+        source_record_id="1",
+        canonical_url="https://example.com/clean",
+        title="Machine Learning Intern",
+        organization="CleanCorp",
+        description="NLP and ML in Python.",
+        required_skills=["Python", "Machine Learning"],
+    )
+    l_med_risk = Listing(
+        listing_id="l_med_risk",
+        source_id="gh",
+        source_record_id="2",
+        canonical_url="https://example.com/med",
+        title="Machine Learning Intern",
+        organization="MedCorp",
+        description="Hiring via recruiter email hr_recruiting@gmail.com immediately.",
+        required_skills=["Python"],
+    )
+    l_ineligible = Listing(
+        listing_id="l_ineligible",
+        source_id="gh",
+        source_record_id="3",
+        canonical_url="https://example.com/inelig",
+        title="Civil Intern",
+        organization="CivilCorp",
+        description="Civil engineering role.",
+    )
+    l_unknown = Listing(
+        listing_id="l_unknown",
+        source_id="gh",
+        source_record_id="4",
+        canonical_url="https://example.com/unk",
+        title="Unknown Intern",
+        organization="UnkCorp",
+        description="Unknown role.",
+    )
+    l_high_risk = Listing(
+        listing_id="l_high_risk",
+        source_id="gh",
+        source_record_id="5",
+        canonical_url="https://example.com/high",
+        title="Scam Intern",
+        organization="HighScam",
+        description="Pay registration fee.",
+    )
+
+    elig_map = {
+        "l_clean": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+        "l_med_risk": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+        "l_ineligible": EligibilityResult(verdict=EligibilityVerdict.INELIGIBLE),
+        "l_unknown": EligibilityResult(verdict=EligibilityVerdict.UNKNOWN),
+        "l_high_risk": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+    }
+
+    risk_map = {
+        "l_clean": [],
+        "l_med_risk": [
+            RiskFlag(
+                code="UNVERIFIED_EMAIL_DOMAIN",
+                severity=RiskSeverity.MEDIUM,
+                explanation="Uses free email provider",
+                evidence_snippet="@gmail.com",
+            )
+        ],
+        "l_ineligible": [],
+        "l_unknown": [],
+        "l_high_risk": [
+            RiskFlag(
+                code="FEE_REQUEST",
+                severity=RiskSeverity.HIGH,
+                explanation="Requires registration fee",
+                evidence_snippet="registration fee",
+            )
+        ],
+    }
+
+    state = InternIQAgentState(
+        run_id="run_rank_filter",
+        preference=sample_preference,
+        profile=grounded_profile,
+        listings=[l_clean, l_med_risk, l_ineligible, l_unknown, l_high_risk],
+        eligibility_map=elig_map,
+        risk_map=risk_map,
+    )
+
+    update = rank_node(state)
+
+    assert update["completion_status"] == "ranked"
+    ranked_ids = update["ranked_listing_ids"]
+    assert "l_clean" in ranked_ids
+    assert "l_med_risk" in ranked_ids  # MEDIUM risk is allowed in ranking
+    assert "l_ineligible" not in ranked_ids  # INELIGIBLE excluded
+    assert "l_unknown" not in ranked_ids  # UNKNOWN excluded from automated ranking
+    assert "l_high_risk" not in ranked_ids  # HIGH risk excluded
+    assert len(ranked_ids) == 2
+    assert "l_clean" in update["scores_map"]
+    assert "l_med_risk" in update["scores_map"]
+
+
+def test_rank_node_sorts_descending_and_populates_scores_map(grounded_profile, sample_preference):
+    """Verifies that rank_node orders ranked_listing_ids descending by composite score."""
+    l_high_fit = Listing(
+        listing_id="l_high_fit",
+        source_id="gh",
+        source_record_id="1",
+        canonical_url="https://example.com/high_fit",
+        title="Machine Learning Intern",
+        organization="Nova Labs",
+        description="Machine Learning, Python, and PyTorch in FinTech.",
+        required_skills=["Python", "Machine Learning", "PyTorch"],
+    )
+    l_lower_fit = Listing(
+        listing_id="l_lower_fit",
+        source_id="gh",
+        source_record_id="2",
+        canonical_url="https://example.com/lower_fit",
+        title="General Intern",
+        organization="Old Corp",
+        description="General exploratory role in Sales.",
+        required_skills=["Salesforce", "Cold Calling"],
+    )
+
+    elig_map = {
+        "l_high_fit": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+        "l_lower_fit": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+    }
+
+    state = InternIQAgentState(
+        run_id="run_rank_sort",
+        preference=sample_preference,
+        profile=grounded_profile,
+        listings=[l_lower_fit, l_high_fit],
+        eligibility_map=elig_map,
+        risk_map={},
+    )
+
+    update = rank_node(state)
+    assert update["ranked_listing_ids"][0] == "l_high_fit"
+    assert update["ranked_listing_ids"][1] == "l_lower_fit"
+    score_high = update["scores_map"]["l_high_fit"].total_score or 0.0
+    score_low = update["scores_map"]["l_lower_fit"].total_score or 0.0
+    assert score_high >= score_low
+
+
+def test_rank_node_empty_or_no_eligible_listings_safe(grounded_profile, sample_preference):
+    """Verifies that rank_node returns empty lists safely when no eligible listings exist."""
+    state = InternIQAgentState(
+        run_id="run_rank_empty",
+        preference=sample_preference,
+        profile=grounded_profile,
+        listings=[],
+    )
+    update = rank_node(state)
+    assert update["ranked_listing_ids"] == []
+    assert update["scores_map"] == {}
+    assert update["completion_status"] == "ranked"
+
+
+def test_rank_node_missing_profile_safe(sample_preference):
+    """Verifies that rank_node skips ranking and records error if profile is missing."""
+    state = InternIQAgentState(
+        run_id="run_rank_no_profile",
+        preference=sample_preference,
+        profile=None,
+        listings=[],
+    )
+    update = rank_node(state)
+    assert update["ranked_listing_ids"] == []
+    assert update["scores_map"] == {}
+    assert any("Candidate profile is missing" in err for err in update["errors"])
+
+
+# =====================================================================
+# Milestone 3, Work Item 2: Draft Generation & Limits Tests
+# =====================================================================
+
+def test_parse_max_drafts_bounds_and_type_validation():
+    """
+    Verifies that _parse_max_drafts accepts only positive ints up to 10,
+    rejecting booleans, floats, strings, zero, and negative values.
+    """
+    # None preference -> default 3
+    assert _parse_max_drafts(None) == 3
+
+    # Empty constraints -> default 3
+    p_empty = Preference(profile_id="p1", constraints={})
+    assert _parse_max_drafts(p_empty) == 3
+
+    # Booleans rejected (in Python isinstance(True, int) is True, so must be handled explicitly)
+    p_bool_true = Preference(profile_id="p1", constraints={"max_drafts": True})
+    assert _parse_max_drafts(p_bool_true) == 3
+
+    p_bool_false = Preference(profile_id="p1", constraints={"max_drafts": False})
+    assert _parse_max_drafts(p_bool_false) == 3
+
+    # Floats rejected -> default 3
+    p_float = Preference(profile_id="p1", constraints={"max_drafts": 4.5})
+    assert _parse_max_drafts(p_float) == 3
+
+    # Strings rejected -> default 3
+    p_str = Preference(profile_id="p1", constraints={"max_drafts": "5"})
+    assert _parse_max_drafts(p_str) == 3
+
+    # Zero and negative rejected -> default 3
+    p_zero = Preference(profile_id="p1", constraints={"max_drafts": 0})
+    assert _parse_max_drafts(p_zero) == 3
+
+    p_neg = Preference(profile_id="p1", constraints={"max_drafts": -4})
+    assert _parse_max_drafts(p_neg) == 3
+
+    # Valid positive integers
+    p_valid_5 = Preference(profile_id="p1", constraints={"max_drafts": 5})
+    assert _parse_max_drafts(p_valid_5) == 5
+
+    p_valid_1 = Preference(profile_id="p1", constraints={"max_drafts": 1})
+    assert _parse_max_drafts(p_valid_1) == 1
+
+    p_valid_10 = Preference(profile_id="p1", constraints={"max_drafts": 10})
+    assert _parse_max_drafts(p_valid_10) == 10
+
+    # Values exceeding 10 clamped to 10
+    p_over_10 = Preference(profile_id="p1", constraints={"max_drafts": 25})
+    assert _parse_max_drafts(p_over_10) == 10
+
+
+def test_generate_node_default_max_drafts_cap(grounded_profile):
+    """Verifies that generate_node defaults to at most 3 drafts when more ranked roles exist."""
+    listings = [
+        Listing(
+            listing_id=f"opp_{i}",
+            source_id="gh",
+            source_record_id=str(i),
+            canonical_url=f"https://example.com/{i}",
+            title="ML Intern",
+            organization=f"Org {i}",
+            description="ML role",
+        )
+        for i in range(1, 6)
+    ]
+    elig_map = {f"opp_{i}": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE) for i in range(1, 6)}
+    ranked_ids = [f"opp_{i}" for i in range(1, 6)]
+
+    pref = Preference(profile_id="p1", constraints={})  # Default max_drafts = 3
+    state = InternIQAgentState(
+        run_id="run_gen_default",
+        preference=pref,
+        profile=grounded_profile,
+        listings=listings,
+        eligibility_map=elig_map,
+        risk_map={},
+        ranked_listing_ids=ranked_ids,
+    )
+
+    update = generate_node(state)
+    assert update["completion_status"] == "generated"
+    assert len(update["drafts_map"]) == 3
+    assert set(update["drafts_map"].keys()) == {"opp_1", "opp_2", "opp_3"}
+
+
+def test_generate_node_custom_max_drafts_constraint(grounded_profile):
+    """Verifies that generate_node respects valid custom max_drafts constraint."""
+    listings = [
+        Listing(
+            listing_id=f"opp_c_{i}",
+            source_id="gh",
+            source_record_id=str(i),
+            canonical_url=f"https://example.com/{i}",
+            title="ML Intern",
+            organization=f"Org {i}",
+            description="ML role",
+        )
+        for i in range(1, 5)
+    ]
+    elig_map = {f"opp_c_{i}": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE) for i in range(1, 5)}
+    ranked_ids = [f"opp_c_{i}" for i in range(1, 5)]
+
+    pref = Preference(profile_id="p1", constraints={"max_drafts": 2})
+    state = InternIQAgentState(
+        run_id="run_gen_custom",
+        preference=pref,
+        profile=grounded_profile,
+        listings=listings,
+        eligibility_map=elig_map,
+        risk_map={},
+        ranked_listing_ids=ranked_ids,
+    )
+
+    update = generate_node(state)
+    assert len(update["drafts_map"]) == 2
+    assert set(update["drafts_map"].keys()) == {"opp_c_1", "opp_c_2"}
+
+
+def test_generate_node_produces_fully_grounded_drafts(grounded_profile):
+    """Verifies that generated drafts are grounded and populated with atomic claims."""
+    listing = Listing(
+        listing_id="opp_grounded_01",
+        source_id="gh",
+        source_record_id="1",
+        canonical_url="https://example.com/grounded",
+        title="Machine Learning Intern",
+        organization="Nova AI Labs",
+        description="Develop ML pipelines in Python.",
+        required_skills=["Python", "Machine Learning"],
+    )
+    state = InternIQAgentState(
+        run_id="run_gen_grounded",
+        preference=Preference(profile_id="p1"),
+        profile=grounded_profile,
+        listings=[listing],
+        eligibility_map={"opp_grounded_01": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE)},
+        risk_map={},
+        ranked_listing_ids=["opp_grounded_01"],
+    )
+
+    update = generate_node(state)
+    draft = update["drafts_map"]["opp_grounded_01"]
+    assert draft.is_fully_grounded is True
+    assert draft.unsupported_claim_count == 0
+    assert draft.opportunity_id == "opp_grounded_01"
+    assert "Nova AI Labs" in draft.cover_letter
+    assert len(draft.tailored_resume_bullets) > 0
+
+
+def test_generate_node_error_isolation(grounded_profile):
+    """
+    Verifies that if draft generation for one listing raises an exception,
+    the error is captured in errors and remaining drafts are generated cleanly.
+    """
+    l1 = Listing(
+        listing_id="opp_err_1",
+        source_id="gh",
+        source_record_id="1",
+        canonical_url="https://example.com/1",
+        title="ML Intern",
+        organization="Corp 1",
+        description="Role 1",
+    )
+    l2 = Listing(
+        listing_id="opp_ok_2",
+        source_id="gh",
+        source_record_id="2",
+        canonical_url="https://example.com/2",
+        title="ML Intern",
+        organization="Corp 2",
+        description="Role 2",
+    )
+
+    state = InternIQAgentState(
+        run_id="run_gen_iso",
+        preference=Preference(profile_id="p1"),
+        profile=grounded_profile,
+        listings=[l1, l2],
+        eligibility_map={
+            "opp_err_1": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+            "opp_ok_2": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+        },
+        risk_map={},
+        ranked_listing_ids=["opp_err_1", "opp_ok_2"],
+    )
+
+    with patch("agent.graph.generate_application_draft") as mock_gen:
+        def side_effect(listing, profile):
+            if listing.listing_id == "opp_err_1":
+                raise RuntimeError("LLM synthesis timeout")
+            return ApplicationDraft(
+                draft_id="d2",
+                opportunity_id="opp_ok_2",
+                profile_id="p1",
+                tailored_resume_bullets=["Worked on ML"],
+                cover_letter="Cover letter text",
+                is_fully_grounded=True,
+            )
+
+        mock_gen.side_effect = side_effect
+        update = generate_node(state)
+
+    assert update["completion_status"] == "generated"
+    assert "opp_ok_2" in update["drafts_map"]
+    assert "opp_err_1" not in update["drafts_map"]
+    assert any("LLM synthesis timeout" in err for err in update["errors"])
+
+
+def test_generate_node_empty_ranked_safe(grounded_profile):
+    """Verifies that generate_node safely returns empty map when no roles are ranked."""
+    state = InternIQAgentState(
+        run_id="run_gen_empty",
+        profile=grounded_profile,
+        ranked_listing_ids=[],
+    )
+    update = generate_node(state)
+    assert update["drafts_map"] == {}
+    assert update["completion_status"] == "generated"
+
+
+def test_generate_node_missing_profile_safe():
+    """Verifies that generate_node skips generation and records error if profile is missing."""
+    state = InternIQAgentState(
+        run_id="run_gen_no_profile",
+        profile=None,
+        ranked_listing_ids=["opp_1"],
+    )
+    update = generate_node(state)
+    assert update["drafts_map"] == {}
+    assert any("Candidate profile is missing" in err for err in update["errors"])
+
+
+def test_generate_node_skips_listing_with_missing_eligibility_record(grounded_profile):
+    """
+    Verifies that a ranked listing with no corresponding entry in eligibility_map
+    is strictly rejected (fail-closed) and never reaches generate_application_draft.
+    """
+    l_no_elig = Listing(
+        listing_id="opp_no_elig",
+        source_id="gh",
+        source_record_id="1",
+        canonical_url="https://example.com/no_elig",
+        title="ML Intern",
+        organization="Corp",
+        description="Role description",
+    )
+    l_valid = Listing(
+        listing_id="opp_valid",
+        source_id="gh",
+        source_record_id="2",
+        canonical_url="https://example.com/valid",
+        title="ML Intern",
+        organization="Corp Valid",
+        description="Role description",
+    )
+
+    state = InternIQAgentState(
+        run_id="run_gen_missing_elig",
+        preference=Preference(profile_id="p1"),
+        profile=grounded_profile,
+        listings=[l_no_elig, l_valid],
+        eligibility_map={
+            # "opp_no_elig" is intentionally missing from eligibility_map
+            "opp_valid": EligibilityResult(verdict=EligibilityVerdict.ELIGIBLE),
+        },
+        risk_map={},
+        ranked_listing_ids=["opp_no_elig", "opp_valid"],
+    )
+
+    with patch("agent.graph.generate_application_draft") as mock_gen:
+        mock_gen.return_value = ApplicationDraft(
+            draft_id="d_valid",
+            opportunity_id="opp_valid",
+            profile_id="p1",
+            tailored_resume_bullets=["Valid bullet"],
+            cover_letter="Valid letter",
+            is_fully_grounded=True,
+        )
+
+        update = generate_node(state)
+
+    # Confirms generate_application_draft was called only for opp_valid, never for opp_no_elig
+    assert mock_gen.call_count == 1
+    call_listing = mock_gen.call_args[1]["listing"] if "listing" in mock_gen.call_args[1] else mock_gen.call_args[0][0]
+    assert call_listing.listing_id == "opp_valid"
+
+    assert "opp_valid" in update["drafts_map"]
+    assert "opp_no_elig" not in update["drafts_map"]
+    assert len(update["drafts_map"]) == 1
+
+
+# =====================================================================
+# Milestone 3, Work Item 2: Unified StateGraph Workflow Tests
+# =====================================================================
+
+def test_compiled_unified_graph_sufficient_search_continues_to_generation(
+    grounded_profile,
+    sample_preference,
+    sample_csv_content,
+):
+    """
+    Verifies that the unified StateGraph (build_graph):
+    START -> perceive -> plan -> act -> observe -> (sufficient: vet) -> rank -> generate -> END
+    runs through the complete vetting, ranking, and draft generation pipeline.
+    """
+    app = build_graph()
+
+    csv_with_deadline = (
+        "title,organization,description,locations,work_mode,stipend,deadline,required_skills\n"
+        "Machine Learning Intern,FinTech Corp,Build predictive models in FinTech,Bangalore,remote,35000,2026-12-31,Python;Machine Learning\n"
+        "Machine Learning Intern,HealthAI Labs,Clinical NLP and ML models in Healthcare,Bangalore,hybrid,40000,2026-12-31,Python;Machine Learning\n"
+        "Machine Learning Intern,DataCorp,Deep learning and NLP systems in FinTech,Bangalore,remote,32000,2026-12-31,Python;Machine Learning\n"
+    )
+
+    initial_input = {
+        "run_id": "run_unified_sufficient",
+        "preference": sample_preference,
+        "profile": grounded_profile,
+        "csv_content": csv_with_deadline,
+    }
+
+    result = app.invoke(initial_input)
+
+    assert result["completion_status"] == "generated"
+    assert len(result["listings"]) == 3
+    assert len(result["eligibility_map"]) == 3
+    assert len(result["scores_map"]) > 0
+    assert len(result["ranked_listing_ids"]) > 0
+    assert len(result["drafts_map"]) > 0
+    # Every generated draft is fully grounded
+    for d in result["drafts_map"].values():
+        assert d.is_fully_grounded is True
+
+
+def test_compiled_unified_graph_exhausted_search_still_vets_and_ranks(
+    grounded_profile,
+    sample_preference,
+):
+    """
+    Verifies that when search is exhausted after 4 attempts,
+    route_after_observe routes 'exhausted' to 'vet', completing the pipeline safely.
+    """
+    app = build_graph()
+
+    # Empty CSV causes zero results across all 4 attempts (exhausted)
+    initial_input = {
+        "run_id": "run_unified_exhausted",
+        "preference": sample_preference,
+        "profile": grounded_profile,
+        "csv_content": "title,organization,description,locations,work_mode,stipend\n",
+    }
+
+    result = app.invoke(initial_input)
+
+    assert result["iteration"] == 4
+    assert result["budget"].current_replan_count == 3
+    assert result["completion_status"] == "generated"
+    assert result["drafts_map"] == {}
+
+
+def test_compiled_unified_graph_missing_preference_terminates_immediately(
+    grounded_profile,
+):
+    """Verifies that missing preference terminates at END before planning or vetting."""
+    app = build_graph()
+
+    initial_input = {
+        "run_id": "run_unified_no_pref",
+        "preference": None,
+        "profile": grounded_profile,
+    }
+
+    result = app.invoke(initial_input)
+
+    assert result["completion_status"] == "failed_validation"
+    assert result.get("current_plan") is None
+    assert result.get("drafts_map", {}) == {}
+
+
+def test_compiled_search_loop_graph_preserved(
+    grounded_profile,
+    sample_preference,
+    sample_csv_content,
+):
+    """
+    Verifies that build_search_loop_graph() preserves the Search-Observe-Replan loop
+    behavior from Work Item 1, terminating at END without invoking vet/rank/generate.
+    """
+    app = build_search_loop_graph()
+
+    initial_input = {
+        "run_id": "run_search_loop_preserved",
+        "preference": sample_preference,
+        "profile": grounded_profile,
+        "csv_content": sample_csv_content,
+    }
+
+    result = app.invoke(initial_input)
+
+    # In Work Item 1, search loop finishes after observe
+    assert result["completion_status"] == "observed"
+    assert result.get("drafts_map", {}) == {}
+    assert result.get("ranked_listing_ids", []) == []

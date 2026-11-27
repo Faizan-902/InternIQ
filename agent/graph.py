@@ -19,17 +19,28 @@ from pydantic import BaseModel, Field
 
 from agent.limits import ExecutionBudget
 from agent.planner import ObservationEvaluation, SearchPlan, SearchPlanner
+from tools.eligibility import check_eligibility
 from tools.fetchers import fetch_opportunities, normalize_dedupe
+from tools.ranker import rank_opportunities
+from tools.scam_check import check_scam_signals
 from tools.schemas import (
     ApplicationDraft,
     Approval,
     EligibilityResult,
+    EligibilityVerdict,
     Listing,
     Preference,
     Profile,
     RiskFlag,
+    RiskSeverity,
     ScoreBreakdown,
 )
+
+# Guarded import to avoid circular dependency when tools.docgen imports agent.verifier
+try:
+    from tools.docgen import generate_application_draft
+except ImportError:
+    generate_application_draft = None
 
 
 def _get_plan_field(plan: Any, field_name: str, default: Any = None) -> Any:
@@ -366,3 +377,269 @@ def build_search_loop_graph() -> Any:
     )
 
     return workflow.compile()
+
+
+# =====================================================================
+# Milestone 3, Work Item 2: Vetting, Ranking & Generation Nodes
+# =====================================================================
+
+def vet_node(state: InternIQAgentState) -> dict[str, Any]:
+    """
+    Evaluates discovered listings for deterministic eligibility and security/scam signals.
+    Populates state.eligibility_map and state.risk_map keyed by listing_id.
+    """
+    errors = list(state.errors or [])
+
+    if state.profile is None:
+        errors.append("Validation error: Candidate profile is missing for vetting.")
+        return {
+            "completion_status": "failed_vetting",
+            "errors": errors,
+        }
+
+    if not state.listings:
+        return {
+            "eligibility_map": {},
+            "risk_map": {},
+            "errors": errors,
+            "completion_status": "vetted",
+        }
+
+    eligibility_map = dict(state.eligibility_map or {})
+    risk_map = dict(state.risk_map or {})
+
+    for listing in state.listings:
+        try:
+            elig_result = check_eligibility(
+                listing=listing,
+                profile=state.profile,
+                preference=state.preference,
+            )
+            eligibility_map[listing.listing_id] = elig_result
+
+            scam_result = check_scam_signals(listing=listing)
+            risk_map[listing.listing_id] = scam_result.flags
+        except Exception as exc:
+            errors.append(f"Vetting error for listing '{listing.listing_id}': {exc!s}")
+
+    return {
+        "eligibility_map": eligibility_map,
+        "risk_map": risk_map,
+        "errors": errors,
+        "completion_status": "vetted",
+    }
+
+
+def rank_node(state: InternIQAgentState) -> dict[str, Any]:
+    """
+    Ranks vetted listings using transparent hybrid matching (skills, semantic, preference, deadline).
+    - Only listings with EligibilityVerdict.ELIGIBLE are ranked.
+    - Listings with any RiskSeverity.HIGH flag are excluded.
+    - Populates state.ranked_listing_ids (descending order) and state.scores_map.
+    """
+    errors = list(state.errors or [])
+
+    if state.profile is None:
+        errors.append("Ranking skipped: Candidate profile is missing.")
+        return {
+            "ranked_listing_ids": [],
+            "scores_map": {},
+            "errors": errors,
+            "completion_status": "ranked",
+        }
+
+    if not state.listings:
+        return {
+            "ranked_listing_ids": [],
+            "scores_map": {},
+            "errors": errors,
+            "completion_status": "ranked",
+        }
+
+    eligibility_map = state.eligibility_map or {}
+    risk_map = state.risk_map or {}
+
+    eligible_for_ranking: list[Listing] = []
+    for listing in state.listings:
+        elig = eligibility_map.get(listing.listing_id)
+        if elig is None or elig.verdict != EligibilityVerdict.ELIGIBLE:
+            continue
+
+        flags = risk_map.get(listing.listing_id, [])
+        if any(f.severity == RiskSeverity.HIGH for f in flags):
+            continue
+
+        eligible_for_ranking.append(listing)
+
+    if not eligible_for_ranking:
+        return {
+            "ranked_listing_ids": [],
+            "scores_map": {},
+            "errors": errors,
+            "completion_status": "ranked",
+        }
+
+    try:
+        ranked_results = rank_opportunities(
+            listings=eligible_for_ranking,
+            profile=state.profile,
+            preference=state.preference,
+        )
+        ranked_listing_ids = [item.listing_id for item, _ in ranked_results]
+        scores_map = {item.listing_id: sb for item, sb in ranked_results}
+    except Exception as exc:
+        errors.append(f"Ranking error: {exc!s}")
+        ranked_listing_ids = []
+        scores_map = {}
+
+    return {
+        "ranked_listing_ids": ranked_listing_ids,
+        "scores_map": scores_map,
+        "errors": errors,
+        "completion_status": "ranked",
+    }
+
+
+def _parse_max_drafts(preference: Preference | None) -> int:
+    """
+    Extracts max_drafts from preference.constraints.
+    Accepts only positive integers (rejects booleans, floats, strings, zero, negatives).
+    Enforces an upper bound of 10 and defaults to 3.
+    """
+    default_max_drafts = 3
+    if not preference or not preference.constraints:
+        return default_max_drafts
+
+    val = preference.constraints.get("max_drafts")
+    if val is None or isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+        return default_max_drafts
+
+    return min(val, 10)
+
+
+def generate_node(state: InternIQAgentState) -> dict[str, Any]:
+    """
+    Generates role-specific application materials (tailored resume bullets and cover letter)
+    for top-ranked eligible opportunities with automated claim verification.
+    """
+    errors = list(state.errors or [])
+
+    if state.profile is None:
+        errors.append("Draft generation skipped: Candidate profile is missing.")
+        return {
+            "drafts_map": {},
+            "errors": errors,
+            "completion_status": "generated",
+        }
+
+    if not state.ranked_listing_ids or not state.listings:
+        return {
+            "drafts_map": {},
+            "errors": errors,
+            "completion_status": "generated",
+        }
+
+    global generate_application_draft
+    if generate_application_draft is None:
+        from tools.docgen import generate_application_draft as _gen_func
+        generate_application_draft = _gen_func
+
+    max_drafts = _parse_max_drafts(state.preference)
+    listings_by_id = {item.listing_id: item for item in state.listings}
+    eligibility_map = state.eligibility_map or {}
+    risk_map = state.risk_map or {}
+
+    drafts_map = dict(state.drafts_map or {})
+    count = 0
+
+    for lid in state.ranked_listing_ids:
+        if count >= max_drafts:
+            break
+
+        listing = listings_by_id.get(lid)
+        if listing is None:
+            continue
+
+        elig = eligibility_map.get(lid)
+        if elig is None or elig.verdict != EligibilityVerdict.ELIGIBLE:
+            continue
+
+        flags = risk_map.get(lid, [])
+        if any(f.severity == RiskSeverity.HIGH for f in flags):
+            continue
+
+        try:
+            if state.budget.max_generation_attempts == 2:
+                draft = generate_application_draft(listing=listing, profile=state.profile)
+            else:
+                draft = generate_application_draft(
+                    listing=listing,
+                    profile=state.profile,
+                    max_regeneration_attempts=state.budget.max_generation_attempts,
+                )
+            drafts_map[lid] = draft
+            count += 1
+        except Exception as exc:
+            errors.append(f"Draft generation failed for listing '{lid}': {exc!s}")
+
+    return {
+        "drafts_map": drafts_map,
+        "errors": errors,
+        "completion_status": "generated",
+    }
+
+
+def build_graph() -> Any:
+    """
+    Compiles the full InternIQ StateGraph workflow through Milestone 3 Work Item 2:
+    START -> perceive -> (valid: plan | invalid: END)
+          -> act -> observe -> (replan: plan | sufficient: vet | exhausted: vet)
+          -> vet -> rank -> generate -> END
+    """
+    workflow = StateGraph(InternIQAgentState)
+
+    workflow.add_node("perceive", perceive_node)
+    workflow.add_node("plan", plan_node)
+    workflow.add_node("act", act_node)
+    workflow.add_node("observe", observe_node)
+    workflow.add_node("vet", vet_node)
+    workflow.add_node("rank", rank_node)
+    workflow.add_node("generate", generate_node)
+
+    workflow.add_edge(START, "perceive")
+    workflow.add_conditional_edges(
+        "perceive",
+        route_after_perceive,
+        {
+            "plan": "plan",
+            "invalid": END,
+        },
+    )
+    workflow.add_conditional_edges(
+        "plan",
+        lambda s: "act" if s.completion_status in {"planned", "replanned"} else "vet",
+        {
+            "act": "act",
+            "vet": "vet",
+        },
+    )
+    workflow.add_edge("act", "observe")
+
+    workflow.add_conditional_edges(
+        "observe",
+        route_after_observe,
+        {
+            "replan": "plan",
+            "sufficient": "vet",
+            "exhausted": "vet",
+        },
+    )
+
+    workflow.add_edge("vet", "rank")
+    workflow.add_edge("rank", "generate")
+    workflow.add_edge("generate", END)
+
+    return workflow.compile()
+
+
+build_pipeline_graph = build_graph
