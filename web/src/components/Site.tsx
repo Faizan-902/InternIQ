@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Menu, ScanLine } from 'lucide-react';
@@ -11,6 +11,7 @@ import { PortalProfileView } from './views/PortalProfileView';
 import { PortalStudioView } from './views/PortalStudioView';
 import { PortalTrackerView } from './views/PortalTrackerView';
 import type { InternshipOpportunity } from '../types';
+import { WorkspaceStorage } from './WorkspaceStorage';
 
 const publicLinks = [
   ['/#workflow','Workflow'], ['/#discover','Match demo'],
@@ -50,9 +51,7 @@ function Workspace({pathname}: {pathname:string}) {
   const [catalogError, setCatalogError] = useState(false);
   const { opportunities, setOpportunities, selectedOpportunity, selectOpportunity, editorOpen, setEditorOpen } = useAppStore();
 
-  useEffect(()=>{
-    void Promise.resolve(useAppStore.persist.rehydrate()).finally(()=>setHydrated(true));
-  },[]);
+  const onStorageReady = useCallback(() => setHydrated(true), []);
 
   useEffect(()=>{
     if(!hydrated || opportunities.length) return;
@@ -76,6 +75,7 @@ function Workspace({pathname}: {pathname:string}) {
 
   const hasListing = opportunities.some(item => item.id===selectedOpportunity.id && (!requestedId || encodeURIComponent(item.id)===requestedId));
   return <>
+    <WorkspaceStorage onReady={onStorageReady}/>
     {!hydrated ? <p role="status">Opening student workspace…</p> : <>
       {view==='profile' && <PortalProfileView/>}
       {view==='discover' && <DiscoverView portal/>}

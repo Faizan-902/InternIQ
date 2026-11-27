@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import {
   ActiveView,
   InternshipOpportunity,
@@ -135,7 +134,7 @@ interface AppState {
   setEditorOpen: (open: boolean) => void;
 }
 
-export const useAppStore = create<AppState>()(persist((set, get) => ({
+export const useAppStore = create<AppState>()((set, get) => ({
   activeView: 'hero',
   selectedOpportunity: INITIAL_OPPORTUNITIES[0],
   previewOpportunity: null,
@@ -186,10 +185,9 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
     selectedOpportunity: opportunities.find((item) => item.id === state.selectedOpportunity.id) ?? opportunities[0] ?? state.selectedOpportunity,
   })),
   setEditorOpen: (editorOpen) => set({ editorOpen }),
-}), {
-  name: 'interniq-student-v2',
-  skipHydration: true,
-  partialize: ({ profile, sources, packets, trackerItems, opportunities, selectedOpportunity }) => ({
-    profile, sources, packets, trackerItems, opportunities, selectedOpportunity,
-  }),
 }));
+
+export function workspaceSnapshot(state = useAppStore.getState()) {
+  const { profile, sources, packets, trackerItems, opportunities, selectedOpportunity } = state;
+  return { profile, sources, packets, trackerItems, opportunities, selectedOpportunity };
+}

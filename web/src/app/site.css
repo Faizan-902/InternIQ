@@ -237,3 +237,8 @@ summary { cursor: pointer; }
 .demo-detail { display: grid; }
 .demo-detail-panel { grid-area: 1 / 1; min-width: 0; }
 .demo-detail-panel[aria-hidden=true] { visibility: hidden; }
+
+.workspace-storage { margin: 1rem auto 0; max-width: 1180px; padding: 1rem 1.5rem; border: 1px solid var(--line, #34363c); border-radius: 12px; }
+.workspace-storage p { margin: 0 0 .4rem; font-size: .85rem; }
+.workspace-storage small { display: block; line-height: 1.6; opacity: .75; }
+.workspace-storage .text-action { margin: .65rem 1rem 0 0; }
