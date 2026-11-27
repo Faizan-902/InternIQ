@@ -60,11 +60,11 @@ def test_skills_factor_calculation(candidate_profile):
         required_skills=["Python", "PyTorch", "Kubernetes", "Docker"],
     )
     score, matched, missing, coverage = calculate_skills_factor(listing, candidate_profile)
-    assert score == 0.5  # 2 out of 4 skills matched (Python, PyTorch)
+    assert score == 1.0  # Unknown skills are excluded, with coverage shown separately.
     assert "Python" in matched
     assert "PyTorch" in matched
-    assert "Kubernetes" in missing
-    assert "Docker" in missing
+    assert "Kubernetes" not in missing
+    assert "Docker" not in missing
     assert coverage == 0.5
 
 
@@ -210,8 +210,9 @@ def test_skill_matching_preserves_language_identity(candidate_profile):
     )
     score, matched, missing, coverage = calculate_skills_factor(listing, candidate_profile)
     assert [skill.casefold() for skill in matched] == ["react"]
-    assert missing == ["Java", "C"]
-    assert score == coverage == pytest.approx(1 / 3)
+    assert missing == []
+    assert score == 1.0
+    assert coverage == pytest.approx(1 / 3)
 
 
 def test_blank_candidate_evidence_has_no_semantic_score(candidate_profile):

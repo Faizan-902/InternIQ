@@ -131,6 +131,15 @@ class ApplicationTracker:
                     details TEXT
                 )
             """)
+            # Additive migration preserves existing team/user databases.
+            for table_name, column_name, default_json in (
+                ("profiles", "absent_skills_json", "[]"),
+                ("opportunities", "required_skill_weights_json", "{}"),
+                ("drafts", "generation_metadata_json", "{}"),
+            ):
+                columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table_name})")}
+                if column_name not in columns:
+                    conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} TEXT NOT NULL DEFAULT '{default_json}'")
             conn.commit()
 
     # =========================================================================
@@ -206,14 +215,15 @@ class ApplicationTracker:
             conn.execute(
                 """
                 INSERT INTO profiles
-                (profile_id, full_name, email, phone, education_json, skills_json, projects_json, confirmed_facts_json, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (profile_id, full_name, email, phone, education_json, skills_json, projects_json, confirmed_facts_json, updated_at, absent_skills_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(profile_id) DO UPDATE SET
                 full_name=excluded.full_name,
                 email=excluded.email,
                 phone=excluded.phone,
                 education_json=excluded.education_json,
                 skills_json=excluded.skills_json,
+                absent_skills_json=excluded.absent_skills_json,
                 projects_json=excluded.projects_json,
                 confirmed_facts_json=excluded.confirmed_facts_json,
                 updated_at=excluded.updated_at
@@ -228,6 +238,7 @@ class ApplicationTracker:
                     json.dumps([p.model_dump() for p in profile.projects]),
                     json.dumps([f.model_dump() for f in profile.confirmed_facts]),
                     profile.updated_at.isoformat(),
+                    json.dumps(profile.absent_skills),
                 ),
             )
             conn.commit()
@@ -247,6 +258,7 @@ class ApplicationTracker:
                 phone=row["phone"],
                 education=[Education(**e) for e in json.loads(row["education_json"])],
                 skills=json.loads(row["skills_json"]),
+                absent_skills=json.loads(row["absent_skills_json"]),
                 projects=[Project(**p) for p in json.loads(row["projects_json"])],
                 confirmed_facts=[EvidenceFact(**f) for f in json.loads(row["confirmed_facts_json"])],
                 updated_at=datetime.fromisoformat(row["updated_at"]),
@@ -264,8 +276,8 @@ class ApplicationTracker:
                 INSERT INTO opportunities
                 (opportunity_id, source_id, source_record_id, canonical_url, title, organization, description,
                  locations_json, work_mode, deadline, eligibility_text, min_gpa, eligible_branches_json,
-                 eligible_years_json, required_skills_json, preferred_skills_json, stipend, currency, retrieved_at, content_hash)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 eligible_years_json, required_skills_json, preferred_skills_json, stipend, currency, retrieved_at, content_hash, required_skill_weights_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(opportunity_id) DO UPDATE SET
                 title=excluded.title,
                 organization=excluded.organization,
@@ -273,6 +285,8 @@ class ApplicationTracker:
                 deadline=excluded.deadline,
                 work_mode=excluded.work_mode,
                 stipend=excluded.stipend,
+                required_skill_weights_json=excluded.required_skill_weights_json,
+                required_skills_json=excluded.required_skills_json,
                 retrieved_at=excluded.retrieved_at
                 """,
                 (
@@ -296,6 +310,7 @@ class ApplicationTracker:
                     listing.currency,
                     listing.retrieved_at.isoformat(),
                     listing.content_hash,
+                    json.dumps(listing.required_skill_weights),
                 ),
             )
             conn.commit()
@@ -336,6 +351,7 @@ class ApplicationTracker:
             eligible_branches=json.loads(row["eligible_branches_json"]),
             eligible_years=json.loads(row["eligible_years_json"]),
             required_skills=json.loads(row["required_skills_json"]),
+            required_skill_weights=json.loads(row["required_skill_weights_json"]),
             preferred_skills=json.loads(row["preferred_skills_json"]),
             stipend=row["stipend"],
             currency=row["currency"],
@@ -353,13 +369,15 @@ class ApplicationTracker:
             conn.execute(
                 """
                 INSERT INTO drafts
-                (draft_id, opportunity_id, profile_id, version, resume_bullets_json, cover_letter, claims_json, is_fully_grounded, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (draft_id, opportunity_id, profile_id, version, resume_bullets_json, cover_letter, claims_json, is_fully_grounded, created_at, generation_metadata_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(draft_id) DO UPDATE SET
                 resume_bullets_json=excluded.resume_bullets_json,
                 cover_letter=excluded.cover_letter,
                 claims_json=excluded.claims_json,
-                is_fully_grounded=excluded.is_fully_grounded
+                is_fully_grounded=excluded.is_fully_grounded,
+                version=excluded.version,
+                generation_metadata_json=excluded.generation_metadata_json
                 """,
                 (
                     draft.draft_id,
@@ -371,6 +389,7 @@ class ApplicationTracker:
                     json.dumps([c.model_dump() for c in draft.claims]),
                     1 if draft.is_fully_grounded else 0,
                     draft.created_at.isoformat(),
+                    json.dumps(draft.generation_metadata),
                 ),
             )
             conn.commit()
@@ -392,6 +411,8 @@ class ApplicationTracker:
                 cover_letter=row["cover_letter"],
                 claims=[ClaimAudit(**c) for c in json.loads(row["claims_json"])],
                 is_fully_grounded=bool(row["is_fully_grounded"]),
+                generation_metadata=json.loads(row["generation_metadata_json"]),
+                unsupported_claim_count=sum(claim["status"] != "supported" for claim in json.loads(row["claims_json"])),
                 created_at=datetime.fromisoformat(row["created_at"]),
             )
 

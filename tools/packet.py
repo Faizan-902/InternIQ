@@ -58,6 +58,7 @@ def build_application_packet(
         # Generated Application Materials
         "tailored_resume_bullets": draft.tailored_resume_bullets,
         "cover_letter": draft.cover_letter,
+        "generation_metadata": draft.generation_metadata,
         
         # Claim-Level Grounding Audit Summary
         "claims_audit_summary": {
@@ -80,6 +81,10 @@ def build_application_packet(
             "total_score": round(score_breakdown.total_score, 4) if score_breakdown and score_breakdown.total_score is not None else None,
             "factor_scores": score_breakdown.factor_scores if score_breakdown else {},
             "missing_skills": score_breakdown.missing_skills if score_breakdown else [],
+            "unknown_skills": score_breakdown.unknown_skills if score_breakdown else [],
+            "evidence_coverage": score_breakdown.evidence_coverage if score_breakdown else None,
+            "weights_version": score_breakdown.weights_version if score_breakdown else None,
+            "semantic_backend": score_breakdown.semantic_backend if score_breakdown else None,
         } if score_breakdown else None,
         
         # Mandatory Safety & Human Control Notice

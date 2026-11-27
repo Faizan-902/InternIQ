@@ -84,6 +84,7 @@ def build_profile_from_inputs(
     cgpa: float | None,
     skills: list[str],
     existing_profile: Profile | None = None,
+    absent_skills: list[str] | None = None,
 ) -> Profile:
     """Builds or updates a student-confirmed Profile with grounded EvidenceFacts."""
     cleaned_skills = [s.strip() for s in skills if s.strip()]
@@ -122,6 +123,7 @@ def build_profile_from_inputs(
         phone=existing_profile.phone if existing_profile else None,
         education=education,
         skills=cleaned_skills,
+        absent_skills=[skill.strip() for skill in absent_skills if skill.strip()] if absent_skills is not None else (list(existing_profile.absent_skills) if existing_profile else []),
         projects=list(existing_profile.projects) if existing_profile else [],
         confirmed_facts=facts,
     )
@@ -373,6 +375,7 @@ def _render_profile_tab(memory: AgentMemoryManager) -> None:
                 "Skills (comma-separated)",
                 value=", ".join(current.skills) if current else "Python, Machine Learning, SQL",
             )
+            absent_skills_str = st.text_input("Skills explicitly confirmed absent (optional)", value=", ".join(current.absent_skills) if current else "", help="Leave uncertain skills unlisted. Missing resume evidence remains unknown.")
         with col2:
             degree = st.text_input("Degree", value=default_edu.degree if default_edu else "B.Tech")
             branch = st.text_input(
@@ -435,6 +438,12 @@ def _render_profile_tab(memory: AgentMemoryManager) -> None:
         if not confirmed:
             st.error("Please confirm that your profile facts are accurate before saving.")
             return
+        positive_skills = {" ".join(skill.casefold().split()) for skill in skills_str.split(",") if skill.strip()}
+        positive_skills.update(" ".join(skill.casefold().split()) for project in (current.projects if current else []) for skill in project.skills_used)
+        negative_skills = {" ".join(skill.casefold().split()) for skill in absent_skills_str.split(",") if skill.strip()}
+        if positive_skills & negative_skills:
+            st.error("A skill cannot be both confirmed present and explicitly absent. Correct the skill fields before saving.")
+            return
         prof = build_profile_from_inputs(
             profile_id=profile_id,
             full_name=full_name,
@@ -445,6 +454,7 @@ def _render_profile_tab(memory: AgentMemoryManager) -> None:
             graduation_year=int(grad_year),
             cgpa=float(cgpa),
             skills=skills_str.split(","),
+            absent_skills=absent_skills_str.split(","),
             existing_profile=current,
         )
         pref = build_preference_from_inputs(
@@ -564,7 +574,10 @@ def _render_shortlist_tab() -> None:
             st.write(f"**Deadline:** {listing.deadline or 'Not specified'} | **Mode:** {listing.work_mode.value}")
             st.write("**Factor Scores:**", score.factor_scores)
             if score.missing_skills:
-                st.write("**Skill Gaps:**", ", ".join(score.missing_skills))
+                st.write("**Confirmed skill gaps:**", ", ".join(score.missing_skills))
+            if score.unknown_skills:
+                st.write("**Skills needing confirmation:**", ", ".join(score.unknown_skills))
+            st.caption(f"Required-skill evidence coverage: {score.evidence_coverage:.0%}")
             for exp in score.explanations:
                 st.caption(f"- {exp}")
 
@@ -612,6 +625,8 @@ def _render_approval_tab() -> None:
     profile: Profile | None = st.session_state.profile
 
     st.markdown(f"**Target URL:** [{packet['canonical_application_url']}]({packet['canonical_application_url']})")
+    metadata = packet.get("generation_metadata", {})
+    st.caption(f"Draft backend: {metadata.get('backend', 'deterministic')}; fallback: {metadata.get('fallback', False)}")
 
     bullets_text = st.text_area(
         "Tailored Resume Bullets (one per line)",
