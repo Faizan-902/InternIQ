@@ -1,60 +1,33 @@
-# InternIQ Task 5 Notes: Grounded Document Generator & Claim-Level Verifier
+# Task 5: model-backed, claim-audited drafting
 
-**Author:** Mohd Faizan Khan  
-**Role:** Evaluation & Verification Engineer (Team HumanBot)  
-**Date:** November 2026  
-**Status:** Implemented, Tested (`3/3 PASSED`), and Pushed to GitHub  
+The complete Python/Streamlit graph and the Python draft API now call `generate_configured_application_draft`. `LLM_PROVIDER=deterministic` is the offline default. `LLM_PROVIDER=ollama` selects a real local model; hosted Gemini/OpenAI/Anthropic integrations are not implemented or implied by unused key names.
 
----
+## Local model contract
 
-## 1. What Was Done
+The adapter uses only `http://127.0.0.1:11434`, disables environment proxy use and redirects, and verifies the installed model digest before generation. Default model: `qwen2.5-coder:3b`, digest `f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225`. Cloud model tags are rejected. The adapter does not pull a model, accept a source-supplied endpoint, execute tools or submit applications.
 
-Implemented `agent/verifier.py`, `tools/docgen.py`, and unit tests `tests/unit/test_docgen_verifier.py` strictly complying with:
-- **Functional Requirement FR-08:** Draft resume bullets and cover letter; verify each factual claim against profile facts.
-- **Section 1.2 Objective 5 & Table 1:**
-  - **Zero Unsupported Claims Target:** Guarantees that no hallucinated skills, fake metrics, or unverified achievements appear in final candidate application materials.
-- **Section 5.2 Node 7 & Section 5.3 Repair Loop:**
-  - Generates role-specific resume bullets and cover letter strictly sourced from candidate `confirmed_facts`, verified projects, and verified degrees.
-  - `ClaimVerifier` extracts factual assertions and cross-references each token/metric against verified profile ground-truth.
-  - If ungrounded assertions are detected (e.g., claiming unverified technologies or metrics), the engine triggers an automated repair loop (capped at 2 attempts per Section 5.2).
-  - Produces an inspectable `ClaimAudit` trail for every generated sentence with atomic fact citations.
+Official API references:
 
----
+- https://docs.ollama.com/api/generate
+- https://docs.ollama.com/capabilities/structured-outputs
 
-## 2. Terminal Commands Executed & Evidence
+The model generates a complete JSON object with resume bullets and a cover letter. The prompt supplies the target title/required skills, verified candidate assertions and a truthful letter template. Full listing HTML, contact email/phone, credentials and browser sessions are not sent by the adapter. Project descriptions may themselves contain personal information; profile review and local operation remain important.
+
+`grounded-verbatim-drafting-v2` deliberately permits selecting/reordering complete supported assertions, not inventing impact figures or unsupported paraphrases. Output is strictly schema-validated, then independently claim-audited against confirmed facts, structured education/skills and exact project descriptions. A model's confidence never establishes truth.
+
+## Bounds and fallback
+
+At most two model attempts occur per draft, with verification feedback on retry. Requests have configured timeouts and output-token limits; prompt and response bytes are bounded. Unsupported, malformed, unavailable, oversized or incomplete output cannot pass as verified. A repaired or deterministic fallback is labelled in `generation_metadata`, separately from genuine model output. Provider exception bodies and full prompts are not logged.
+
+An exact project description has its own evidence ID, so omitting a project-title prefix does not create a false unsupported claim. New accomplishments, numbers, skills and credentials remain unsupported. Project-title and employer whitespace are canonicalized consistently, so formatting noise does not invalidate supported text.
+
+Model and prompt identity, actual backend, fallback and attempts are retained in packets, SQLite and the API. The approval node remains mandatory: generating a draft cannot create an application event. Unsupported edits, rejection and cancellation remain no-write outcomes.
+
+## Run and verify
 
 ```bash
-# Run docgen and claim verifier test suite
-.venv/bin/pytest tests/unit/test_docgen_verifier.py -v
+LLM_PROVIDER=ollama .venv/bin/streamlit run app/ui.py
+.venv/bin/python -m eval.run_eval --live-model --check
 ```
 
-### Execution Output:
-```text
-tests/unit/test_docgen_verifier.py::test_grounded_generation_produces_zero_unsupported_claims PASSED [ 33%]
-tests/unit/test_docgen_verifier.py::test_adversarial_hallucination_detected_and_repaired PASSED [ 66%]
-tests/unit/test_docgen_verifier.py::test_claim_verifier_flags_unsupported_technical_skill PASSED [100%]
-
-============================== 3 passed in 0.04s ===============================
-VERDICT: PASS
-```
-
----
-
-## 3. How Other Teammates Can Call This Function
-
-For **Samriddhi Raj** (in LangGraph `generate` and `approve` nodes) and **Sadiqua Parween** (in packet builder):
-```python
-from tools.docgen import generate_application_draft
-from tools.schemas import Listing, Profile
-
-# Generate fully audited draft
-draft = generate_application_draft(listing, profile)
-
-print(f"Draft Grounded: {draft.is_fully_grounded} (Unsupported Claims: {draft.unsupported_claim_count})")
-for bullet in draft.tailored_resume_bullets:
-    print(f"• {bullet}")
-
-# Each claim can be inspected in UI for student review & approval:
-for claim in draft.claims:
-    print(f"[{claim.status.value.upper()}] {claim.claim_text} -> Note: {claim.audit_note}")
-```
+Export environment variables explicitly, or use an approved dotenv launcher. The model must already be installed and running locally with the exact configured digest. `eval/results/live_model_results.json` records actual inference through the graph for rejection and approval, including drafts, claim audits and event counts. Mocked transport tests are kept distinct from this live-model evidence. No external applications were submitted.

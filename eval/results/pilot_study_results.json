@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-26T19:54:48.694406",
+  "timestamp": "2026-11-27T12:37:41.141094",
   "data_source": "simulation",
   "study_status": "real_participant_collection_pending",
   "counterbalanced": true,
@@ -17,7 +17,8 @@
     "mean_interniq_minutes": 13.2,
     "median_manual_minutes": 49.2,
     "median_interniq_minutes": 13.5,
-    "target_met": true
+    "target_met": true,
+    "empirical_target_met": null
   },
   "survey_metrics": {
     "target_mean_threshold": ">= 4.0",
@@ -92,7 +93,8 @@
       "3": 0,
       "4": 9,
       "5": 23
-    }
+    },
+    "empirical_target_met": null
   },
   "paired_trials": [
     {

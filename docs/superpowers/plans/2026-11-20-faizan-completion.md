@@ -1,3 +1,5 @@
+> Historical implementation plan, reviewed 27 November 2026. The user initially prohibited GitHub pushes, then explicitly authorized multiple commits and publication on 27 November 2026. The current publication instruction supersedes the earlier restriction. The old unchecked boxes are retained as the original plan, not as a current task list. Current requirement-by-requirement status and executed evidence are in `docs/FAIZAN_WORK_COMPLETION_SUMMARY.md` and `docs/faizan_completion/completion_audit.json`. The original simulation plan never establishes real participant outcomes; actual observations and independent labels remain unavailable.
+
 # Mohd Faizan Khan: Verification & Evaluation Completion Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

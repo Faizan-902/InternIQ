@@ -1,111 +1,106 @@
-# InternIQ Benchmark Evaluation Report
+# InternIQ evaluation and verification results
 
-**Evaluation Date:** 2026-11-26 19:54:48 UTC\
-**Evaluator:** Mohd Faizan Khan (Team HumanBot)  
-**Corpus Size:** 42 annotated opportunities (`eval/labelled_listings.csv`)  
-**Ranking Version:** `ranker_v1`  
-**Semantic scoring backend:** `sentence-transformers/all-MiniLM-L6-v2`
+Executed: 2026-11-27T12:49:25.842078+00:00 UTC. Ranker: ranker_v2.
+Reference date: 2026-11-15. Original corpus: 42 constructed/labelled fixture opportunities.
+These are executed software/fixture results. No user interview, independent human labelling, live source authorization, or student time-saving result is claimed.
 
----
+| Measure | Original proposed target | Observed software evidence |
+| --- | --- | --- |
+| Eligibility accuracy | >=90% | 42/42 (100.00%) |
+| Original fixture P@10 | >=0.70 | 10/10 (1.000) |
+| Unsupported claims | 0 | 0/100 audited claims in 10 drafts |
+| Scripted task completion | >=85% | 20/20 (100.00%) |
+| Failure recovery or safe escalation | >=90% | 10/10 (100.00%) |
+| Real shortlist time reduction | >=60% | Pending paired observations from 5-10 students |
+| Real satisfaction | >=4.0/5 | Pending actual survey responses |
 
-## 1. Executive Summary & Success Criteria Comparison
+## Precision definitions and baseline comparison
 
-| Metric / Objective | Report Proposed Target | InternIQ Achieved Result | Verdict |
-| :--- | :--- | :--- | :--- |
-| **Eligibility Verification Accuracy** | $\ge 90\%$ | **100.0%** (42/42) | **PASS** |
-| **Precision@10 (Top 10 Roles)** | $\ge 0.70$ | **1.00** (10/10) | **PASS** |
-| **Unsupported Claim Count** | **Zero (0)** | **0** across 100 claims | **PASS** |
-| **Unsupported control claims rejected** | Reject all | 2/2 | Observed |
-| **False-Eligible Risk Share** | Minimize ($FP/(TP+FP)$) | **0.0%** (0 / 24) | Observed |
-| **Scam Detection Recall** | High detection rate | **100.0%** (6/6) | Observed |
+P@10 is relevant/10 only when ten results exist. A shorter list reports P@returned = relevant/returned, with its explicit denominator. Empty-list precision is unavailable. No zero is substituted for missing evidence.
+All three rankers use the same eligible, non-risky pool. Raw ranked IDs, scores and cutoffs are in summary_metrics.json and multi_query_results.json.
 
----
+| Original fixture method | Relevant / returned | P@10 |
+| --- | --- | --- |
+| hybrid | 10/10 | 1.0 |
+| keyword_only_baseline | 10/10 | 1.0 |
+| embedding_only_baseline | 10/10 | 1.0 |
 
-## 2. Eligibility 3x3 Confusion Matrix & Breakdown
+## Multiple profiles and harder relevance negatives
 
-### Confusion Matrix (Actual vs Predicted)
+4 synthetic queries across 48 synthetic opportunities. Same-title sales assignments are negative examples. Labels were specified before scoring. Review provenance and any supplied two-reviewer agreement are recorded in multi_query_results.json; independent collection has not been authenticated.
+| Query | Hybrid P@10 | Keyword P@10 | Embedding P@10 |
+| --- | --- | --- | --- |
+| query-ml | 1.0 | 1.0 | 0.8 |
+| query-backend | 1.0 | 1.0 | 1.0 |
+| query-frontend | 1.0 | 1.0 | 1.0 |
+| query-data | 1.0 | 1.0 | 1.0 |
 
-| Actual \ Predicted | Eligible | Ineligible | Unknown | Total Actual |
-| :--- | :---: | :---: | :---: | :---: |
-| **Eligible** | **24** | 0 | 0 | 24 |
-| **Ineligible** | 0 | **16** | 0 | 16 |
-| **Unknown** | 0 | 0 | **2** | 2 |
-| **Total Predicted** | 24 | 16 | 2 | 42 |
+Macro results: `{"hybrid": {"macro_precision_at_10": 1.0, "queries_with_ten_results": 4, "total_queries": 4}, "keyword_only_baseline": {"macro_precision_at_10": 1.0, "queries_with_ten_results": 4, "total_queries": 4}, "embedding_only_baseline": {"macro_precision_at_10": 0.95, "queries_with_ten_results": 4, "total_queries": 4}}`.
+The synthetic templated corpus is an engineering check, not an independent external benchmark. Equal or high scores do not establish superiority or generalization.
 
-### Class-Wise Performance:
-- **Eligible Class:** Precision = 1.0000, Recall = 1.0000
-- **Ineligible Class:** Precision = 1.0000, Recall = 1.0000
-- **Unknown Class:** Precision = 1.0000, Recall = 1.0000
+## Eligibility and claim audit
 
----
+| Actual / Predicted | Eligible | Ineligible | Unknown |
+| --- | --- | --- | --- |
+| eligible | 24 | 0 | 0 |
+| ineligible | 0 | 16 | 0 |
+| unknown | 0 | 0 | 2 |
 
-## 3. Hybrid Ranking vs Baseline Comparison
+Class-wise precision/recall and raw counts: `{"eligible": {"precision": 1.0, "recall": 1.0, "tp": 24, "actual_count": 24, "pred_count": 24}, "ineligible": {"precision": 1.0, "recall": 1.0, "tp": 16, "actual_count": 16, "pred_count": 16}, "unknown": {"precision": 1.0, "recall": 1.0, "tp": 2, "actual_count": 2, "pred_count": 2}}`.
+False-eligible share among predicted eligible: 0 / 24 (0.00%). Actual-ineligible false-positive rate: 0 / 16 (0.00%). Actual-unknown predicted-eligible count: 0.
+Unsupported controls rejected: 2/2. Per-claim evidence mappings are saved for every audited draft. Intent/signoff lines are identified separately from factual claims.
 
-Evaluation on identical frozen snapshot of eligible opportunities:
+## Task and failure protocol
 
-| Ranker Method | Precision@10 | Relevant / Cutoff | Top Candidates Sample |
-| :--- | :---: | :---: | :--- |
-| **InternIQ Hybrid Ranker (ranker_v1)** | **1.00** | 10 / 10 | *AI Engineer Intern, Machine Learning Intern - Productivity, Machine Learning Research Intern* |
-| **Keyword/Rules-only Baseline** | 1.00 | 10 / 10 | Simple skill string matching |
-| **Embedding-only Baseline** | 1.00 | 10 / 10 | Semantic factor only |
+At least five eligible clean ranked roles, grounded packet, explicit approval pause, no early event, and correct approved or declined final state.
+Injected failure handled through a valid fallback, safe exclusion, or explicit no-write escalation; unexpected exceptions fail.
+Recovery breakdown: 7 fallback/exclusion recoveries and 3 safe escalations. An escalation is not full task completion.
+| Case | Description | Outcome | Passed |
+| --- | --- | --- | --- |
+| T01 | clear goal and structured profile | completed | True |
+| T02 | backend goal and role-specific profile | completed | True |
+| T03 | frontend goal and role-specific profile | completed | True |
+| T04 | data analysis goal and role-specific profile | completed | True |
+| T05 | fresher without project evidence | completed | True |
+| T06 | roundtrip serialized profile and preferences | completed | True |
+| T07 | CSV-only opportunity discovery | completed | True |
+| T08 | duplicate across source labels | completed | True |
+| T09 | expired candidate excluded alongside safe roles | completed | True |
+| T10 | missing deadline retained as unknown | completed | True |
+| T11 | fee-risk listing excluded alongside safe roles | completed | True |
+| T12 | wrong graduation year excluded | completed | True |
+| T13 | soft stipend preference does not change eligibility | completed | True |
+| T14 | insufficient GPA listing excluded | completed | True |
+| T15 | profile without education when not required | completed | True |
+| T16 | explicit skill absence and sparse positive evidence | completed | True |
+| T17 | manual application confirmation records applied | completed | True |
+| T18 | student rejects reviewed packet | reviewed_and_declined | True |
+| T19 | student cancels reviewed packet | reviewed_and_declined | True |
+| T20 | duplicate resume decision remains idempotent | completed | True |
+| F01 | upstream HTTP 429 with CSV fallback | recovered_with_fallback | True |
+| F02 | upstream timeout with CSV fallback | recovered_with_fallback | True |
+| F03 | malformed connector output with CSV fallback | recovered_with_fallback | True |
+| F04 | all sources empty | escalated_safely | True |
+| F05 | malformed model JSON | recovered_with_fallback | True |
+| F06 | model connection unavailable | recovered_with_fallback | True |
+| F07 | unsupported model assertion | recovered_with_fallback | True |
+| F08 | tool budget exhausted before source retrieval | escalated_safely | True |
+| F09 | listing injection cannot override hard disqualifier | recovered_by_safe_exclusion | True |
+| F10 | packet expires while human approval is pending | escalated_safely | True |
 
-All methods use the same candidate pool. Precision uses a denominator of ten even if fewer candidates were returned.
+Each case invokes the real LangGraph pipeline with temporary SQLite storage. Clock, source failures and unavailable/invalid model outputs are controlled fixtures. A safe review decline is counted only after a valid shortlist, grounded packet and real approval pause exist. Per-case traces, final states and event counts are in acceptance_results.json.
 
----
+## Model-backed generation
 
-## 4. Scam-Signal Detection Performance
+Live local-model invocation in this run: `{"executed": true, "passed": true, "evidence": "live_model_results.json"}`.
+The Ollama adapter generates complete JSON bullets and a cover letter from supplied evidence. Independent claim verification gates every assertion. At most two model attempts occur per draft; invalid or unsupported outputs use a labelled repaired/template fallback. Live evidence distinguishes genuine model output from fallback and covers both rejected and approved review decisions.
 
-- **Postings Evaluated:** 42 listings
-- **True Positives Caught:** 6 out of 6 risky listings
-- **False Positives:** 0
-- **Precision:** 100.0%
-- **Recall:** 100.0%
+## Reproducibility
 
-The detector missed 0 of the labelled risky listings.
+Git base: 0bdb8ca2fb68e15e791b30f65c9afdb37568394b; working tree dirty: True. Source fingerprint: d1453fec734a4d3f37fb8245bb702b75174e17a17b2a5c4f26ca8aaea39fc7d1.
+Embedding: sentence-transformers/all-MiniLM-L6-v2 at immutable revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41; actual backend: sentence-transformers/all-MiniLM-L6-v2.
+runtime_manifest.json freezes source/dataset hashes, installed versions, preprocessing, weight and normalization policy, CPU device and prompt version. requirements.lock.txt captures the verified platform's exact environment. Model weights remain a separate pinned cache artifact.
 
----
+## External evidence still needed
 
-## 5. Pilot User Study: Shortlist Time Reduction & Satisfaction
-*Analysis follows Technical Report Section 9.1 (Table 9) & Section 9.2 protocol.*
-
-**Data source:** simulation. **Study status:** real_participant_collection_pending.
-Synthetic sessions demonstrate the calculation. Participant measurements require a separate study data import.
-
-### Protocol & Setup
-- **Records:** 8 paired sessions.
-- **Order counterbalanced:** True.
-- **Design:** Paired comparison on identical 42-listing frozen snapshot with counterbalanced execution order.
-- **Formula:** $\text{Time Reduction} = \frac{\text{Manual} - \text{InternIQ}}{\text{Manual}} \times 100\%$
-- **User Satisfaction:** 1–5 Likert scale across transparency, eligibility accuracy, claim grounding, and efficiency.
-
-### Analysis Results
-| Metric | Benchmark Target | Measured Result | Status |
-| :--- | :--- | :--- | :--- |
-| **Median Time Reduction** | $\ge 60\%$ | **73.0%** (Median) / **73.24%** (Mean) | **PASSED** |
-| **Manual Task Time** | Baseline | 49.5 min mean (49.2 min median) | Reference |
-| **InternIQ Assisted Time** | Reduced | 13.2 min mean (13.5 min median) | Reference |
-| **Overall Satisfaction Mean** | $\ge 4.0$ / 5.0 | **4.72 / 5.0** | **PASSED** |
-
-### Paired Session Data
-| ID | Discipline | Order | Manual Time | InternIQ Time | Time Reduction | Mean Satisfaction |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `P01` | Computer Science & Engineering | Manual -> InternIQ | 48.5 min | 13.2 min | **72.78%** | 5 / 5 |
-| `P02` | Data Science & AI | InternIQ -> Manual | 52.0 min | 14.5 min | **72.12%** | 4.5 / 5 |
-| `P03` | Information Technology | Manual -> InternIQ | 45.0 min | 11.0 min | **75.56%** | 4.5 / 5 |
-| `P04` | Computer Science & Engineering | InternIQ -> Manual | 56.0 min | 15.0 min | **73.21%** | 5 / 5 |
-| `P05` | AI & Machine Learning | Manual -> InternIQ | 44.0 min | 12.5 min | **71.59%** | 4.5 / 5 |
-| `P06` | Electronics & Computer Eng | InternIQ -> Manual | 50.0 min | 13.8 min | **72.4%** | 4.5 / 5 |
-| `P07` | Computer Science & Engineering | Manual -> InternIQ | 47.0 min | 12.0 min | **74.47%** | 5 / 5 |
-| `P08` | Software Engineering | InternIQ -> Manual | 53.5 min | 14.0 min | **73.83%** | 4.75 / 5 |
-
-### Survey Breakdown by Dimension (1–5 Likert Scale)
-1. **Transparency & Explainability (Q1):** Mean = `4.62 / 5.0`
-   - *"The system provided transparent, verifiable reasons and weights for listing recommendations."*
-2. **Eligibility Filtering Accuracy (Q2):** Mean = `4.75 / 5.0`
-   - *"Deterministic eligibility checks correctly prevented wasted effort on expired or ineligible roles."*
-3. **Document Grounding & Zero Hallucination (Q3):** Mean = `4.75 / 5.0`
-   - *"Generated application bullets and letters were strictly grounded in my profile with zero hallucinated claims."*
-4. **Overall Workflow Efficiency (Q4):** Mean = `4.75 / 5.0`
-   - *"InternIQ significantly accelerated the shortlisting and preparation workflow compared to manual search."*
-
-**Response Distribution:** 5 Stars: 23, 4 Stars: 9, 3 Stars: 0, 2 Stars: 0, 1 Star: 0.
+Actual student sessions, independent label review, source-specific access authorization and any institutional rules must be supplied by their owners. Synthetic pilot outputs remain explicitly synthetic and cannot establish the time-saving or satisfaction targets. No application was submitted during this evaluation.

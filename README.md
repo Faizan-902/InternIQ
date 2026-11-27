@@ -135,13 +135,13 @@ pytest tests/ -v
 # With the Next.js app running on port 5174
 node --test web/tests/portal-api.test.mjs
 ```
-*Current test suite status: **181 / 181 PASSED** across all unit and scenario tests.*
+Current local verification is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and `docs/faizan_completion/pytest_results.xml`; use those dated artifacts rather than a stale fixed test count.
 
 ### Run Evaluation Suite
 ```bash
 python -m eval.run_eval
 ```
-*Current benchmark status: **100.0% Eligibility Accuracy**, **Precision@10 = 1.00**, **Zero Unsupported Claims** across 42 labelled opportunities.*
+The executed fixture benchmark, four-query synthetic challenge, 20-task protocol, 10 injected failures and per-claim audits are in [the evaluation report](eval/results/evaluation_report.md). These software results do not establish real student time savings or user satisfaction.
 
 ---
 
@@ -163,3 +163,19 @@ Detailed task-by-task documentation and integration guides authored by **Mohd Fa
 The complete verification and approval graph is available through POST /api/agent/run on the optional Python backend. It streams actual node results, pauses for packet review, and records a confirmed decision through SQLite. See [Application pipeline](docs/APPLICATION_PIPELINE.md) for the Python schemas and resume endpoint.
 
 The pilot harness can generate blank counterbalanced records and analyze supplied measurements. The repository's pilot results use synthetic sessions. Actual participant sessions are still required. See [Pilot study collection protocol](docs/PILOT_STUDY_PROTOCOL.md).
+
+
+## Faizan's local completion update (27 November 2026)
+
+Ranking now distinguishes confirmed presence, explicit absence and unknown skill evidence (`ranker_v2`). Coverage and unknown skills are displayed, and the new evidence fields survive SQLite reloads. MiniLM is pinned to an immutable revision; the actual backend and fallback are visible. See [ranking notes](docs/NOTES_TASK4_RANKER.md).
+
+The complete Python workflow and draft API support real local-model generation with independent claim verification and bounded retry/fallback. The default stays offline and deterministic. To use the installed pinned Ollama model, export `LLM_PROVIDER=ollama` before starting Streamlit. See [drafting notes](docs/NOTES_TASK5_DOCGEN_VERIFIER.md). The separate Next.js workflow is not implicitly changed by this setting.
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/python -m eval.run_eval --live-model --check
+```
+
+`requirements.lock.txt` captures the verified Python 3.11 macOS arm64 environment. Source/dataset hashes, preprocessing, weights, model revision, prompt version and actual runtime are saved in `eval/results/runtime_manifest.json`. Use `--output-dir` to keep another run separate.
+
+Real participant collection and independent relevance review remain pending. Blank worksheets and the combined data-import command are in [the collection guide](docs/research_collection/README.md). `--require-human-study` intentionally fails until that evidence is supplied. The user subsequently authorized focused commits and publication of this verified update to GitHub.

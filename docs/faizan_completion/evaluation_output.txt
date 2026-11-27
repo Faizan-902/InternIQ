@@ -1,0 +1,54 @@
+W1127 18:19:24.691000 45987 .venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 8310.51it/s]
+Deserializing unregistered type tools.schemas.Profile from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'Profile')]
+Deserializing unregistered type tools.schemas.WorkMode from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'WorkMode')]
+Deserializing unregistered type tools.schemas.Preference from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'Preference')]
+Deserializing unregistered type tools.schemas.Listing from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'Listing')]
+Deserializing unregistered type agent.limits.ExecutionBudget from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('agent.limits', 'ExecutionBudget')]
+Deserializing unregistered type tools.schemas.EligibilityVerdict from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'EligibilityVerdict')]
+Deserializing unregistered type tools.schemas.EligibilityResult from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'EligibilityResult')]
+Deserializing unregistered type tools.schemas.ScoreBreakdown from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'ScoreBreakdown')]
+Deserializing unregistered type tools.schemas.ClaimStatus from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'ClaimStatus')]
+Deserializing unregistered type tools.schemas.ApplicationDraft from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'ApplicationDraft')]
+Deserializing unregistered type agent.planner.ObservationEvaluation from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('agent.planner', 'ObservationEvaluation')]
+Deserializing unregistered type tools.schemas.UserDecision from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'UserDecision')]
+Deserializing unregistered type tools.schemas.Approval from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'Approval')]
+Deserializing unregistered type tools.schemas.RiskSeverity from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'RiskSeverity')]
+Deserializing unregistered type tools.schemas.RiskFlag from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('tools.schemas', 'RiskFlag')]
+{
+  "eligibility": 1.0,
+  "acceptance": {
+    "protocol_version": "acceptance-v1",
+    "provenance": "synthetic_software_protocol_not_user_research",
+    "reference_date": "2026-11-15",
+    "task_definition": "At least five eligible clean ranked roles, grounded packet, explicit approval pause, no early event, and correct approved or declined final state.",
+    "recovery_definition": "Injected failure handled through a valid fallback, safe exclusion, or explicit no-write escalation; unexpected exceptions fail.",
+    "task_successes": 20,
+    "task_attempts": 20,
+    "task_completion_rate": 1.0,
+    "task_target": 0.85,
+    "recovered_or_escalated": 10,
+    "injected_failures": 10,
+    "failure_recovery_rate": 1.0,
+    "recovery_target": 0.9,
+    "full_fallback_recoveries": 7,
+    "safe_escalations": 3
+  },
+  "live_model": {
+    "executed": true,
+    "passed": true,
+    "evidence": "live_model_results.json"
+  }
+}
+{
+  "gates": {
+    "eligibility_fixture_target": true,
+    "ranking_fixture_target": true,
+    "claim_audit_target": true,
+    "task_protocol_target": true,
+    "failure_protocol_target": true,
+    "multi_query_target": true,
+    "actual_local_model_without_fallback": true
+  },
+  "all_passed": true
+}

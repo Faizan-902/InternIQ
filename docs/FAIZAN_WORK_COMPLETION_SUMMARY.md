@@ -1,52 +1,54 @@
-# Mohd Faizan Khan — Evaluation and verification status
+# Mohd Faizan Khan: local implementation and verification update
 
-The code audit and fresh test run cover eligibility, scam signals, hybrid ranking, grounded drafting, evaluation, and the scenario suite.
+Date: 27 November 2026. Team HumanBot. S-VYASA University × Newton School of Technology. Course: Agentic AI (AI-IA). Instructors: Venkata Gopal E and Mahfooz Ali.
 
-## Verified implementation
+## Status
 
-| Deliverable | Implementation | Evidence |
+The implementable software items FK-01 through FK-04 are delivered and verified locally. The full requested goal is not yet 100% complete: actual student pilot observations and independently reviewed relevance labels do not exist, as confirmed by the user. Their collection cannot be replaced by synthetic data. The user subsequently authorized multiple commits and publication to GitHub on 27 November 2026. This report records pre-publication verification; Git history records the published changes. Existing team changes were preserved.
+
+## Requirement-by-requirement evidence
+
+| Item | Delivered behavior | Verification |
 | --- | --- | --- |
-| Three-state eligibility | tools/eligibility.py | Deadlines, missing data, academic constraints across one credential, strict work modes |
-| Scam signals | tools/scam_check.py | Fee, urgency, sensitive-data, email, identity, and hosting checks with supporting snippets |
-| Hybrid ranking | tools/ranker.py | Skills, semantic similarity, preferences, deadline, renormalization, skill gaps |
-| Claim verification and repair | agent/verifier.py and tools/docgen.py | Unsupported assertions rejected, grounded templates, malformed or unavailable model fallback |
-| Optional Python draft API | backend/main.py | Uploaded evidence, edited claim audits, approval gate, retained edits, no fabricated parse fallback |
-| Benchmark | eval/run_eval.py and eval/labelled_listings.csv | 42 labelled fixtures at frozen reference date 2026-11-15 |
-| Scenario suite | tests/scenarios/test_scenarios.py | 13 scripted scenarios pass |
-| Full Python suite | tests/ | 181 tests pass |
-| Pilot analysis | eval/pilot_study.py | Synthetic examples labeled, imported measurements supported, invalid records rejected |
+| FK-01 | Required skills distinguish confirmed presence, explicit absence and unknown. Weighted score excludes unknown evidence; weighted coverage and separate lists are shown. Schema rejects contradictory evidence and invalid weights. SQLite preserves evidence and metadata through additive migration. | Skill-evidence, profile UI, packet and persistence regressions; full suite |
+| FK-02 | Real application graph executes twenty task cases and ten injected failures. Every task requires five safe eligible ranked roles, a grounded packet, real approval pause and correct final event behavior. P@10 and short-list P@returned use correct denominators; empty metrics remain unavailable. | 20/20 tasks; 10/10 failure handling cases, comprising 7 recoveries and 3 safe escalations |
+| FK-03 | The primary Python graph, Streamlit path and Python draft API use a configured real local model. Schema, complete-claim verification, bounded retries with feedback and labelled fallback remain mandatory. Rejection does not create an event. | Actual Ollama generation passed without fallback for both rejected and approved decisions; per-draft text, claims, metadata and event counts retained |
+| FK-04 | Immutable MiniLM revision; CPU; versioned preprocessing, weights, normalization and prompt; exact environment lock; source/dataset hashes; four synthetic queries, 48 synthetic listings, raw ranked IDs/scores and baselines; two-reviewer collection/import tooling. | Runtime manifest and per-query results; independent human review remains pending |
 
-## Current benchmark
+## Executed results
 
-The fixture benchmark produced eligibility accuracy 42/42, hybrid Precision@10 of 1.00, scam recall 6/6, and zero unsupported claims across 100 audited claims. Both deliberately unsupported control assertions were rejected. These results describe the frozen fixture corpus.
-
-The cached MiniLM model was available for this run. The scorer supports a TF-IDF fallback when its optional local model is unavailable.
-
-## Corrections from the audit
-
-- Whitespace-only profile fields and empty job text now produce an unavailable semantic factor.
-- Failed resume parsing returns an error. It previously returned invented profile details.
-- Python draft retrieval uses the uploaded profile and rejects missing profiles or unknown listings.
-- Edited claims are audited before approval. Rejected approvals retain the previous draft.
-- Pilot results identify their provenance. Nonfinite times, repeated participant IDs, invalid orders, and invalid survey values are rejected.
-
-## Remaining empirical work
-
-The repository contains eight synthetic pilot sessions. Their timing reductions and satisfaction scores demonstrate the analysis. Real participant observations have not been supplied or independently collected, so the real pilot study remains pending.
-
-Collect paired task times, session order, discipline, participant ID, and the four survey responses. Import a JSON array using the same fields as the examples in eval/pilot_study.py. The input is treated as supplied measurements. Its provenance depends on the collector.
+- Python suite: 252 tests, 0 failures/errors. Evidence: `docs/faizan_completion/pytest_results.xml` and `pytest_output.txt`.
+- Targeted lint checks: passed. Dependency compatibility: all installed packages compatible. These are not vulnerability certification.
+- Original frozen fixture: 42/42 eligibility verdicts; hybrid P@10 1.0; zero unsupported assertions in 100 audited claim lines across 10 drafts. Intent/signoff lines are classified separately. Both deliberately unsupported controls were rejected.
+- Four-query synthetic challenge: hybrid macro P@10 1.0; keyword 1.0; embedding 0.95. No superiority or population-level claim follows from this small authored corpus.
+- Real local model: `{'executed': True, 'passed': True, 'evidence': 'live_model_results.json'}`. No application was submitted.
+- The software evidence gate passed. The human-study gate intentionally fails without actual observations and reviewed labels.
 
 ## Reproduce
 
-Run the following commands from the repository root.
+```bash
+.venv/bin/python -m pytest -q --junitxml=docs/faizan_completion/pytest_results.xml
+.venv/bin/python -m eval.run_eval --live-model --check
+LLM_PROVIDER=ollama .venv/bin/streamlit run app/ui.py
+```
 
-    .venv/bin/pytest tests/ -q
-    .venv/bin/python eval/run_eval.py
-    .venv/bin/python eval/pilot_study.py
-    .venv/bin/python eval/pilot_study.py --input /path/to/measured-sessions.json --output-dir /tmp/interniq-measured-study
+The model service must already be running locally. Default model is `qwen2.5-coder:3b` at digest `f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225`. Export variables explicitly or use an approved dotenv launcher. Default generation is deterministic; model use is opt-in. The Next.js website has a separate workflow and is not silently changed into the Python graph.
 
-The default pilot command writes simulation results with real_participant_collection_pending status. Actual sessions must be collected before reporting measured pilot outcomes.
+MiniLM revision: `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Ranker: `ranker_v2`. Source fingerprint: `d1453fec734a4d3f37fb8245bb702b75174e17a17b2a5c4f26ca8aaea39fc7d1`. The Git base is `0bdb8ca2fb68e15e791b30f65c9afdb37568394b` with existing uncommitted team changes; source hashes identify the actual local implementation. The platform lock captures Python 3.11.15 on arm64 and should be used on a matching platform.
 
-## Integration limits
+## Research and documentation handoff
 
-The Next.js portal has its own server routes. The Python stream now uses agent/pipeline.py to execute the complete nine-stage workflow, interrupt for human approval, recheck evidence and deadlines on resume, and persist confirmed events. The original search-only graph remains available. Thirteen pipeline regressions plus a streamed API integration test cover pause/resume, rejected decisions, cross-run approvals, expiry, and duplicate resumes. A separate regression covers stopping an exhausted planner. See APPLICATION_PIPELINE.md for setup and integration details. The Python service is intended for local single-user use and uses process-local checkpoints by default.
+Blank paired-session and relevance-review worksheets, validation and import commands are in `docs/research_collection/`. With actual data, run the combined `--pilot-data`, `--review-labels` and `--require-human-study` command described there. The original proposal's exploratory interviews and broader survey are also unverified. Do not claim measured time savings, real satisfaction, independent human review, source authorization or legal compliance from these software tests.
+
+The original project report and presentation are preserved. Their proposal-era statements that no implementation or tests exist are superseded for Faizan's modules by this update and the generated implementation addendum. Their proposed targets remain proposed outside the specifically executed fixture/protocol evidence. The original 3-5-page submission-length question and team-wide final report compilation require the current course rules; they are not invented here.
+
+## Files and interfaces changed for this delivery
+
+- `tools/schemas.py`, `tools/ranker.py`: evidence states, weights, versioning and backend provenance.
+- `tools/llm.py`, `tools/docgen.py`, `agent/verifier.py`: genuine local structured drafting, independent audit, retry/fallback and evidence IDs.
+- `agent/pipeline.py`, `agent/graph.py`, `backend/main.py`, `app/ui.py`, `tools/packet.py`: focused drafting/evidence integration, retaining existing orchestration and approval behavior.
+- `tools/tracker.py`: additive migrations and persistence for the new evidence/provenance fields.
+- `eval/acceptance.py`, `multi_query.py`, `reproducibility.py`, `review_labels.py`, `live_model.py`, `run_eval.py`: executable evidence protocols and gated reporting.
+- Regression tests, environment templates, `requirements.lock.txt`, current module notes and README.
+
+Source-driven API references: https://docs.ollama.com/api/generate ; https://docs.ollama.com/capabilities/structured-outputs ; https://sbert.net/docs/package_reference/sentence_transformer/model.html .

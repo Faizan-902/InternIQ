@@ -1,0 +1,7 @@
+Pilot analysis completed. Data source: simulation. Status: real_participant_collection_pending.
+Sample Size (N): 8
+Median Time Reduction: 73.0% (Target >= 60%)
+Mean Time Reduction: 73.24%
+Mean User Satisfaction: 4.72 / 5.0 (Target >= 4.0)
+Artifact Saved: /Users/mohdfaizankhan/Desktop/AI Major Project/eval/results/pilot_study_results.json
+Report Updated: /Users/mohdfaizankhan/Desktop/AI Major Project/eval/results/evaluation_report.md

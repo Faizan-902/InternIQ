@@ -1,0 +1,5 @@
+# PDF files must be diffed and merged as binary artifacts.
+*.pdf binary
+
+# The standard CSV writer emits CRLF; preserve it without whitespace errors.
+*.csv whitespace=cr-at-eol

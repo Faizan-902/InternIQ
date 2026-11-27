@@ -1,0 +1,106 @@
+[
+  {
+    "participant_id": "P01",
+    "discipline": "",
+    "order": "Manual -> InternIQ",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  },
+  {
+    "participant_id": "P02",
+    "discipline": "",
+    "order": "InternIQ -> Manual",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  },
+  {
+    "participant_id": "P03",
+    "discipline": "",
+    "order": "Manual -> InternIQ",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  },
+  {
+    "participant_id": "P04",
+    "discipline": "",
+    "order": "InternIQ -> Manual",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  },
+  {
+    "participant_id": "P05",
+    "discipline": "",
+    "order": "Manual -> InternIQ",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  },
+  {
+    "participant_id": "P06",
+    "discipline": "",
+    "order": "InternIQ -> Manual",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  },
+  {
+    "participant_id": "P07",
+    "discipline": "",
+    "order": "Manual -> InternIQ",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  },
+  {
+    "participant_id": "P08",
+    "discipline": "",
+    "order": "InternIQ -> Manual",
+    "manual_time_minutes": null,
+    "interniq_time_minutes": null,
+    "satisfaction_scores": {
+      "Q1_transparency": null,
+      "Q2_eligibility": null,
+      "Q3_grounding": null,
+      "Q4_efficiency": null
+    }
+  }
+]

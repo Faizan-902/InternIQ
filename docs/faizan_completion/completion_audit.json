@@ -1,0 +1,96 @@
+{
+  "objective": "Complete Faizan work with verified evidence and publish in multiple focused GitHub commits as now authorized",
+  "initial_objective": "do not push to github just do all remaining work of Mohd Faizan Khan completely 100%",
+  "date": "2026-11-27",
+  "local_repository": "/Users/mohdfaizankhan/Desktop/AI Major Project",
+  "git_base": "0bdb8ca2fb68e15e791b30f65c9afdb37568394b",
+  "push_performed_at_evaluation": false,
+  "publication_authorization": "User authorized multiple commits and a GitHub push after local verification, on 27 November 2026",
+  "overall_status": "software_work_verified; real empirical evidence unavailable; full goal remains open",
+  "requirement_audit": [
+    {
+      "id": "FK-01",
+      "requirement": "Three-state weighted skill evidence and persistence",
+      "software_status": "verified",
+      "evidence": [
+        "tools/schemas.py",
+        "tools/ranker.py",
+        "tools/packet.py",
+        "app/ui.py",
+        "tools/tracker.py",
+        "tests/unit/test_skill_evidence.py",
+        "tests/unit/test_evidence_persistence.py"
+      ]
+    },
+    {
+      "id": "FK-02",
+      "requirement": "20-task/10-failure protocols, raw counts and correct short-list metrics",
+      "software_status": "verified",
+      "evidence": [
+        "eval/acceptance.py",
+        "eval/run_eval.py",
+        "eval/results/acceptance_results.json",
+        "tests/unit/test_evaluation_protocols.py"
+      ]
+    },
+    {
+      "id": "FK-03",
+      "requirement": "Real local model generation in the primary workflow, bounded repair and no-write rejection",
+      "software_status": "verified",
+      "evidence": [
+        "tools/llm.py",
+        "tools/docgen.py",
+        "agent/pipeline.py",
+        "agent/verifier.py",
+        "eval/results/live_model_results.json"
+      ]
+    },
+    {
+      "id": "FK-04",
+      "requirement": "Pinned model, reproducible runs, multi-query baselines and human review import",
+      "software_status": "verified; external independent review pending",
+      "evidence": [
+        "requirements.lock.txt",
+        "eval/reproducibility.py",
+        "eval/multi_query.py",
+        "eval/review_labels.py",
+        "eval/results/runtime_manifest.json",
+        "eval/results/multi_query_results.json"
+      ]
+    }
+  ],
+  "tests": {
+    "executed": 252,
+    "failed_or_errored": 0
+  },
+  "software_gates": {
+    "eligibility_fixture_target": true,
+    "ranking_fixture_target": true,
+    "claim_audit_target": true,
+    "task_protocol_target": true,
+    "failure_protocol_target": true,
+    "multi_query_target": true,
+    "actual_local_model_without_fallback": true
+  },
+  "source_fingerprint": "d1453fec734a4d3f37fb8245bb702b75174e17a17b2a5c4f26ca8aaea39fc7d1",
+  "original_documents": {
+    "InternIQ_Project_Report.pdf": {
+      "sha256": "93657f19f8b56b102c6c97d02c3e8816313f5f11c6336299d5dbd3e0b0f2aa7e",
+      "matches_reviewed_github_snapshot": true
+    },
+    "AI_InternIQ_Presentation.pdf": {
+      "sha256": "e2439a934faaae6aad1fcc46a30b22a0706a1a77622b3914d4f0a5c297279eea",
+      "matches_reviewed_github_snapshot": true
+    }
+  },
+  "external_pending": [
+    {
+      "item": "Actual paired observations and survey responses from 5-10 students",
+      "status": "not available; confirmed by user on 27 November 2026"
+    },
+    {
+      "item": "Independent two-reviewer relevance annotations",
+      "status": "not available; confirmed by user on 27 November 2026"
+    }
+  ]
+}

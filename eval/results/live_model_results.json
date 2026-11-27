@@ -1,0 +1,258 @@
+{
+  "provenance": "actual_local_ollama_inference_synthetic_profiles",
+  "date": "2026-11-27",
+  "passed": true,
+  "runs": [
+    {
+      "decision": "reject",
+      "passed": true,
+      "actual_model_used": true,
+      "events_before_review": 0,
+      "events_after_decision": 0,
+      "final_status": "review_closed",
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve"
+      ],
+      "drafts": [
+        {
+          "draft_id": "draft_llm_fixture-3_acceptan",
+          "opportunity_id": "fixture-3",
+          "profile_id": "acceptance-student",
+          "version": 1,
+          "tailored_resume_bullets": [
+            "Built a student project using Python."
+          ],
+          "cover_letter": "Dear Hiring Team at Fixture Employer 3,\n\nI am writing to express my strong interest in the Backend Intern role.\nMy education includes B.Tech at Fixture University.\nMy skills include Python, SQL.\n\nThank you for your consideration.\n\nSincerely,\nFixture Student",
+          "claims": [
+            {
+              "claim_id": "claim_res_1",
+              "claim_text": "Built a student project using Python.",
+              "claim_type": "evidence",
+              "supporting_fact_ids": [
+                "proj_0_description"
+              ],
+              "status": "supported",
+              "audit_note": "Verified candidate evidence."
+            },
+            {
+              "claim_id": "claim_cl_1",
+              "claim_text": "Dear Hiring Team at Fixture Employer 3,",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_2",
+              "claim_text": "I am writing to express my strong interest in the Backend Intern role.",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_3",
+              "claim_text": "My education includes B.Tech at Fixture University.",
+              "claim_type": "evidence",
+              "supporting_fact_ids": [
+                "education_0"
+              ],
+              "status": "supported",
+              "audit_note": "Verified candidate evidence."
+            },
+            {
+              "claim_id": "claim_cl_4",
+              "claim_text": "My skills include Python, SQL.",
+              "claim_type": "technical_skill",
+              "supporting_fact_ids": [
+                "verified_skill_Python",
+                "verified_skill_SQL"
+              ],
+              "status": "supported",
+              "audit_note": "Verified candidate evidence."
+            },
+            {
+              "claim_id": "claim_cl_5",
+              "claim_text": "Thank you for your consideration.",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_6",
+              "claim_text": "Sincerely,",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_7",
+              "claim_text": "Fixture Student",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            }
+          ],
+          "is_fully_grounded": true,
+          "unsupported_claim_count": 0,
+          "created_at": "2026-11-27T12:49:32.903388Z",
+          "approved_at": null,
+          "generation_metadata": {
+            "provider": "ollama_local",
+            "model": "qwen2.5-coder:3b",
+            "model_digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+            "prompt_version": "grounded-verbatim-drafting-v2",
+            "strategy": "model_verbatim_evidence_drafting",
+            "model_calls": 1,
+            "input_tokens": 363,
+            "output_tokens": 87,
+            "backend": "model",
+            "model_attempts": 1,
+            "fallback": false,
+            "failure_categories": []
+          }
+        }
+      ]
+    },
+    {
+      "decision": "approve",
+      "passed": true,
+      "actual_model_used": true,
+      "events_before_review": 0,
+      "events_after_decision": 1,
+      "final_status": "recorded",
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "drafts": [
+        {
+          "draft_id": "draft_llm_fixture-3_acceptan",
+          "opportunity_id": "fixture-3",
+          "profile_id": "acceptance-student",
+          "version": 1,
+          "tailored_resume_bullets": [
+            "Built a student project using Python."
+          ],
+          "cover_letter": "Dear Hiring Team at Fixture Employer 3,\n\nI am writing to express my strong interest in the Backend Intern role.\nMy education includes B.Tech at Fixture University.\nMy skills include Python, SQL.\n\nThank you for your consideration.\n\nSincerely,\nFixture Student",
+          "claims": [
+            {
+              "claim_id": "claim_res_1",
+              "claim_text": "Built a student project using Python.",
+              "claim_type": "evidence",
+              "supporting_fact_ids": [
+                "proj_0_description"
+              ],
+              "status": "supported",
+              "audit_note": "Verified candidate evidence."
+            },
+            {
+              "claim_id": "claim_cl_1",
+              "claim_text": "Dear Hiring Team at Fixture Employer 3,",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_2",
+              "claim_text": "I am writing to express my strong interest in the Backend Intern role.",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_3",
+              "claim_text": "My education includes B.Tech at Fixture University.",
+              "claim_type": "evidence",
+              "supporting_fact_ids": [
+                "education_0"
+              ],
+              "status": "supported",
+              "audit_note": "Verified candidate evidence."
+            },
+            {
+              "claim_id": "claim_cl_4",
+              "claim_text": "My skills include Python, SQL.",
+              "claim_type": "technical_skill",
+              "supporting_fact_ids": [
+                "verified_skill_Python",
+                "verified_skill_SQL"
+              ],
+              "status": "supported",
+              "audit_note": "Verified candidate evidence."
+            },
+            {
+              "claim_id": "claim_cl_5",
+              "claim_text": "Thank you for your consideration.",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_6",
+              "claim_text": "Sincerely,",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            },
+            {
+              "claim_id": "claim_cl_7",
+              "claim_text": "Fixture Student",
+              "claim_type": "intent",
+              "supporting_fact_ids": [],
+              "status": "supported",
+              "audit_note": "Application intent or signature."
+            }
+          ],
+          "is_fully_grounded": true,
+          "unsupported_claim_count": 0,
+          "created_at": "2026-11-27T12:49:34.898395Z",
+          "approved_at": null,
+          "generation_metadata": {
+            "provider": "ollama_local",
+            "model": "qwen2.5-coder:3b",
+            "model_digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+            "prompt_version": "grounded-verbatim-drafting-v2",
+            "strategy": "model_verbatim_evidence_drafting",
+            "model_calls": 1,
+            "input_tokens": 363,
+            "output_tokens": 87,
+            "backend": "model",
+            "model_attempts": 1,
+            "fallback": false,
+            "failure_categories": []
+          }
+        }
+      ]
+    }
+  ],
+  "application_submissions": 0,
+  "limitations": [
+    "Local synthetic profiles only",
+    "No human participant performance claim",
+    "No external source access tested"
+  ]
+}

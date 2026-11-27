@@ -1,67 +1,31 @@
-# InternIQ Task 4 Notes: Hybrid Matching & Transparent Ranking Engine
+# Task 4: transparent ranking, version 2
 
-**Author:** Mohd Faizan Khan  
-**Role:** Evaluation & Verification Engineer (Team HumanBot)  
-**Date:** November 2026  
-**Status:** Implemented, Tested (`6/6 PASSED`), and Pushed to GitHub  
+Implemented locally for Mohd Faizan Khan's evaluation and verification scope. Current evidence is in `eval/results/` and `docs/faizan_completion/`; earlier version-1 fixture scores are historical.
 
----
+The four default weights remain skills 0.35, semantic relevance 0.35, preference fit 0.20 and deadline urgency 0.10. Available factors are renormalized; a lack of usable factors returns `None`. Weights remain uncalibrated starting values. Custom weights receive a distinct version hash.
 
-## 1. What Was Done
+## Skill evidence
 
-Implemented `tools/ranker.py` and unit tests in `tests/unit/test_ranker.py` fulfilling:
-- **Functional Requirement FR-06:** Rank using a readable score breakdown and skill-gap explanation.
-- **Section 7.3 & Table 7 Formula Implementation:**
-  - Integrated 4-factor hybrid weighted model:
-    $$\text{Score} = \frac{\sum_{i \in \text{available}} w_i \cdot f_i}{\sum_{i \in \text{available}} w_i}$$
-    with baseline weights:
-    - **Skills Match ($w_1 = 0.35$):** Required skills match fraction; provides explicit list of matched skills, missing required skills, and evidence coverage.
-    - **Semantic Fit ($w_2 = 0.35$):** High-dimensional embeddings computed using Hugging Face `sentence-transformers/all-MiniLM-L6-v2` with linear mapping $[-1, 1] \to [0, 1]$ clipped (plus fast deterministic TF-IDF fallback for offline/isolated execution).
-    - **Preference Fit ($w_3 = 0.20$):** Soft preferences (roles, domains, locations, work modes, stipend) evaluated against assessable listing fields.
-    - **Deadline Urgency ($w_4 = 0.10$):** Linear urgency factor $D = 1 - \min(\text{days\_remaining} / 30, 1)$ for open roles.
-  - **Missing Factor Renormalization:** If a factor is missing (e.g. listing does not specify deadline or required skills), that factor is excluded from both numerator and denominator, and weights are dynamically renormalized to sum to $1.00$.
-  - **No Artificial Zeros:** If no usable factors exist, the score is returned as `None` (review-only).
+`Profile.skills` and project skills are confirmed positive structured profile evidence. `Profile.absent_skills` records explicit student-confirmed absence. A required skill with neither is unknown. Positive and explicit negative evidence cannot conflict at the schema boundary.
 
----
+`assess_skill_evidence` computes:
 
-## 2. Terminal Commands Executed & Evidence
+- skill score = positive required-skill weight / assessed required-skill weight;
+- coverage = assessed required-skill weight / total required-skill weight;
+- matched, explicitly missing and unknown skill lists separately.
 
-```bash
-# Run ranker unit test suite
-.venv/bin/pytest tests/unit/test_ranker.py -v
-```
+Unspecified relative skill weights default to one. `Listing.required_skill_weights` accepts only positive finite weights for unique named required skills. Unknown skills are excluded from the skill-score denominator, and displayed with coverage so sparse evidence is visible. An unknown skill is never described as a confirmed lack of competence.
 
-### Execution Output:
-```text
-tests/unit/test_ranker.py::test_skills_factor_calculation PASSED         [ 16%]
-tests/unit/test_ranker.py::test_skills_factor_empty_required_skills PASSED [ 33%]
-tests/unit/test_ranker.py::test_preference_factor_evaluation PASSED      [ 50%]
-tests/unit/test_ranker.py::test_deadline_urgency_factor PASSED           [ 66%]
-tests/unit/test_ranker.py::test_weight_renormalization_missing_factors PASSED [ 83%]
-tests/unit/test_ranker.py::test_ranking_sorts_descending PASSED          [100%]
+The compatibility function `calculate_skills_factor` retains its four-value tuple, but its missing list now contains explicit absences only. This semantic correction is versioned as `ranker_v2`. Packet exports and the Streamlit profile/review UI carry the new evidence fields. SQLite migrations preserve them across reloads.
 
-============================== 6 passed in 9.89s ===============================
-VERDICT: PASS
-```
+## Semantic relevance and reproducibility
 
----
+MiniLM is pinned to `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, on CPU, with `local_files_only=True` and remote code disabled. The API is documented at https://sbert.net/docs/package_reference/sentence_transformer/model.html . No model is downloaded automatically.
 
-## 3. How Other Teammates Can Call This Function
+Preprocessing is versioned as `profile-role-skill-project-v2`; cosine similarity is mapped using `clip((cosine+1)/2,0,1)`. The deterministic TF-IDF fallback is explicit. Non-finite or overflowed embedding vectors are rejected before scoring and route to that fallback. Score breakdowns record the backend actually used, including inference-time fallback, and the model revision where applicable. The manifest records installed package versions, source/dataset hashes and weights.
 
-For **Samriddhi Raj** (in LangGraph `rank` node) and **Streamlit UI**:
-```python
-from tools.ranker import score_opportunity, rank_opportunities
-from tools.schemas import Listing, Profile, Preference
+Missing deadlines exclude the deadline factor. Expired listings are rejected by hard eligibility in the graph before ranking. A standalone match score never overrides an eligibility verdict. Feedback storage does not imply automatic learning; `rank_opportunities(..., custom_weights=...)` exposes the versioned scoring interface for the memory owner's integration.
 
-# Score single listing with full transparency breakdown
-score_breakdown = score_opportunity(listing, profile, preference)
-print(f"Total Score: {score_breakdown.total_score}")
-print(f"Missing Skills: {score_breakdown.missing_skills}")
-for step in score_breakdown.explanations:
-    print(f"  - {step}")
+## Evidence
 
-# Or rank a list of opportunities descending by score
-ranked_list = rank_opportunities(all_listings, profile, preference)
-for listing, breakdown in ranked_list:
-    print(f"[{breakdown.total_score:.3f}] {listing.title} at {listing.organization}")
-```
+Run `.venv/bin/python -m pytest tests/unit/test_ranker.py tests/unit/test_skill_evidence.py tests/unit/test_evidence_persistence.py -q`. Full commands and executed results are in `docs/FAIZAN_WORK_COMPLETION_SUMMARY.md`.
