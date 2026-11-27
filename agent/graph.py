@@ -81,17 +81,21 @@ class InternIQAgentState(BaseModel):
 def perceive_node(state: InternIQAgentState) -> dict[str, Any]:
     """
     Validates and prepares candidate preference and profile.
-    Returns state updates without mutating the input state object.
+    Starts the execution budget timer and returns state updates without mutating input state.
     """
     errors = list(state.errors or [])
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.start_timer()
     if state.preference is None:
         errors.append("Validation error: Candidate preference is missing.")
         return {
+            "budget": new_budget,
             "completion_status": "failed_validation",
             "errors": errors,
         }
 
     return {
+        "budget": new_budget,
         "completion_status": "perceived",
         "errors": errors,
     }
@@ -179,6 +183,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
     new_budget = state.budget.model_copy(deep=True)
 
     newly_fetched: list[Listing] = []
+    budget_exhausted = False
 
     # Check for manual CSV content in state or preference constraints
     csv_content = state.csv_content
@@ -186,6 +191,11 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
         csv_content = state.preference.constraints.get("csv_content")
 
     for source in target_sources:
+        if not new_budget.can_call_tool():
+            budget_exhausted = True
+            source_status[source] = f"skipped: {new_budget.exhaustion_reason() or 'budget_exhausted'}"
+            continue
+
         s_lower = str(source).lower().strip()
         try:
             if s_lower in ("manual_csv", "csv"):
@@ -205,11 +215,18 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                     tokens = [token] if isinstance(token, str) else list(token)
                     count_for_source = 0
                     for tok in tokens:
+                        if not new_budget.can_call_tool():
+                            budget_exhausted = True
+                            break
                         new_budget.record_tool_call()
                         fetched = fetch_opportunities(source_id="greenhouse", target_identifier=tok)
                         newly_fetched.extend(fetched)
                         count_for_source += len(fetched)
-                    source_status[source] = f"ok: {count_for_source} listings"
+                    source_status[source] = (
+                        f"partial: {count_for_source} listings (budget exhausted)"
+                        if budget_exhausted
+                        else f"ok: {count_for_source} listings"
+                    )
                 else:
                     source_status[source] = "unconfigured: missing board token"
 
@@ -221,11 +238,18 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                     sites = [site] if isinstance(site, str) else list(site)
                     count_for_source = 0
                     for s in sites:
+                        if not new_budget.can_call_tool():
+                            budget_exhausted = True
+                            break
                         new_budget.record_tool_call()
                         fetched = fetch_opportunities(source_id="lever", target_identifier=s)
                         newly_fetched.extend(fetched)
                         count_for_source += len(fetched)
-                    source_status[source] = f"ok: {count_for_source} listings"
+                    source_status[source] = (
+                        f"partial: {count_for_source} listings (budget exhausted)"
+                        if budget_exhausted
+                        else f"ok: {count_for_source} listings"
+                    )
                 else:
                     source_status[source] = "unconfigured: missing site identifier"
 
@@ -240,19 +264,23 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
     combined = list(state.listings or []) + newly_fetched
     deduped_listings = normalize_dedupe(combined)
 
+    if budget_exhausted:
+        reason = new_budget.exhaustion_reason() or "budget_exhausted"
+        errors.append(f"Execution budget reached during search ({reason}); returning partial results.")
+
     return {
         "listings": deduped_listings,
         "source_status": source_status,
         "budget": new_budget,
         "errors": errors,
-        "completion_status": "searched",
+        "completion_status": "partial_budget_exhausted" if budget_exhausted else "searched",
     }
 
 
 def observe_node(state: InternIQAgentState) -> dict[str, Any]:
     """
     Evaluates retrieved listings against target candidate preferences.
-    Produces structured ObservationEvaluation diagnosing sufficiency root causes.
+    Preserves partial_budget_exhausted completion status when a budget limit tripped in act_node.
     """
     planner = SearchPlanner()
     attempt = state.iteration
@@ -262,9 +290,16 @@ def observe_node(state: InternIQAgentState) -> dict[str, Any]:
         profile=state.profile,
         attempt=attempt,
     )
+    status = (
+        "partial_budget_exhausted"
+        if state.completion_status == "partial_budget_exhausted"
+        or state.budget.is_timed_out()
+        or not state.budget.can_call_tool()
+        else "observed"
+    )
     return {
         "evaluation": evaluation,
-        "completion_status": "observed",
+        "completion_status": status,
     }
 
 
@@ -272,11 +307,14 @@ def route_after_observe(state: InternIQAgentState) -> str:
     """
     Conditional routing function evaluated after observe_node:
     - Returns 'sufficient' if listings satisfy sufficiency thresholds -> END.
+    - Returns 'exhausted' if tool/timeout/replan budget is exhausted -> END.
     - Returns 'replan' if results are insufficient, replan recommended, and budget allows -> plan_node.
-    - Returns 'exhausted' if replanning budget is exhausted (Attempt 4 reached) -> END.
     """
     evaluation = state.evaluation
     if evaluation is None:
+        return "exhausted"
+
+    if state.completion_status == "partial_budget_exhausted" or state.budget.is_timed_out():
         return "exhausted"
 
     if evaluation.is_sufficient:
@@ -286,8 +324,8 @@ def route_after_observe(state: InternIQAgentState) -> str:
     iteration = state.iteration
 
     # Re-planning is permitted only if evaluation recommends it,
-    # budget has rounds remaining, and attempt is less than 4 (Attempt 4 is the final search)
-    if evaluation.recommend_replan and budget.can_replan() and iteration < 4:
+    # budget has rounds + tool calls + time remaining, and attempt < 4
+    if evaluation.recommend_replan and budget.can_replan() and budget.can_call_tool() and iteration < 4:
         return "replan"
 
     return "exhausted"
