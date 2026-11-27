@@ -238,7 +238,10 @@ summary { cursor: pointer; }
 .demo-detail-panel { grid-area: 1 / 1; min-width: 0; }
 .demo-detail-panel[aria-hidden=true] { visibility: hidden; }
 
-.workspace-storage { margin: 1rem auto 0; max-width: 1180px; padding: 1rem 1.5rem; border: 1px solid var(--line, #34363c); border-radius: 12px; }
-.workspace-storage p { margin: 0 0 .4rem; font-size: .85rem; }
-.workspace-storage small { display: block; line-height: 1.6; opacity: .75; }
+.workspace-storage { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; flex-wrap: wrap; margin: 0 auto 1rem; max-width: 1180px; padding-bottom: .75rem; border-bottom: 1px solid var(--line, #d0ccc4); }
+.workspace-storage p { margin: 0; font-size: .8rem; }
+.workspace-storage small { display: block; max-width: 60ch; margin-top: .65rem; line-height: 1.6; opacity: .75; }
 .workspace-storage .text-action { margin: .65rem 1rem 0 0; }
+.workspace-privacy { font-size: .8rem; }
+.workspace-privacy summary { cursor: pointer; }
+.workspace-privacy[open] { flex-basis: 100%; }

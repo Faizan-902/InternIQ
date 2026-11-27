@@ -15,7 +15,7 @@ function openWorkspace() {
 }
 
 export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
-  const [status, setStatus] = useState('Opening private workspace…');
+  const [status, setStatus] = useState('Opening workspace…');
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -45,7 +45,7 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
           body: JSON.stringify({ revision, snapshot: JSON.parse(body) }),
         }));
         revision = saved.revision;
-        if (!disposed) { setStatus('Saved privately to Neon'); setFailed(false); }
+        if (!disposed) { setStatus('All changes saved'); setFailed(false); }
       } catch (error) {
         stopped = true;
         pending ??= body;
@@ -67,7 +67,7 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
       // Remove legacy browser copies; existing data is never silently uploaded.
       localStorage.removeItem('interniq-student-v2');
       last = JSON.stringify(workspaceSnapshot());
-      setStatus('Private workspace ready');
+      setStatus('Workspace ready');
       setFailed(false);
       unsubscribe = useAppStore.subscribe(state => {
         const next = JSON.stringify(workspaceSnapshot(state));
@@ -106,14 +106,17 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
 
   return <aside className="workspace-storage" aria-label="Workspace storage">
     <p role={failed ? 'alert' : 'status'}>{status}</p>
-    <small>This browser’s private session saves your profile, drafts and tracker in Neon. Session access expires after 30 days. Keep the session cookie to return. Original résumé files are not stored. Downloaded copies remain on your device.</small>
     {failed && (conflict
       ? <button className="text-action" onClick={() => window.location.reload()}>Reload saved workspace (discards unsaved edits)</button>
       : <button className="text-action" onClick={() => retry.current()}>Retry storage connection</button>)}
-    <button className="text-action" onClick={() => setConfirmDelete(value => !value)} disabled={deleting}>Clear private workspace</button>
-    {confirmDelete && <div><p>Delete your saved profile, drafts, imported listings and tracker from the active database? Provider backups follow Neon’s retention policy.</p>
+    <details className="workspace-privacy">
+      <summary>Privacy &amp; data</summary>
+      <small>Your workspace is available in this browser for 30 days. Clearing browser data removes access. Original résumé files are not retained. Downloaded documents stay on your device.</small>
+      <button className="text-action" onClick={() => setConfirmDelete(value => !value)} disabled={deleting}>Clear workspace</button>
+      {confirmDelete && <div><p>Delete your saved profile, drafts, imported listings and tracker? Service backups follow the storage provider’s retention policy.</p>
       <button className="text-action" disabled={deleting} onClick={() => void erase()}>{deleting ? 'Deleting…' : 'Delete workspace permanently'}</button>
       <button className="text-action" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
-    </div>}
+      </div>}
+    </details>
   </aside>;
 }
