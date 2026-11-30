@@ -18,12 +18,16 @@ As assigned in the InternIQ Technical Report (Section 8.3) and Presentation (Pag
    - Integrated `AgentMemoryManager` and `ExecutionBudget` controls cleanly with the resumable 9-stage `build_application_graph()` workflow.
 2. **Multi-Source Search Planner & Progressive Relaxation (`agent/planner.py`)**:
    - Implemented 3-tier dynamic query formulation (`SearchPlanner.create_plan`), structured observation diagnostics (`ObservationEvaluation`, `evaluate_observations`), and conservative 3-round constraint relaxation (`replan` / `relax_plan`) that preserves `min_stipend` unless explicitly opted in.
-3. **Execution Limits & Safety Circuit Breakers (`agent/limits.py`)**:
-   - Implemented `ExecutionBudget` enforcing `max_replan_rounds=3`, `max_tool_calls=15`, `max_generation_attempts=2`, monotonic `timeout_seconds=30` wall-clock checks (`start_timer`, `elapsed_seconds`, `is_timed_out`), and graceful `partial_budget_exhausted` handling in `agent/graph.py`.
-4. **Three-Layer Agent Memory Architecture (`agent/memory.py`)**:
-   - Implemented `AgentMemoryManager` across Layer 1 (Profile/Preference backed by SQLite), Layer 2 (Episodic history, feedback, `get_past_application_ids`), Layer 3 (ephemeral Run Working State scratchpad), `prepare_run` / `complete_run` pipeline lifecycle integration, and `purge_all_data()` DPDP erasure.
+   - Connected provider-backed typed LLM planner interface (`create_plan_llm`, `replan_llm`) with validated schema, goal interpretation, tool decisions, and safe deterministic fallback preserving hard constraints (SR-02).
+3. **Execution Limits & Safety Circuit Breakers (`agent/limits.py`, `agent/pipeline.py`)**:
+   - Implemented `ExecutionBudget` enforcing `max_replan_rounds=3`, `max_tool_calls=15`, `max_generation_attempts=2`, `max_tokens=50000`, `max_candidate_batch=50`, monotonic `timeout_seconds=30` wall-clock checks (`start_timer`, `elapsed_seconds`, `is_timed_out`), and stage-level budget enforcement throughout discovery, vetting, ranking, and draft generation (SR-01).
+   - Documented explicit human review pause policy: human review duration during approval pause is tracked and deducted, preventing human pause from penalizing the automated execution timeout. Stopping during generation halts gracefully without unapproved tracker events.
+4. **Three-Layer Agent Memory Architecture & Vector Lifecycle (`agent/memory.py`)**:
+   - Implemented `AgentMemoryManager` across Layer 1 (Profile/Preference backed by SQLite), Layer 2 (Episodic history, feedback, `get_past_application_ids`), Layer 3 (ephemeral Run Working State scratchpad), and in-memory `VectorMemoryIndex` with cosine similarity, metadata, user scoping, insertion, retrieval, and tombstone compaction (SR-03).
+   - Implemented auditable versioned feedback-adjusted ranking weights (`compute_feedback_weights`) enabling student ranking feedback to adjust factor weights in a bounded, normalized manner (SR-04).
+   - Defined strict data boundary: `purge_all_data()` wipes all application-managed stores (SQLite, episodic history, scratchpad, checkpoints, and vector index); external exported files already downloaded by users are documented as excluded from the guarantee (TEAM-06).
 5. **Streamlit Student Interface (`app/ui.py`)**:
-   - Implemented the full 5-tab human-in-the-loop Streamlit UI (Profile & Resume Upload/Confirmation, Authorized Source Discovery & Agent Execution, Vetted Shortlist & Scam-Signal Explanations, Application Packet Review / Re-Audit / Explicit Approval Gate, and SQLite Tracker + DPDP JSON Export / Full Wipe).
+   - Implemented the full 5-tab human-in-the-loop Streamlit UI as the primary evaluated application interface (Profile & Resume Upload/Confirmation, Authorized Source Discovery & Agent Execution, Vetted Shortlist & Scam-Signal Explanations, Application Packet Review / Re-Audit / Explicit Approval Gate, and SQLite Tracker + DPDP JSON Export / Full Wipe). Treat separate Next.js integration as optional.
 
 ---
 
@@ -32,11 +36,11 @@ As assigned in the InternIQ Technical Report (Section 8.3) and Presentation (Pag
 | Component | Key Modules | Test Suite | Observed Result |
 | :--- | :--- | :--- | :--- |
 | LangGraph Orchestration | `agent/graph.py` | `tests/unit/test_graph.py` | **42 / 42 PASSED** |
-| Search Planner & Re-planning | `agent/planner.py` | `tests/unit/test_planner.py` | **36 / 36 PASSED** |
-| Execution Budget & Timeouts | `agent/limits.py`, `agent/graph.py` | `tests/unit/test_limits.py` | **5 / 5 PASSED** |
-| Three-Layer Memory & Lifecycle | `agent/memory.py`, `agent/pipeline.py` | `tests/unit/test_memory.py`, `tests/unit/test_pipeline.py` | **11 / 11** & **14 / 14 PASSED** |
+| Search Planner & Re-planning | `agent/planner.py` | `tests/unit/test_planner.py` | **38 / 38 PASSED** |
+| Execution Budget & Timeouts | `agent/limits.py`, `agent/pipeline.py` | `tests/unit/test_limits.py` | **7 / 7 PASSED** |
+| Three-Layer Memory & Vector Lifecycle | `agent/memory.py`, `agent/pipeline.py` | `tests/unit/test_memory.py`, `tests/unit/test_pipeline.py` | **14 / 14** & **14 / 14 PASSED** |
 | Streamlit Student UI | `app/ui.py` | `tests/unit/test_ui.py` (incl. `AppTest`) | **6 / 6 PASSED** |
-| **Full Python Test Suite** | All modules (`agent/`, `app/`, `backend/`, `tools/`, `eval/`) | `.venv/bin/pytest tests/ -q` | **214 / 214 PASSED** |
+| **Full Python Test Suite** | All modules (`agent/`, `app/`, `backend/`, `tools/`, `eval/`) | `.venv/bin/pytest tests/ -q` | **259 / 259 PASSED** |
 
 ---
 

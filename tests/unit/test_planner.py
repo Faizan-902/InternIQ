@@ -17,6 +17,7 @@ Tests:
 """
 
 
+import json
 import pytest
 
 from agent.planner import ObservationEvaluation, SearchPlan, SearchPlanner
@@ -1154,3 +1155,81 @@ def test_replan_type_validation_errors(sample_preference):
 
     with pytest.raises(TypeError, match="Expected current_plan to be SearchPlan or dict"):
         planner.replan(12345, eval_insufficient, sample_preference)
+
+
+def test_create_plan_llm_success_and_fallback(sample_preference, sample_profile):
+    """Verifies create_plan_llm uses LLM output when valid and falls back safely."""
+    planner = SearchPlanner()
+
+    # 1. Valid LLM output
+    def mock_valid_llm(prompt: str) -> str:
+        return json.dumps({
+            "target_sources": ["greenhouse", "manual_csv"],
+            "queries": ["ML Research Intern", "AI Engineer"],
+            "rationale": "High relevance to Python and ML background",
+        })
+
+    plan = planner.create_plan_llm(sample_preference, profile=sample_profile, llm_callable=mock_valid_llm)
+    assert plan["planner_type"] == "llm"
+    assert plan["search_queries"] == ["ML Research Intern", "AI Engineer"]
+    assert plan["target_sources"] == ["greenhouse", "manual_csv"]
+
+    # 2. Malformed JSON falls back safely to deterministic plan
+    def mock_malformed_llm(prompt: str) -> str:
+        return "Not valid json {"
+
+    fallback_plan = planner.create_plan_llm(sample_preference, profile=sample_profile, llm_callable=mock_malformed_llm)
+    assert fallback_plan.get("planner_type") != "llm"
+    assert len(fallback_plan["search_queries"]) > 0
+
+    # 3. Exception in LLM falls back safely
+    def mock_failing_llm(prompt: str):
+        raise ConnectionError("Model provider unavailable")
+
+    fallback_plan2 = planner.create_plan_llm(sample_preference, profile=sample_profile, llm_callable=mock_failing_llm)
+    assert fallback_plan2.get("planner_type") != "llm"
+    assert len(fallback_plan2["search_queries"]) > 0
+
+    # 4. None callable falls back to deterministic
+    fallback_plan3 = planner.create_plan_llm(sample_preference, profile=sample_profile, llm_callable=None)
+    assert fallback_plan3.get("planner_type") != "llm"
+
+
+def test_replan_llm_preserves_hard_constraints(sample_preference, sample_profile):
+    """Verifies replan_llm preserves hard constraints (min_stipend) and falls back safely."""
+    planner = SearchPlanner()
+    plan_1 = planner.create_plan(sample_preference, attempt=1, profile=sample_profile)
+    eval_insufficient = ObservationEvaluation(
+        is_sufficient=False,
+        total_observations=0,
+        relevant_observations=0,
+        reasons=["Too few results."],
+        diagnosis="Tight constraints.",
+        recommend_replan=True,
+    )
+
+    def mock_llm_replan(prompt: str) -> str:
+        return json.dumps({
+            "target_sources": ["greenhouse", "lever", "manual_csv"],
+            "queries": ["Software Engineering Intern", "Developer Intern"],
+            "rationale": "Broader titles",
+        })
+
+    replan = planner.replan_llm(
+        plan_1, eval_insufficient, sample_preference, profile=sample_profile, llm_callable=mock_llm_replan
+    )
+    assert replan is not None
+    assert replan["planner_type"] == "llm"
+    assert replan["attempt"] == 2
+    assert "Software Engineering Intern" in replan["search_queries"]
+    # Check hard constraint preserved
+    if sample_preference.min_stipend is not None:
+        assert replan.get("filters", {}).get("min_stipend") == sample_preference.min_stipend
+
+    # Malformed fallback
+    replan_fallback = planner.replan_llm(
+        plan_1, eval_insufficient, sample_preference, profile=sample_profile, llm_callable=lambda p: "{bad"
+    )
+    assert replan_fallback is not None
+    assert replan_fallback.get("planner_type") != "llm"
+    assert replan_fallback["attempt"] == 2

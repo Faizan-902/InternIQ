@@ -20,11 +20,15 @@ class ExecutionBudget(BaseModel):
     max_tool_calls: int = Field(15, description="Maximum tool calls per user run")
     max_generation_attempts: int = Field(2, description="Claim-verifier retry cap")
     timeout_seconds: int = Field(30, description="Per-run timeout limit in seconds")
+    max_tokens: int = Field(50000, description="Token budget cap for model calls")
+    max_candidate_batch: int = Field(50, description="Max candidate listings per stage")
 
     current_replan_count: int = 0
     current_tool_calls: int = 0
     current_gen_attempts: int = 0
+    current_tokens: int = 0
     started_at: float | None = Field(None, description="Monotonic timestamp when budget started")
+    human_pause_seconds: float = Field(0.0, description="Accumulated human review pause duration")
 
     def start_timer(self) -> None:
         """Starts the monotonic wall-clock timer if not already started."""
@@ -32,10 +36,19 @@ class ExecutionBudget(BaseModel):
             self.started_at = time.monotonic()
 
     def elapsed_seconds(self) -> float:
-        """Returns elapsed wall-clock seconds since start_timer() was called."""
+        """Returns elapsed wall-clock seconds minus human review pause time."""
         if self.started_at is None:
             return 0.0
-        return max(0.0, time.monotonic() - self.started_at)
+        raw_elapsed = max(0.0, time.monotonic() - self.started_at)
+        return max(0.0, raw_elapsed - self.human_pause_seconds)
+
+    def record_human_pause(self, duration_seconds: float) -> None:
+        """
+        Policy: Human review time does not penalize automated execution budget.
+        Records human pause duration to deduct from automated elapsed time.
+        """
+        if duration_seconds > 0:
+            self.human_pause_seconds += duration_seconds
 
     def is_timed_out(self) -> bool:
         """Returns True when elapsed wall-clock time meets or exceeds timeout_seconds."""
@@ -51,6 +64,9 @@ class ExecutionBudget(BaseModel):
 
     def can_generate(self) -> bool:
         return self.current_gen_attempts < self.max_generation_attempts and not self.is_timed_out()
+
+    def can_consume_tokens(self, count: int = 1) -> bool:
+        return (self.current_tokens + count) <= self.max_tokens and not self.is_timed_out()
 
     def record_replan(self) -> None:
         self.current_replan_count += 1
@@ -69,10 +85,19 @@ class ExecutionBudget(BaseModel):
                 f"Circuit Breaker: Generation attempt limit of {self.max_generation_attempts} exceeded."
             )
 
+    def record_tokens(self, count: int) -> None:
+        if count < 0:
+            raise ValueError("Token count must be non-negative.")
+        self.current_tokens += count
+        if self.current_tokens > self.max_tokens:
+            raise RuntimeError(f"Circuit Breaker: Token budget of {self.max_tokens} exceeded.")
+
     def exhaustion_reason(self) -> str | None:
         """Returns a machine-readable exhaustion reason if any safety cap is reached."""
         if self.is_timed_out():
             return "timeout_exceeded"
+        if self.current_tokens >= self.max_tokens:
+            return "token_budget_exceeded"
         if self.current_tool_calls >= self.max_tool_calls:
             return "tool_call_limit_reached"
         if self.current_replan_count >= self.max_replan_rounds:

@@ -117,3 +117,72 @@ def test_route_after_observe_blocks_replan_when_partial_budget_exhausted():
         iteration=1,
     )
     assert route_after_observe(state) == "exhausted"
+
+
+def test_execution_budget_token_budget_and_human_pause():
+    """Verifies token budget consumption and human review pause accounting."""
+    budget = ExecutionBudget(max_tokens=1000, timeout_seconds=10)
+    assert budget.can_consume_tokens(500) is True
+    budget.record_tokens(500)
+    assert budget.current_tokens == 500
+    assert budget.can_consume_tokens(501) is False
+    with pytest.raises(RuntimeError, match="Token budget"):
+        budget.record_tokens(501)
+    assert budget.exhaustion_reason() == "token_budget_exceeded"
+
+    # Human pause verification
+    budget2 = ExecutionBudget(timeout_seconds=5)
+    budget2.start_timer()
+    budget2.record_human_pause(2.0)
+    assert budget2.human_pause_seconds == 2.0
+
+
+def test_pipeline_stops_on_timeout_without_tracker_event(tmp_path):
+    """Verifies downstream vet/generate stops on timeout with no unapproved tracker event."""
+    from agent.pipeline import ApplicationState, build_application_graph
+    from tools.schemas import Education, Listing, Profile
+    from tools.tracker import ApplicationTracker
+
+    tracker = ApplicationTracker(db_path=str(tmp_path / "test_timeout.db"))
+    profile = Profile(
+        profile_id="p_tout",
+        full_name="Timeout Test Student",
+        email="student@example.edu",
+        education=[Education(institution="Uni", degree="B.Tech", graduation_year=2026)],
+        skills=["Python"],
+    )
+    pref = Preference(
+        profile_id="p_tout",
+        target_roles=["Software Engineer"],
+        work_modes=[WorkMode.REMOTE],
+    )
+    listings = [
+        Listing(
+            listing_id=f"opp_{i}",
+            source_id="csv",
+            source_record_id=str(i),
+            canonical_url=f"https://example.com/jobs/{i}",
+            title="Software Engineer Intern",
+            organization="TechCo",
+            locations=["Remote"],
+            work_mode=WorkMode.REMOTE,
+            description="Python coding",
+            required_skills=["Python"],
+        )
+        for i in range(10)
+    ]
+    # Expired budget before generation
+    budget = ExecutionBudget(timeout_seconds=1, started_at=time.monotonic() - 10.0)
+    app = build_application_graph(tracker=tracker)
+    state_input = {
+        "run_id": "run_tout_downstream",
+        "profile": profile,
+        "preference": pref,
+        "listings": listings,
+        "budget": budget,
+    }
+    result = app.invoke(state_input, config={"configurable": {"thread_id": "run_tout_thread"}})
+    assert result["completion_status"] == "partial_budget_exhausted"
+    # Crucially verify no tracker events were written
+    events = tracker.get_events()
+    assert len(events) == 0

@@ -10,8 +10,10 @@ Implements Section 5.2 (Node 2: Plan), Section 7.1, and FR-03:
 """
 
 import copy
+import json
 import re
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -311,6 +313,60 @@ class SearchPlanner:
         )
 
         return plan.model_dump()
+
+    def create_plan_llm(
+        self,
+        preference: Preference,
+        attempt: int | Profile = 1,
+        profile: Profile | None = None,
+        llm_callable: Callable[[str], object] | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """
+        Formulates search plan using an LLM callable with validated schema,
+        falling back cleanly to deterministic create_plan if llm_callable is
+        None, unavailable, malformed, or violates hard constraints.
+        """
+        if callable(llm_callable):
+            try:
+                prof = profile if isinstance(profile, Profile) else (attempt if isinstance(attempt, Profile) else None)
+                att = attempt if isinstance(attempt, int) else 1
+                prompt = (
+                    "You are the InternIQ Goal Interpretation and Search Planner. "
+                    "Analyze candidate target preferences and profile to formulate a structured search plan.\n"
+                    f"Target Roles: {preference.target_roles}\n"
+                    f"Preferred Locations: {preference.locations}\n"
+                    f"Work Modes: {[wm.value if hasattr(wm, 'value') else str(wm) for wm in (preference.work_modes or [])]}\n"
+                    f"Domains: {preference.domains}\n"
+                    f"Min Stipend: {preference.min_stipend}\n"
+                    f"Skills: {prof.skills if prof else []}\n"
+                    "Return a JSON object with keys:\n"
+                    "- target_sources: list of sources (e.g. ['greenhouse', 'lever', 'manual_csv'])\n"
+                    "- queries: list of non-empty search query strings\n"
+                    "- rationale: brief string explaining goal interpretation\n"
+                )
+                output = llm_callable(prompt)
+                if isinstance(output, str):
+                    output = json.loads(output)
+                if isinstance(output, dict):
+                    queries = output.get("queries")
+                    sources = output.get("target_sources")
+                    if (
+                        isinstance(queries, list) and queries
+                        and all(isinstance(q, str) and q.strip() for q in queries)
+                        and isinstance(sources, list) and sources
+                        and all(isinstance(s, str) and s.strip() for s in sources)
+                    ):
+                        plan = self.create_plan(preference, attempt=att, profile=prof, **kwargs)
+                        plan["search_queries"] = [q.strip() for q in queries]
+                        plan["target_sources"] = [s.strip() for s in sources]
+                        plan["rationale"] = str(output.get("rationale") or "LLM-formulated search plan")
+                        plan["planner_type"] = "llm"
+                        return plan
+            except Exception:
+                pass  # Safe deterministic fallback
+
+        return self.create_plan(preference, attempt=attempt, profile=profile, **kwargs)
 
     def _normalize_listing(self, item: Any) -> dict[str, Any] | None:
         """
@@ -980,4 +1036,70 @@ class SearchPlanner:
 
         return new_plan.model_dump()
 
+    def replan_llm(
+        self,
+        current_plan: SearchPlan | dict[str, Any],
+        evaluation: ObservationEvaluation,
+        preference: Preference,
+        profile: Profile | None = None,
+        llm_callable: Callable[[str], object] | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any] | None:
+        """
+        Broadens search plan using an LLM callable with validated schema,
+        strictly preserving candidate hard constraints (such as min_stipend),
+        and safely falling back to deterministic replan if llm_callable is
+        None, unavailable, malformed, or violates hard constraints.
+        """
+        deterministic_plan = self.replan(
+            current_plan=current_plan,
+            evaluation=evaluation,
+            preference=preference,
+            profile=profile,
+            **kwargs,
+        )
+        if deterministic_plan is None:
+            return None
+
+        if callable(llm_callable):
+            try:
+                attempt = deterministic_plan.get("attempt", 2)
+                prompt = (
+                    "You are the InternIQ Bounded Re-planner. "
+                    f"Observation evaluation diagnosed: {evaluation.diagnosis} (reasons: {evaluation.reasons}). "
+                    f"This is Re-plan Attempt #{attempt}. "
+                    "Suggest broadened search queries and sources while strictly preserving candidate hard constraints:\n"
+                    f"Hard Minimum Stipend: {preference.min_stipend} (MUST BE PRESERVED)\n"
+                    "Return a JSON object with keys:\n"
+                    "- target_sources: list of sources\n"
+                    "- queries: list of broadened search query strings\n"
+                    "- rationale: string explaining relaxation decisions\n"
+                )
+                output = llm_callable(prompt)
+                if isinstance(output, str):
+                    output = json.loads(output)
+                if isinstance(output, dict):
+                    queries = output.get("queries")
+                    sources = output.get("target_sources")
+                    if (
+                        isinstance(queries, list) and queries
+                        and all(isinstance(q, str) and q.strip() for q in queries)
+                        and isinstance(sources, list) and sources
+                        and all(isinstance(s, str) and s.strip() for s in sources)
+                    ):
+                        llm_plan = dict(deterministic_plan)
+                        llm_plan["search_queries"] = [q.strip() for q in queries]
+                        llm_plan["target_sources"] = [s.strip() for s in sources]
+                        llm_plan["rationale"] = str(output.get("rationale") or "LLM-broadened replan")
+                        llm_plan["planner_type"] = "llm"
+                        # Enforce hard constraints preservation
+                        if preference.min_stipend is not None and llm_plan.get("filters", {}).get("min_stipend") is None:
+                            llm_plan.setdefault("filters", {})["min_stipend"] = preference.min_stipend
+                        return llm_plan
+            except Exception:
+                pass  # Safe deterministic fallback
+
+        return deterministic_plan
+
     relax_plan = replan
+    relax_plan_llm = replan_llm

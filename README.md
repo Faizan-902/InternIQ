@@ -135,7 +135,7 @@ pytest tests/ -v
 # With the Next.js app running on port 5174
 node --test web/tests/portal-api.test.mjs
 ```
-Current local verification is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and `docs/faizan_completion/pytest_results.xml`; use those dated artifacts rather than a stale fixed test count.
+Current test suite status: **259 / 259 PASSED** across all unit and scenario tests (verified November 2026). Verification evidence is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
 
 ### Run Evaluation Suite
 ```bash

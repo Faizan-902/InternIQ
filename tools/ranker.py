@@ -495,6 +495,7 @@ def rank_opportunities(
     """
     Ranks multiple listings by composite score in descending order.
     Unranked (None score) items are placed at the end.
+    Supports versioned custom_weights for feedback-adjusted ranking.
     """
     scored = []
     for l in listings:

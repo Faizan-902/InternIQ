@@ -338,3 +338,63 @@ def test_memory_run_lifecycle_helpers(tmp_path, sample_profile, sample_preferenc
         ep.get("type") == "run" and ep.get("run_id") == "run_mem_1" and ep.get("completion_status") == "recorded"
         for ep in mem.episodic_history
     )
+
+
+def test_vector_memory_lifecycle_insert_search_delete_compact():
+    """Verifies SR-03 vector memory insert, search, user-scoping, delete, and compact."""
+    from agent.memory import VectorMemoryIndex
+
+    index = VectorMemoryIndex()
+    # Insert vectors with metadata
+    index.insert("doc1", [1.0, 0.0, 0.0], metadata={"title": "ML Intern"}, user_scope="u1")
+    index.insert("doc2", [0.0, 1.0, 0.0], metadata={"title": "Web Intern"}, user_scope="u1")
+    index.insert("doc3", [0.9, 0.1, 0.0], metadata={"title": "AI Intern"}, user_scope="u2")
+
+    # Search with user scope
+    results_u1 = index.search([1.0, 0.0, 0.0], top_k=2, user_scope="u1")
+    assert len(results_u1) == 2
+    assert results_u1[0]["doc_id"] == "doc1"
+    assert results_u1[0]["score"] > 0.99
+
+    # Search without user scope returns closest across all users
+    results_all = index.search([1.0, 0.0, 0.0], top_k=2)
+    assert results_all[0]["doc_id"] == "doc1"
+    assert results_all[1]["doc_id"] == "doc3"
+
+    # Delete doc1 - cannot be retrieved
+    assert index.delete("doc1") is True
+    assert index.get("doc1") is None
+    results_after_del = index.search([1.0, 0.0, 0.0], top_k=2, user_scope="u1")
+    assert all(r["doc_id"] != "doc1" for r in results_after_del)
+
+    # Compact cleans tombstones
+    assert index.compact() == 1
+    assert index.count() == 2
+
+
+def test_vector_memory_purge_all_data_clears_vectors(tmp_path):
+    """Verifies purge_all_data clears vector index alongside SQLite and episodic memory."""
+    mem = AgentMemoryManager(db_path=str(tmp_path / "purge_vec.db"))
+    mem.insert_vector("doc_v1", [0.5, 0.5], metadata={"topic": "NLP"})
+    assert mem.vector_index.count() == 1
+
+    mem.purge_all_data()
+    assert mem.vector_index.count() == 0
+    assert mem.search_vectors([0.5, 0.5]) == []
+
+
+def test_memory_feedback_weight_adjustment_versioned(tmp_path):
+    """Verifies SR-04 feedback adjustments produce auditable, versioned weights."""
+    mem = AgentMemoryManager(db_path=str(tmp_path / "fb_weights.db"))
+
+    # Default weights without feedback
+    w_default, v_default = mem.compute_feedback_weights()
+    assert v_default == "v1.0-default"
+    assert w_default["skills"] == 0.35
+
+    # Record feedback citing skills
+    mem.record_feedback("opp_1", "good_match", "Candidate has strong matching skills")
+    w_adj, v_adj = mem.compute_feedback_weights()
+    assert v_adj == "v1.0-feedback-1"
+    assert w_adj["skills"] > 0.35
+    assert sum(w_adj.values()) == pytest.approx(1.0, abs=1e-3)

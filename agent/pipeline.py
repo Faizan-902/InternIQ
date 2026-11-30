@@ -30,6 +30,7 @@ class ApplicationState(InternIQAgentState):
     packets: dict[str, dict[str, Any]] = Field(default_factory=dict)
     recorded_event_id: str | None = None
     applied_listing_ids: list[str] = Field(default_factory=list)
+    custom_weights: dict[str, float] | None = None
 
 
 def validate_run(state: ApplicationState) -> dict[str, Any]:
@@ -37,6 +38,7 @@ def validate_run(state: ApplicationState) -> dict[str, Any]:
         return {"completion_status": "failed_validation", "errors": [*state.errors, "Profile and preferences are required."]}
     if state.profile.profile_id != state.preference.profile_id:
         return {"completion_status": "failed_validation", "errors": [*state.errors, "Profile and preferences must belong to the same student."]}
+    state.budget.start_timer()
     return {
         **perceive_node(state), "approval": None, "recorded_event_id": None,
         "eligibility_map": {}, "risk_map": {}, "scores_map": {},
@@ -45,46 +47,114 @@ def validate_run(state: ApplicationState) -> dict[str, Any]:
 
 
 def vet_node(state: ApplicationState) -> dict[str, Any]:
-    eligibility = {}
-    risks = {}
-    for listing in state.listings:
+    state.budget.start_timer()
+    errors = list(state.errors or [])
+    if state.budget.is_timed_out():
+        errors.append("Budget timeout exceeded before vetting stage.")
+        return {
+            "eligibility_map": dict(state.eligibility_map or {}),
+            "risk_map": dict(state.risk_map or {}),
+            "completion_status": "partial_budget_exhausted",
+            "errors": errors,
+        }
+
+    eligibility = dict(state.eligibility_map or {})
+    risks = dict(state.risk_map or {})
+    max_batch = getattr(state.budget, "max_candidate_batch", 50)
+    listings_to_vet = state.listings[:max_batch]
+    timed_out = False
+
+    for listing in listings_to_vet:
+        if state.budget.is_timed_out():
+            timed_out = True
+            errors.append(f"Budget timeout reached during vetting at listing {listing.listing_id}.")
+            break
         eligibility[listing.listing_id] = check_eligibility(
             listing, state.profile, state.preference, current_date=state.reference_date,
         )
         risks[listing.listing_id] = check_scam_signals(listing).flags
-    return {"eligibility_map": eligibility, "risk_map": risks, "completion_status": "vetted"}
+
+    status = "partial_budget_exhausted" if timed_out else "vetted"
+    return {"eligibility_map": eligibility, "risk_map": risks, "completion_status": status, "errors": errors}
 
 
 def rank_node(state: ApplicationState) -> dict[str, Any]:
+    state.budget.start_timer()
+    errors = list(state.errors or [])
+    if state.budget.is_timed_out():
+        errors.append("Budget timeout exceeded before ranking stage.")
+        return {
+            "scores_map": dict(state.scores_map or {}),
+            "ranked_listing_ids": list(state.ranked_listing_ids or []),
+            "completion_status": "partial_budget_exhausted",
+            "errors": errors,
+        }
+
     applied_ids = set(state.applied_listing_ids or [])
     candidates = [
         listing for listing in state.listings
         if listing.listing_id not in applied_ids
+        and listing.listing_id in state.eligibility_map
         and state.eligibility_map[listing.listing_id].verdict == EligibilityVerdict.ELIGIBLE
-        and not state.risk_map[listing.listing_id]
+        and not state.risk_map.get(listing.listing_id, [])
     ]
-    ranked = rank_opportunities(candidates, state.profile, state.preference, current_date=state.reference_date)
+    max_batch = getattr(state.budget, "max_candidate_batch", 50)
+    candidates = candidates[:max_batch]
+    custom_weights = state.custom_weights
+    if not custom_weights and state.preference and state.preference.constraints:
+        custom_weights = state.preference.constraints.get("custom_weights")
+    ranked = rank_opportunities(
+        candidates, state.profile, state.preference, current_date=state.reference_date, custom_weights=custom_weights,
+    )
     return {
         "scores_map": {listing.listing_id: score for listing, score in ranked},
         "ranked_listing_ids": [listing.listing_id for listing, score in ranked if score.total_score is not None],
         "completion_status": "ranked",
+        "errors": errors,
     }
 
 
 def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, Any]:
+    state.budget.start_timer()
+    errors = list(state.errors or [])
+    if state.budget.is_timed_out() or not state.budget.can_generate():
+        errors.append("Budget exhausted before draft generation stage.")
+        return {
+            "drafts_map": dict(state.drafts_map or {}),
+            "packets": dict(state.packets or {}),
+            "completion_status": "partial_budget_exhausted",
+            "errors": errors,
+        }
+
     listings = {listing.listing_id: listing for listing in state.listings}
     drafts, packets = {}, {}
+    timed_out = False
+
     for listing_id in state.ranked_listing_ids[:state.max_packets]:
+        if state.budget.is_timed_out() or not state.budget.can_generate():
+            timed_out = True
+            errors.append(f"Budget limit reached during draft generation at listing {listing_id}.")
+            break
         listing = listings[listing_id]
+        state.budget.record_generation_attempt()
         draft = (draft_generator or generate_application_draft)(
             listing, state.profile, max_regeneration_attempts=state.budget.max_generation_attempts,
         )
         if draft.is_fully_grounded:
             drafts[listing_id] = draft
             packets[listing_id] = build_application_packet(listing, state.profile, draft, state.scores_map[listing_id])
+
+    if packets:
+        status = "awaiting_approval"
+    elif timed_out:
+        status = "partial_budget_exhausted"
+    else:
+        status = "no_reviewable_matches"
+
     return {
         "drafts_map": drafts, "packets": packets,
-        "completion_status": "awaiting_approval" if packets else "no_reviewable_matches",
+        "completion_status": status,
+        "errors": errors,
     }
 
 

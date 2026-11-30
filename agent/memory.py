@@ -11,8 +11,98 @@ Implements Section 7.1 & Table 6 of InternIQ Technical Report:
 
 from typing import Any
 
+import numpy as np
+
 from tools.schemas import Preference, Profile, TrackerEventType
 from tools.tracker import ApplicationTracker
+
+
+class VectorMemoryIndex:
+    """
+    In-memory vector store with cosine similarity, source-ID mapping, metadata,
+    user scoping, and explicit deletion/compaction lifecycle support.
+    """
+
+    def __init__(self):
+        self._docs: dict[str, dict[str, Any]] = {}
+        self._deleted_ids: set[str] = set()
+
+    def insert(
+        self,
+        doc_id: str,
+        vector: list[float] | np.ndarray,
+        metadata: dict[str, Any] | None = None,
+        user_scope: str | None = None,
+    ) -> None:
+        if not doc_id:
+            raise ValueError("doc_id must be a non-empty string.")
+        vec = np.array(vector, dtype=np.float32)
+        norm = float(np.linalg.norm(vec))
+        if norm > 0:
+            vec = vec / norm
+        meta = dict(metadata or {})
+        if user_scope:
+            meta["user_scope"] = user_scope
+        self._docs[doc_id] = {
+            "doc_id": doc_id,
+            "vector": vec,
+            "metadata": meta,
+        }
+        self._deleted_ids.discard(doc_id)
+
+    def search(
+        self,
+        query_vector: list[float] | np.ndarray,
+        top_k: int = 5,
+        user_scope: str | None = None,
+    ) -> list[dict[str, Any]]:
+        if not self._docs:
+            return []
+        q_vec = np.array(query_vector, dtype=np.float32)
+        q_norm = float(np.linalg.norm(q_vec))
+        if q_norm > 0:
+            q_vec = q_vec / q_norm
+
+        results = []
+        for doc_id, item in self._docs.items():
+            if doc_id in self._deleted_ids:
+                continue
+            if user_scope and item["metadata"].get("user_scope") != user_scope:
+                continue
+            sim = float(np.dot(q_vec, item["vector"]))
+            results.append({
+                "doc_id": doc_id,
+                "score": sim,
+                "metadata": item["metadata"],
+            })
+
+        results.sort(key=lambda r: r["score"], reverse=True)
+        return results[:top_k]
+
+    def get(self, doc_id: str) -> dict[str, Any] | None:
+        if doc_id in self._deleted_ids or doc_id not in self._docs:
+            return None
+        return self._docs[doc_id]
+
+    def delete(self, doc_id: str) -> bool:
+        if doc_id in self._docs and doc_id not in self._deleted_ids:
+            self._deleted_ids.add(doc_id)
+            return True
+        return False
+
+    def compact(self) -> int:
+        removed_count = len(self._deleted_ids)
+        for doc_id in list(self._deleted_ids):
+            self._docs.pop(doc_id, None)
+        self._deleted_ids.clear()
+        return removed_count
+
+    def count(self) -> int:
+        return len(self._docs) - len(self._deleted_ids)
+
+    def clear(self) -> None:
+        self._docs.clear()
+        self._deleted_ids.clear()
 
 
 class AgentMemoryManager:
@@ -38,6 +128,7 @@ class AgentMemoryManager:
         self.preference_memory: Preference | None = None
         self.episodic_history: list[dict[str, Any]] = []
         self.run_scratchpad: dict[str, Any] = {}
+        self.vector_index: VectorMemoryIndex = VectorMemoryIndex()
 
     # =========================================================================
     # Layer 1: Profile Memory
@@ -170,7 +261,7 @@ class AgentMemoryManager:
     def purge_all_data(self) -> int:
         """
         Full DPDP / GDPR local data erasure.
-        Wipes all in-memory profile, preference, episodic, and scratchpad data,
+        Wipes all in-memory profile, preference, episodic, scratchpad, and vector index data,
         and delegates to ApplicationTracker.delete_all_user_data() to wipe SQLite.
         Returns the count of erased tracker events.
         """
@@ -178,7 +269,90 @@ class AgentMemoryManager:
         self.preference_memory = None
         self.episodic_history.clear()
         self.run_scratchpad.clear()
+        self.vector_index.clear()
         return self.tracker.delete_all_user_data()
+
+    # =========================================================================
+    # Vector Memory Index Delegation
+    # =========================================================================
+
+    def insert_vector(
+        self,
+        doc_id: str,
+        vector: list[float] | np.ndarray,
+        metadata: dict[str, Any] | None = None,
+        user_scope: str | None = None,
+    ) -> None:
+        """Stores embedding vector with metadata and user scope."""
+        self.vector_index.insert(doc_id, vector, metadata=metadata, user_scope=user_scope)
+
+    def search_vectors(
+        self,
+        query_vector: list[float] | np.ndarray,
+        top_k: int = 5,
+        user_scope: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Retrieves top-k closest vectors by cosine similarity."""
+        return self.vector_index.search(query_vector, top_k=top_k, user_scope=user_scope)
+
+    def delete_vector(self, doc_id: str) -> bool:
+        """Deletes a vector record by doc_id."""
+        return self.vector_index.delete(doc_id)
+
+    def compact_vectors(self) -> int:
+        """Compacts vector memory by removing tombstones."""
+        return self.vector_index.compact()
+
+    # =========================================================================
+    # Versioned Feedback-Adjusted Weights (SR-04)
+    # =========================================================================
+
+    def compute_feedback_weights(
+        self,
+        base_weights: dict[str, float] | None = None,
+    ) -> tuple[dict[str, float], str]:
+        """
+        Computes auditable, versioned ranking weights adjusted based on recorded student feedback.
+        Only modifies factor weights if explicit feedback indicates preference shifts.
+        Returns (normalized_weights, version_string).
+        """
+        default_base = {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.15, "deadline": 0.15}
+        weights = dict(base_weights or default_base)
+
+        feedback_records = [
+            ep for ep in self.episodic_history
+            if isinstance(ep, dict) and ep.get("type") == "feedback"
+        ]
+        if not feedback_records:
+            return weights, "v1.0-default"
+
+        # Tally signals from student feedback
+        skill_boost = 0.0
+        semantic_boost = 0.0
+
+        for fb in feedback_records:
+            label = fb.get("label", "")
+            reason = (fb.get("reason") or "").lower()
+            if label == "good_match":
+                if "skill" in reason:
+                    skill_boost += 0.02
+                if "domain" in reason or "role" in reason:
+                    semantic_boost += 0.02
+            elif label in {"irrelevant", "poor_match"}:
+                if "skill" in reason:
+                    skill_boost += 0.03  # Candidate cares more about strict skills matching
+
+        # Apply bounded adjustments
+        weights["skills"] = min(0.60, max(0.10, weights["skills"] + skill_boost))
+        weights["semantic_fit"] = min(0.60, max(0.10, weights["semantic_fit"] + semantic_boost))
+
+        # Renormalize so weights sum to 1.0
+        total = sum(weights.values())
+        if total > 0:
+            weights = {k: round(v / total, 4) for k, v in weights.items()}
+
+        version = f"v1.0-feedback-{len(feedback_records)}"
+        return weights, version
 
     # =========================================================================
     # Pipeline Run Lifecycle Integration
