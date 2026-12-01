@@ -9,3 +9,25 @@ CREATE TABLE IF NOT EXISTS interniq_workspaces (
   CHECK (snapshot IS NULL OR pg_column_size(snapshot) <= 1000000)
 );
 CREATE INDEX IF NOT EXISTS interniq_workspaces_expiry ON interniq_workspaces (expires_at);
+
+-- Authoritative server-side packet approvals bound to workspace ownership and packet content hash.
+CREATE TABLE IF NOT EXISTS interniq_approvals (
+  session_hash text NOT NULL REFERENCES interniq_workspaces(session_hash) ON DELETE CASCADE,
+  opportunity_id text NOT NULL,
+  packet_hash text NOT NULL,
+  approved_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (session_hash, opportunity_id)
+);
+
+-- Authoritative transactional tracker events enforcing idempotency and confirmation per workspace.
+CREATE TABLE IF NOT EXISTS interniq_tracker_events (
+  event_id text NOT NULL,
+  session_hash text NOT NULL REFERENCES interniq_workspaces(session_hash) ON DELETE CASCADE,
+  opportunity_id text NOT NULL,
+  status text NOT NULL,
+  idempotency_key text NOT NULL,
+  confirmed_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (session_hash, idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS interniq_tracker_events_opp ON interniq_tracker_events (session_hash, opportunity_id);

@@ -242,3 +242,67 @@ def test_preferences_runs_approvals_and_neon_adapter(tmp_path):
     assert neon_tracker.save_preference(pref)
     assert any(url == "https://ep-cool-pooler.ap-southeast-1.aws.neon.tech/sql" for url, _, _ in captured_requests)
     assert any("$1" in json.dumps(body) for _, _, body in captured_requests)
+
+
+def test_authoritative_idempotency_conflict_and_transactional_writes(tmp_path):
+    from tools.schemas import Approval, UserDecision
+
+    tracker = ApplicationTracker(str(tmp_path / "auth.db"))
+    evt = TrackerEvent(
+        event_id="evt_auth_1",
+        opportunity_id="opp_1",
+        event_type=TrackerEventType.APPLIED,
+        event_time=datetime.utcnow(),
+        user_confirmed=True,
+        idempotency_key="key_1",
+    )
+    approval = Approval(
+        run_id="run_1",
+        opportunity_id="opp_1",
+        action="update_tracker",
+        user_decision=UserDecision.APPROVE,
+        approval_token="tok_auth",
+    )
+    draft = ApplicationDraft(
+        draft_id="d_1",
+        opportunity_id="opp_1",
+        profile_id="p_1",
+        version=1,
+        tailored_resume_bullets=["Built Python API"],
+        cover_letter="Dear Hiring Team,",
+        is_fully_grounded=True,
+    )
+
+    assert tracker.record_authoritative_event(
+        event=evt, workspace_id="ws_owner", approval=approval, draft=draft
+    )
+    # Exact replay succeeds idempotently
+    assert tracker.record_authoritative_event(
+        event=evt, workspace_id="ws_owner", approval=approval, draft=draft
+    )
+    assert len(tracker.get_events(workspace_id="ws_owner")) == 1
+
+    # Cross-workspace reuse of idempotency key is forbidden
+    with pytest.raises(PermissionError, match="another workspace"):
+        tracker.record_authoritative_event(event=evt, workspace_id="ws_other")
+
+    # Reusing same idempotency key for a different status/opportunity raises conflict
+    conflicting = TrackerEvent(
+        event_id="evt_auth_2",
+        opportunity_id="opp_1",
+        event_type=TrackerEventType.INTERVIEW,
+        event_time=datetime.utcnow(),
+        user_confirmed=True,
+        idempotency_key="key_1",
+    )
+    with pytest.raises(ValueError, match="conflict"):
+        tracker.record_authoritative_event(event=conflicting, workspace_id="ws_owner")
+
+    # Ungrounded draft cannot be recorded with approval
+    ungrounded_draft = draft.model_copy(update={"is_fully_grounded": False})
+    evt2 = evt.model_copy(update={"event_id": "evt_auth_3", "idempotency_key": "key_2"})
+    with pytest.raises(ValueError, match="fully grounded"):
+        tracker.record_authoritative_event(
+            event=evt2, workspace_id="ws_owner", approval=approval, draft=ungrounded_draft
+        )
+    assert len(tracker.get_events(workspace_id="ws_owner")) == 1

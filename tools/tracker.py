@@ -221,8 +221,8 @@ class ApplicationTracker:
 
     def record_event(self, event: TrackerEvent, workspace_id: str | None = None) -> bool:
         """
-        Records an application lifecycle event idempotently with user confirmation check.
-        Strictly enforces FR-11: Pauses before consequential state change.
+        Records an application lifecycle event atomically and idempotently with
+        explicit student confirmation and strict workspace/idempotency conflict checks.
         """
         if not event.user_confirmed:
             raise ValueError("Tracker event requires explicit student confirmation.")
@@ -231,15 +231,26 @@ class ApplicationTracker:
         event_type_val = event.event_type.value if hasattr(event.event_type, "value") else str(event.event_type)
 
         with self.backend.transaction() as conn:
+            existing_cur = conn.execute(
+                "SELECT event_id, workspace_id, opportunity_id, event_type FROM tracker_events WHERE idempotency_key = ?",
+                (event.idempotency_key,),
+            )
+            existing = existing_cur.fetchone()
+            if existing is not None:
+                ex = dict(existing)
+                if ex["workspace_id"] != ws:
+                    raise PermissionError("Idempotency key belongs to another workspace.")
+                if ex["opportunity_id"] != event.opportunity_id or ex["event_type"] != event_type_val:
+                    raise ValueError(
+                        "Idempotency key conflict: already used for a different opportunity or event type."
+                    )
+                return True
+
             conn.execute(
                 """
                 INSERT INTO tracker_events
                 (event_id, workspace_id, opportunity_id, event_type, event_time, user_confirmed, idempotency_key, notes)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(idempotency_key) DO UPDATE SET
-                event_type=excluded.event_type,
-                event_time=excluded.event_time,
-                notes=excluded.notes
                 """,
                 (
                     event.event_id,
@@ -265,6 +276,144 @@ class ApplicationTracker:
                     json.dumps({
                         "event_id": event.event_id,
                         "type": str(event.event_type),
+                        "opportunity_id": event.opportunity_id,
+                        "workspace_id": ws,
+                    }),
+                ),
+            )
+        return True
+
+    def record_authoritative_event(
+        self,
+        *,
+        event: TrackerEvent,
+        workspace_id: str | None = None,
+        listing: Listing | None = None,
+        approval: Approval | None = None,
+        draft: ApplicationDraft | None = None,
+    ) -> bool:
+        """
+        Atomically validates ownership, confirmation, optional grounded approval,
+        and idempotency before recording an authoritative tracker event.
+        """
+        if not event.user_confirmed:
+            raise ValueError("Tracker event requires explicit student confirmation.")
+        ws = self._ws(workspace_id)
+        if approval is not None:
+            if approval.user_decision != UserDecision.APPROVE:
+                raise PermissionError("Approval decision must be APPROVE.")
+            if approval.opportunity_id != event.opportunity_id:
+                raise PermissionError("Approval opportunity mismatch.")
+        if draft is not None:
+            if not draft.is_fully_grounded:
+                raise ValueError("Draft must be fully grounded before recording approval.")
+            if draft.opportunity_id != event.opportunity_id:
+                raise PermissionError("Draft opportunity mismatch.")
+
+        event_type_val = event.event_type.value if hasattr(event.event_type, "value") else str(event.event_type)
+        with self.backend.transaction() as conn:
+            existing_cur = conn.execute(
+                "SELECT event_id, workspace_id, opportunity_id, event_type FROM tracker_events WHERE idempotency_key = ?",
+                (event.idempotency_key,),
+            )
+            existing = existing_cur.fetchone()
+            if existing is not None:
+                ex = dict(existing)
+                if ex["workspace_id"] != ws:
+                    raise PermissionError("Idempotency key belongs to another workspace.")
+                if ex["opportunity_id"] != event.opportunity_id or ex["event_type"] != event_type_val:
+                    raise ValueError(
+                        "Idempotency key conflict: already used for a different opportunity or event type."
+                    )
+                return True
+
+            if listing is not None:
+                l_storage_id = listing.listing_id if ws == "default" else f"{ws}::{listing.listing_id}"
+                conn.execute(
+                    """
+                    INSERT INTO opportunities
+                    (opportunity_id, workspace_id, source_id, source_record_id, canonical_url, title, organization, description,
+                     locations_json, work_mode, deadline, eligibility_text, min_gpa, eligible_branches_json,
+                     eligible_years_json, required_skills_json, preferred_skills_json, stipend, currency, retrieved_at, content_hash, required_skill_weights_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(opportunity_id) DO NOTHING
+                    """,
+                    (
+                        l_storage_id,
+                        ws,
+                        listing.source_id,
+                        listing.source_record_id,
+                        listing.canonical_url,
+                        listing.title,
+                        listing.organization,
+                        listing.description,
+                        json.dumps(listing.locations),
+                        listing.work_mode.value if hasattr(listing.work_mode, "value") else str(listing.work_mode),
+                        listing.deadline,
+                        listing.eligibility_text,
+                        listing.min_gpa,
+                        json.dumps(listing.eligible_branches),
+                        json.dumps(listing.eligible_years),
+                        json.dumps(listing.required_skills),
+                        json.dumps(listing.preferred_skills),
+                        listing.stipend,
+                        listing.currency,
+                        listing.retrieved_at.isoformat(),
+                        listing.content_hash,
+                        json.dumps(listing.required_skill_weights),
+                    ),
+                )
+
+            if approval is not None:
+                conn.execute(
+                    """
+                    INSERT INTO approvals
+                    (approval_id, run_id, workspace_id, opportunity_id, action, user_decision, decided_at, edited_fields_json, approval_token)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        f"apr_{uuid.uuid4().hex[:12]}",
+                        approval.run_id,
+                        ws,
+                        approval.opportunity_id,
+                        approval.action,
+                        approval.user_decision.value,
+                        approval.decided_at.isoformat(),
+                        json.dumps(approval.edited_fields),
+                        approval.approval_token,
+                    ),
+                )
+
+            conn.execute(
+                """
+                INSERT INTO tracker_events
+                (event_id, workspace_id, opportunity_id, event_type, event_time, user_confirmed, idempotency_key, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event.event_id,
+                    ws,
+                    event.opportunity_id,
+                    event_type_val,
+                    event.event_time.isoformat(),
+                    1,
+                    event.idempotency_key,
+                    event.notes,
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO audit_log (workspace_id, action, actor, timestamp, details)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    ws,
+                    "RECORD_AUTHORITATIVE_EVENT",
+                    "student",
+                    datetime.utcnow().isoformat(),
+                    json.dumps({
+                        "event_id": event.event_id,
+                        "type": event_type_val,
                         "opportunity_id": event.opportunity_id,
                         "workspace_id": ws,
                     }),

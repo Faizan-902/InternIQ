@@ -412,45 +412,48 @@ async def list_tracker_events(request: Request):
 
 @app.post("/api/tracker/events", dependencies=[Depends(require_service_auth)])
 async def record_tracker_event(payload: TrackerCreateRequest, request: Request):
-    """Persist an explicitly confirmed event through the idempotent workspace tracker."""
+    """Persist an explicitly confirmed event atomically through the authoritative tracker."""
     ws_id = extract_workspace_id(request)
     if not payload.confirmed:
         raise HTTPException(422, "Student confirmation is required")
     event_id = str(uuid4())
     key = payload.idempotencyKey or event_id
-    existing = next(
-        (event for event in tracker.get_events(workspace_id=ws_id) if event["idempotency_key"] == key),
-        None,
-    )
-    if existing:
-        if existing["opportunity_id"] != payload.opportunityId or existing["event_type"] != payload.status.lower():
-            raise HTTPException(409, "Idempotency key is already used for another event")
-        return next(item for item in await list_tracker_events(request) if item["id"] == existing["event_id"])
+    fallback_listing = None
     if tracker.get_opportunity(payload.opportunityId, workspace_id=ws_id) is None:
-        tracker.save_opportunity(
-            Listing(
-                listing_id=payload.opportunityId,
-                source_id="student",
-                source_record_id=payload.opportunityId,
-                canonical_url="",
-                title=payload.role,
-                organization=payload.company,
-                description="",
+        fallback_listing = Listing(
+            listing_id=payload.opportunityId,
+            source_id="student",
+            source_record_id=payload.opportunityId,
+            canonical_url="",
+            title=payload.role,
+            organization=payload.company,
+            description="",
+        )
+    try:
+        tracker.record_authoritative_event(
+            event=TrackerEvent(
+                event_id=event_id,
+                opportunity_id=payload.opportunityId,
+                event_type=TrackerEventType(payload.status.lower()),
+                user_confirmed=True,
+                idempotency_key=key,
+                notes=payload.notes,
             ),
             workspace_id=ws_id,
+            listing=fallback_listing,
         )
-    tracker.record_event(
-        TrackerEvent(
-            event_id=event_id,
-            opportunity_id=payload.opportunityId,
-            event_type=TrackerEventType(payload.status.lower()),
-            user_confirmed=True,
-            idempotency_key=key,
-            notes=payload.notes,
-        ),
-        workspace_id=ws_id,
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+    recorded = next(
+        (item for item in await list_tracker_events(request) if item["opportunityId"] == payload.opportunityId),
+        None,
     )
-    return next(item for item in await list_tracker_events(request) if item["id"] == event_id)
+    if recorded is None:
+        raise HTTPException(500, "Event recorded but could not be reloaded")
+    return recorded
 
 
 @app.post("/api/feedback", dependencies=[Depends(require_service_auth)])
