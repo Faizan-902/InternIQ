@@ -33,7 +33,20 @@ export function ProfilePage() {
     try {
       const parsed = await uploadResume(file);
       updateProfile({
+        branch: undefined,
+        institution: undefined,
+        currentYear: null,
+        gpa: undefined,
+        gpaScale: undefined,
+        absentSkills: [],
+        projects: [],
+        experience: [],
+        certifications: [],
+        achievements: [],
+        rawFilename: undefined,
+        fieldEvidence: undefined,
         ...parsed,
+        naturalLanguageGoal: profile.naturalLanguageGoal,
         rolesPreference: profile.rolesPreference,
         locationsPreference: profile.locationsPreference,
         workModesPreference: profile.workModesPreference,

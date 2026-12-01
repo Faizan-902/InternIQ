@@ -1,5 +1,5 @@
 import { validPacketSeal } from '../../../server/packetSeal';
-import { mergeListings } from '../../../server/portal';
+import { resolveListingFromSnapshot } from '../../../server/portal';
 import { trackerRecords } from '../../../server/records';
 import { syncPythonTrackerRecords } from '../../../server/trackerPersistence';
 import { cookies } from 'next/headers';
@@ -90,10 +90,9 @@ export async function PUT(request: Request) {
     const id = await identity();
     if (!id) return json({ detail: 'Workspace session expired. Reload before saving.' }, 401);
     payload.snapshot.trackerItems = await trackerRecords(id);
-    const listings = await mergeListings(payload.snapshot.sources);
     for (const packet of Object.values(payload.snapshot.packets)) {
       packet.approved = false;
-      const listing = listings.find(item => item.id === packet.opportunityId);
+      const listing = await resolveListingFromSnapshot(payload.snapshot, packet.opportunityId);
       if (!listing || !validPacketSeal(id, payload.snapshot.profile, listing, packet)) {
         packet.profileFactsVerified = false;
         packet.audit = ['Recheck this packet against the current confirmed profile.'];

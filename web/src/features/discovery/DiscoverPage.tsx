@@ -12,20 +12,39 @@ const filters = [
 export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const {
     opportunities,
+    setOpportunities,
     selectedOpportunity,
     selectOpportunity,
     setPreviewOpportunity,
     setEditorOpen,
     setView,
-    showcaseOpportunity,
-    setShowcaseOpportunity,
     agentLog,
     activeRunId,
   } = useAppStore();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState('');
+  const latestHealth = [...agentLog].reverse().find((ev) => ev.sourceHealth?.length)?.sourceHealth;
+  const degradedMode = agentLog.some((ev) => ev.degradedMode);
+
+  const refreshLive = async () => {
+    setRefreshing(true);
+    setRefreshNote('');
+    try {
+      const res = await fetch('/api/opportunities?refresh=1');
+      if (!res.ok) throw new Error('Live refresh failed.');
+      const items = (await res.json()) as typeof opportunities;
+      setOpportunities(items);
+      setRefreshNote(`Refreshed ${items.length} live openings at ${new Date().toLocaleTimeString()}.`);
+    } catch (err) {
+      setRefreshNote((err as Error).message);
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const [filter, setFilter] = useState<(typeof filters)[number][0] | null>(null);
   const [query, setQuery] = useState('');
   const [showSearch, setShowSearch] = useState(portal);
-  const selected = portal ? selectedOpportunity : showcaseOpportunity;
+  const selected = selectedOpportunity;
   const collection = opportunities;
   const searchTerm = query.trim().toLowerCase();
   const filtered = collection.filter((item) => {
@@ -40,10 +59,9 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const details = filtered.find((item) => item.id === selected.id) ?? filtered[0];
   useEffect(() => {
     if (details && details.id !== selected.id) {
-      if (portal) selectOpportunity(details);
-      else setShowcaseOpportunity(details);
+      selectOpportunity(details);
     }
-  }, [details, portal, selectOpportunity, selected.id, setShowcaseOpportunity]);
+  }, [details, selectOpportunity, selected.id]);
 
   const canPrepare = portal && details && !details.scamSignal && details.eligible === 'ELIGIBLE';
   const canInspectApply = portal && details && !details.scamSignal && details.eligible !== 'INELIGIBLE';
@@ -104,13 +122,8 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
             onFocus={() => setPreviewOpportunity(item)}
             onBlur={() => setPreviewOpportunity(null)}
             onClick={() => {
-              if (portal) {
-                selectOpportunity(item);
-                setPreviewOpportunity(null);
-              } else {
-                setShowcaseOpportunity(item);
-                setPreviewOpportunity(item);
-              }
+              selectOpportunity(item);
+              setPreviewOpportunity(null);
             }}
           >
             <span className="listing-name">
@@ -139,7 +152,34 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
       </div>
       <p className="result-count" role="status">
         {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
+        {portal && (
+          <>
+            {' · '}
+            <button type="button" className="text-action" disabled={refreshing} onClick={() => void refreshLive()}>
+              {refreshing ? 'Refreshing live boards…' : 'Refresh live openings'}
+            </button>
+          </>
+        )}
       </p>
+      {refreshNote && <p className="match-note" role="status">{refreshNote}</p>}
+      {degradedMode && (
+        <p className="match-note" role="status">
+          Mode: Stateless Python verification (LangGraph multi-step orchestrator is not configured in this environment).
+        </p>
+      )}
+      {latestHealth && (
+        <details className="match-details">
+          <summary>Live source health ({latestHealth.filter((s) => s.status === 'ok').length}/{latestHealth.length} active)</summary>
+          <ul>
+            {latestHealth.map((s) => (
+              <li key={`${s.source}-${s.target}`}>
+                {s.source}/{s.target}: <strong>{s.status}</strong> ({s.count} listings{s.cached ? ', 5m cache' : ', live'})
+                {s.error ? ` — ${s.error}` : ''}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {details && (
         <section className="match-details" aria-label="Selected internship details">
           <div className="match-details-heading">

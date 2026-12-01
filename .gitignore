@@ -61,3 +61,5 @@ models/
 !web/src/lib/**
 
 .verification-deploy/
+.vercel
+.env*

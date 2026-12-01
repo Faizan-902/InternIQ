@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { fingerprint } from './packetSeal';
-import { mergeListings, runSchema } from './portal';
+import { resolveListingFromSnapshot, runSchema } from './portal';
 import { RequestInputError, trackerRecords } from './records';
 import { getPythonBackendUrl, workspaceServiceHeaders } from './workflow/client';
 import { database } from './workspace';
@@ -160,11 +160,14 @@ const PYTHON_STATUS_MAP: Record<string, ApplicationStatus> = {
 
 const STATUS_STAGE: Record<ApplicationStatus, number> = {
   Saved: 0,
+  Preparing: 0,
   'Packet Approved': 1,
   Applied: 2,
   Shortlisted: 3,
   Interview: 3,
+  Offer: 4,
   Rejected: 3,
+  Withdrawn: 5,
 };
 
 /** Reconciles Python-recorded workspace tracker events into Neon on workspace reload. */
@@ -204,8 +207,8 @@ export async function syncPythonTrackerRecords(
   const parsedSnapshot = runSchema.safeParse(rawSnapshot);
   if (!parsedSnapshot.success) return;
 
-  const { profile, sources } = parsedSnapshot.data;
-  const listings = await mergeListings(sources);
+  const { profile } = parsedSnapshot.data;
+  const snapshotCtx = rawSnapshot as { sources?: typeof parsedSnapshot.data.sources; opportunities?: Parameters<typeof resolveListingFromSnapshot>[0]['opportunities'] };
   const packetMap = ((rawSnapshot as Record<string, unknown>).packets ?? {}) as Record<string, TailoredPacket>;
   const existing = await trackerRecords(sessionHash);
   const existingByOpp = new Map(existing.map((item) => [item.opportunityId, item]));
@@ -244,7 +247,7 @@ export async function syncPythonTrackerRecords(
         (STATUS_STAGE[effectiveStatus] > STATUS_STAGE[current.status] || isNewerSameStage));
     if (!needsSync) continue;
 
-    const listing = listings.find((item) => item.id === oppId) ?? {
+    const listing = (await resolveListingFromSnapshot(snapshotCtx, oppId)) ?? {
       id: oppId,
       company: String(ev.company || 'Employer'),
       role: String(ev.role || 'Internship'),

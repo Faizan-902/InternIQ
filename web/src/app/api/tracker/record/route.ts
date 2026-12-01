@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { mergeListings, runSchema } from '../../../../server/portal';
+import { resolveListingFromSnapshot, runSchema } from '../../../../server/portal';
 import { draftAuthoritative, rankAuthoritative } from '../../../../server/engine';
 import { ownedWorkspace, sameOrigin, trackerRecords, readJson, RequestInputError } from '../../../../server/records';
 import { fingerprint, sealPacket } from '../../../../server/packetSeal';
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
 const input = z.object({
   opportunityId: z.string().min(1).max(160),
-  status: z.enum(['Saved', 'Packet Approved', 'Applied', 'Shortlisted', 'Interview', 'Rejected']),
+  status: z.enum(['Saved', 'Preparing', 'Packet Approved', 'Applied', 'Shortlisted', 'Interview', 'Offer', 'Rejected', 'Withdrawn']),
   confirmed: z.literal(true), operationKey: z.string().uuid(),
   packet: z.object({ tailoredBullets: z.array(z.string().max(4000)).max(12), coverLetter: z.string().max(16000) }).optional(),
   notes: z.string().max(1000).optional(),
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (repeated.length && repeated[0].response.deleted) return json({ detail: 'This record was deleted. Start a new confirmed decision to save it again.' }, 409);
     if (repeated.length) return repeated[0].request_hash === requestHash ? json(repeated[0].response) : json({ detail: 'This confirmation key belongs to a different decision.' }, 409);
     const context = runSchema.parse(owner.snapshot);
-    const listing = (await mergeListings(context.sources)).find(item => item.id === value.opportunityId);
+    const listing = await resolveListingFromSnapshot(owner.snapshot as { sources?: typeof context.sources }, value.opportunityId);
     if (!listing) return json({ detail: 'Listing unavailable.' }, 404);
     const requiresAudit = value.status === 'Packet Approved' || value.status === 'Applied';
     let verifiedPacket = current?.packetSnapshot;
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       if (!verifiedPacket.profileFactsVerified) return json({ detail: 'Unsupported claims block approval.', audit: verifiedPacket.audit }, 409);
       verifiedPacket = sealPacket(owner.id, context.profile, listing, { ...verifiedPacket, approved: true });
     }
-    if (['Shortlisted', 'Interview', 'Rejected'].includes(value.status) && !current?.appliedConfirmedAt) {
+    if (['Shortlisted', 'Interview', 'Offer', 'Rejected', 'Withdrawn'].includes(value.status) && !current?.appliedConfirmedAt) {
       return json({ detail: 'Confirm the application before recording a later application stage.' }, 409);
     }
     const timestamp = new Date().toISOString();

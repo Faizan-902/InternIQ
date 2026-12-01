@@ -234,21 +234,19 @@ def canonical_listing(value: PortalListing) -> Listing:
 
 
 def assessment(value: PortalListing, candidate: PortalProfile):
+    from tools.schemas import EligibilityVerdict
+
     profile, preference = canonical_profile(candidate)
     listing = canonical_listing(value)
     eligibility = check_eligibility(listing, profile, preference)
     if value.minGpa is not None and (value.gpaScale != 10 or candidate.gpaScale != 10):
         # Keep explicit scale uncertainty rather than silently ignoring a hard rule.
-        from tools.schemas import EligibilityVerdict
-
         if eligibility.verdict != EligibilityVerdict.INELIGIBLE:
             eligibility.verdict = EligibilityVerdict.UNKNOWN
         eligibility.reasons.append(
             "GPA requirement needs review: comparable 10-point scales are unavailable."
         )
     if candidate.hardMinStipend and candidate.minStipend is not None:
-        from tools.schemas import EligibilityVerdict
-
         if listing.stipend is None:
             if eligibility.verdict != EligibilityVerdict.INELIGIBLE:
                 eligibility.verdict = EligibilityVerdict.UNKNOWN
@@ -260,6 +258,35 @@ def assessment(value: PortalListing, candidate: PortalProfile):
             eligibility.reasons.append(
                 "Stated stipend is below the confirmed hard minimum."
             )
+    if (
+        value.source in ("greenhouse", "lever")
+        and listing.deadline is None
+        and not eligibility.disqualifiers
+        and eligibility.unknown_factors == ["Deadline is unspecified in listing"]
+        and eligibility.verdict == EligibilityVerdict.UNKNOWN
+    ):
+        eligibility.verdict = EligibilityVerdict.ELIGIBLE
+        eligibility.unknown_factors = []
+        eligibility.reasons = [
+            "Open rolling posting on official ATS (no closing date specified — verify on employer portal)"
+            if r == "Deadline is unspecified in listing"
+            else r
+            for r in eligibility.reasons
+        ]
+    title_lower = value.role.lower()
+    deg_lower = (candidate.degree or "").lower()
+    if "phd" in title_lower and not any(tok in deg_lower for tok in ("phd", "doctor")):
+        eligibility.verdict = EligibilityVerdict.INELIGIBLE
+        eligibility.reasons.append(
+            f"Role requires a PhD degree; candidate degree is '{candidate.degree or 'unspecified'}'."
+        )
+    if "high school" in title_lower and any(
+        tok in deg_lower for tok in ("b.tech", "btech", "b.e", "bachelor", "bca", "b.sc", "m.tech", "mca", "master")
+    ):
+        eligibility.verdict = EligibilityVerdict.INELIGIBLE
+        eligibility.reasons.append(
+            f"Role is restricted to high school students; candidate degree is '{candidate.degree}'."
+        )
     risk = check_scam_signals(listing)
     return profile, preference, listing, eligibility, risk
 
@@ -309,7 +336,7 @@ def rank(payload: RankRequest):
         )
         factors = score.factor_scores
         percent = lambda name, factors=factors: (
-            round(100 * factors[name]) if factors.get(name) is not None else 0
+            round(100 * factors[name]) if factors.get(name) is not None else None
         )
         results.append(
             {

@@ -2,8 +2,8 @@ import { isIP } from 'node:net';
 import { createHash } from 'node:crypto';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
-import type { ListingSource } from '../types';
-import { fetchLiveCatalog } from './catalog';
+import type { InternshipOpportunity, ListingSource, StudentProfile } from '../types';
+import { fetchLiveDiscovery } from './catalog';
 import { readKnownJob } from './jobBoards';
 
 const safeText = z.string().max(4000);
@@ -12,6 +12,8 @@ const words = z.array(word).max(100);
 const dateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
 export const profileSchema = z.object({
   name: word, email: word, degree: word, institution: word.optional(),
+  naturalLanguageGoal: safeText.optional(),
+  currentYear: z.number().int().min(1).max(6).nullable().optional(),
   graduationYear: z.number().int().nullable(), skills: words,
   rolesPreference: words, locationsPreference: words,
   workModesPreference: z.array(z.enum(['remote', 'hybrid', 'onsite'])).max(3).optional(),
@@ -22,7 +24,11 @@ export const profileSchema = z.object({
   resumeParsed: z.boolean(),
   profileConfirmed: z.boolean().optional(), factsConfirmed: z.boolean().optional(), absentSkills: words.optional(),
   branch: word.optional(),
-  projects: z.array(safeText).max(10).optional(), rawFilename: word.optional(),
+  projects: z.array(safeText).max(10).optional(),
+  experience: z.array(safeText).max(15).optional(),
+  certifications: z.array(word).max(20).optional(),
+  achievements: z.array(safeText).max(15).optional(),
+  rawFilename: word.optional(),
   customPreferences: words.optional(), skillsPreference: words.optional(),
   gpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(10).optional(),
 });
@@ -154,14 +160,53 @@ export function riskReasons(listing: ListingSource) {
   return reasons;
 }
 
-export async function mergeListings(sources: ListingSource[]) {
-  const live = await fetchLiveCatalog();
+export async function mergeListings(
+  sources: ListingSource[],
+  options?: { profile?: StudentProfile; refresh?: boolean; signal?: AbortSignal },
+) {
+  const { listings: live } = await fetchLiveDiscovery(options);
   return Array.from(
     new Map(
       [...sources.filter((source) => source.source !== 'catalog'), ...live].map((source) => [
-        source.url || source.id,
+        source.canonicalUrl || source.url || source.id,
         source,
       ]),
     ).values(),
   );
+}
+
+export function opportunityToListingSource(opp: InternshipOpportunity): ListingSource {
+  return {
+    id: opp.id,
+    company: opp.company,
+    role: opp.role,
+    location: opp.location,
+    description: opp.description ?? '',
+    requiredSkills: [...(opp.matchedSkills ?? []), ...(opp.missingSkills ?? []), ...(opp.unknownSkills ?? [])],
+    eligibleYears: [],
+    branches: [],
+    deadlineDate: opp.deadlineDate ?? null,
+    postingDate: opp.postingDate ?? null,
+    lastCheckedAt: opp.lastCheckedAt,
+    workMode: opp.workMode,
+    stipend: opp.stipend,
+    stipendCurrency: opp.stipendCurrency,
+    url: opp.canonicalUrl || opp.applyUrl || '',
+    canonicalUrl: opp.canonicalUrl || opp.applyUrl || '',
+    source: opp.source ?? 'greenhouse',
+    sourceRecordId: opp.sourceRecordId,
+    retrievedAt: opp.retrievedAt,
+    sourceEvidence: opp.evidence,
+  };
+}
+
+export async function resolveListingFromSnapshot(
+  snapshot: { sources?: ListingSource[]; opportunities?: InternshipOpportunity[] },
+  opportunityId: string,
+): Promise<ListingSource | undefined> {
+  const fromSources = (snapshot.sources ?? []).find((item) => item.id === opportunityId);
+  if (fromSources) return fromSources;
+  const fromOpps = (snapshot.opportunities ?? []).find((item) => item.id === opportunityId);
+  if (fromOpps) return opportunityToListingSource(fromOpps);
+  return (await mergeListings(snapshot.sources ?? [])).find((item) => item.id === opportunityId);
 }

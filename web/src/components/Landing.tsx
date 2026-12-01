@@ -102,7 +102,7 @@ export function Landing() {
                 <div className="demo-factors">
                   {([
                     ['Skills', selected.breakdown.technical], ['Experience', selected.breakdown.experience], ['Location', selected.breakdown.location],
-                  ] as const).map(([name, value]) => <div key={name}><span>{name}<b>{value}%</b></span><meter aria-label={name} min={0} max={100} value={value}/></div>)}
+                  ] as const).map(([name, value]) => <div key={name}><span>{name}<b>{value === null ? 'Unavailable' : `${value}%`}</b></span><meter aria-label={name} min={0} max={100} value={value ?? 0}/></div>)}
                 </div>
               </div>
             ) : (

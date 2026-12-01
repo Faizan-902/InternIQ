@@ -8,7 +8,7 @@ const source = await readFile(new URL('../../src/server/workflow/mapping.ts', im
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { buildWorkflowPayload, buildOpportunitiesFromState, buildPacketsMap, deriveProfileId } = await import(
+const { buildWorkflowPayload, buildOpportunitiesFromState, buildPacketsMap, deriveProfileId, mergeDiscoveredListings } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 
@@ -140,4 +140,37 @@ test('packet mapping keeps generation provenance and unsupported-claim explanati
   assert.deepEqual(result.role.audit, ['Unproven award.']);
   assert.equal(result.role.claims[0].status, 'unsupported');
   assert.equal(result.role.profileFactsVerified, false);
+});
+
+test('unknown score factors stay null instead of becoming fake zeroes', () => {
+  const score = {
+    total_score: 0.75,
+    factor_scores: { skills: 0.8, semantic_fit: null, preference_fit: null, deadline: null },
+    weights_used: { skills: 1.0 },
+    weights_version: 'ranker_v2',
+  };
+  const [result] = buildOpportunitiesFromState([listing], { role: { verdict: 'eligible', reasons: [] } }, {}, { role: score });
+  assert.equal(result.breakdown.technical, 80);
+  assert.equal(result.breakdown.experience, null);
+  assert.equal(result.breakdown.location, null);
+});
+
+test('mergeDiscoveredListings preserves newly discovered Python listings with provenance', () => {
+  const merged = mergeDiscoveredListings([listing], [
+    {
+      listing_id: 'gh-stripe-999',
+      source_id: 'greenhouse',
+      source_record_id: '999',
+      canonical_url: 'https://boards.greenhouse.io/stripe/jobs/999',
+      title: 'Backend Intern',
+      organization: 'Stripe',
+      locations: ['Bengaluru'],
+      required_skills: ['Python'],
+      retrieved_at: '2026-12-02T00:00:00.000Z',
+    },
+  ]);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[1].id, 'gh-stripe-999');
+  assert.equal(merged[1].source, 'greenhouse');
+  assert.equal(merged[1].sourceRecordId, '999');
 });

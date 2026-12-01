@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { draftAuthoritative, rankAuthoritative } from '../engine';
 import { fingerprint, sealPacket } from '../packetSeal';
-import { mergeListings, profileSchema, runSchema } from '../portal';
+import { profileSchema, resolveListingFromSnapshot, runSchema } from '../portal';
 import { readJson, RequestInputError, sameOrigin, trackerRecords } from '../records';
 import { buildTrackerRecord, deterministicOperationKey, persistTrackerRecordToNeon } from '../trackerPersistence';
 import { getPythonBackendUrl, getWorkspaceContext } from './client';
@@ -45,7 +45,8 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
     });
     const resJson = await upstream.json().catch(() => ({ detail: 'Packet edit failed.' }));
     if (!upstream.ok) return Response.json(resJson, { status: upstream.status });
-    const listing = (await mergeListings(stored.sources)).find((item) => item.id === body.opportunityId);
+    const snapshotCtx = ctx.owner.snapshot as { sources?: typeof stored.sources };
+    const listing = await resolveListingFromSnapshot(snapshotCtx, body.opportunityId);
     if (!listing) throw new RequestInputError('Listing unavailable.', 404);
     const mapped = buildPacketsMap({ [body.opportunityId]: resJson.packet || {} }, runId)[body.opportunityId];
     return Response.json(sealPacket(ctx.owner.id, stored.profile, listing, {
@@ -76,7 +77,8 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
     let approvedListing: ListingSource | null = null;
     let verifiedPacket: TailoredPacket | null = null;
     if (body.userDecision === 'approve') {
-      const listing = (await mergeListings(stored.sources)).find((item) => item.id === body.opportunityId);
+      const snapshotCtx = ctx.owner.snapshot as { sources?: typeof stored.sources };
+    const listing = await resolveListingFromSnapshot(snapshotCtx, body.opportunityId);
       if (!listing) throw new RequestInputError('Listing unavailable.', 404);
       const current = await fetch(`${pythonUrl}/api/agent/runs/${encodeURIComponent(runId)}`, {
         headers: ctx.headers,

@@ -27,7 +27,38 @@ export function ApplyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [recorded, setRecorded] = useState(false);
-  const verified = !opportunity.scamSignal && Boolean(opportunity.applyUrl) && (opportunity.sourceChecked ?? opportunity.portalVerified);
+  const [availability, setAvailability] = useState<{ status: 'active' | 'closed' | 'unknown'; checkedAt?: string; reason?: string }>({
+    status: opportunity.availabilityStatus ?? 'unknown',
+    checkedAt: opportunity.lastCheckedAt,
+  });
+  const [checkingLive, setCheckingLive] = useState(false);
+  const verified =
+    !opportunity.scamSignal &&
+    Boolean(opportunity.applyUrl) &&
+    availability.status !== 'closed' &&
+    (opportunity.sourceChecked ?? opportunity.portalVerified);
+
+  const recheckLiveListing = async () => {
+    if (!opportunity.applyUrl) return;
+    setCheckingLive(true);
+    try {
+      const res = await fetch('/api/sources/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: opportunity.canonicalUrl || opportunity.applyUrl,
+          source: opportunity.source,
+          sourceRecordId: opportunity.sourceRecordId,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { status: 'active' | 'closed' | 'unknown'; checkedAt: string; reason: string };
+        setAvailability(data);
+      }
+    } finally {
+      setCheckingLive(false);
+    }
+  };
   const eligible = opportunity.eligible === 'ELIGIBLE';
   const confirmedProfile = Boolean(profile.profileConfirmed ?? profile.factsConfirmed);
   const legitimacyLabel = opportunity.portalVerified
@@ -290,6 +321,14 @@ export function ApplyPage() {
             <button
               type="button"
               className="pill"
+              disabled={checkingLive || !opportunity.applyUrl}
+              onClick={() => void recheckLiveListing()}
+            >
+              {checkingLive ? 'Checking availability…' : 'Verify live link'}
+            </button>
+            <button
+              type="button"
+              className="pill"
               disabled={submitting}
               onClick={() => void rejectApplication()}
             >
@@ -304,7 +343,13 @@ export function ApplyPage() {
               {alreadyApplied ? 'View application tracker →' : 'Confirm & mark applied'}
             </button>
           </div>
-          {!verified && <p>{opportunity.scamReason || 'The employer link is unverified.'}</p>}
+          {availability.reason && (
+            <p className="match-note" role="status">
+              Availability ({availability.status}): {availability.reason}
+              {availability.checkedAt ? ` · Checked ${availability.checkedAt}` : ''}
+            </p>
+          )}
+          {!verified && <p>{availability.status === 'closed' ? 'This listing appears closed or removed on the employer ATS.' : opportunity.scamReason || 'The employer link is unverified.'}</p>}
         </section>
       </div>
       {packet?.generationMetadata && (

@@ -17,6 +17,16 @@ export function PreferenceFields({ disabled }: { disabled: boolean }) {
   return (
     <fieldset className="profile-preferences" disabled={disabled}>
       <legend>Career goals, preferences &amp; hard constraints</legend>
+      <label className="profile-subsection" style={{ marginBottom: 12 }}>
+        Natural-language internship goal
+        <input
+          aria-label="Internship goal"
+          maxLength={240}
+          value={profile.naturalLanguageGoal ?? ''}
+          onChange={(e) => updateProfile({ naturalLanguageGoal: e.target.value })}
+          placeholder="e.g. Find remote or Bengaluru Python backend / AI internships for 2027 batch"
+        />
+      </label>
       <div className="profile-preference-options">
         {groups.flatMap(({ values, field }) =>
           values.map((value) => {
