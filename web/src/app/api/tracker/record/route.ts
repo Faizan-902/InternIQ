@@ -3,6 +3,7 @@ import { mergeListings, runSchema } from '../../../../server/portal';
 import { draftAuthoritative, rankAuthoritative } from '../../../../server/engine';
 import { ownedWorkspace, sameOrigin, trackerRecords, readJson, RequestInputError } from '../../../../server/records';
 import { fingerprint } from '../../../../server/packetSeal';
+import { forwardTrackerRecordToPython } from '../../../../server/trackerPersistence';
 import { database } from '../../../../server/workspace';
 import type { TrackerItem } from '../../../../types';
 export const runtime = 'nodejs';
@@ -66,7 +67,18 @@ export async function POST(request: Request) {
       ON CONFLICT(session_hash, opportunity_id) DO UPDATE SET record = EXCLUDED.record, operation_key = EXCLUDED.operation_key, updated_at = now()
       RETURNING record
     ) SELECT record FROM written`;
-    if (rows.length) return json(rows[0].record);
+    if (rows.length) {
+      await forwardTrackerRecordToPython({
+        sessionHash: owner.id,
+        opportunityId: listing.id,
+        company: listing.company,
+        role: listing.role,
+        status: value.status,
+        operationKey: value.operationKey,
+        notes: value.notes,
+      });
+      return json(rows[0].record);
+    }
     const existing = await database()`SELECT response, request_hash FROM interniq_tracker_operations WHERE session_hash = ${owner.id} AND operation_key = ${value.operationKey}`;
     if (existing.length && existing[0].request_hash === requestHash) return json(existing[0].response);
     return json({ detail: 'Workspace changed during review. Save and try again.' }, 409);
@@ -97,7 +109,7 @@ export async function DELETE(request: Request) {
   const sql = database();
   await sql.transaction([
     sql`DELETE FROM interniq_tracker_records WHERE session_hash = ${owner.id} AND opportunity_id = ${value.data.opportunityId}`,
-    sql`UPDATE interniq_tracker_operations SET response = '{"deleted":true}'::jsonb WHERE session_hash = ${owner.id} AND response->>'opportunityId' = ${value.data.opportunityId}`,
+    sql`UPDATE interniq_tracker_operations SET response = jsonb_build_object('deleted', true, 'opportunityId', ${value.data.opportunityId}) WHERE session_hash = ${owner.id} AND response->>'opportunityId' = ${value.data.opportunityId}`,
   ]);
   return json({ deleted: true });
   } catch (error) { return json({ detail: 'The record could not be deleted.' }, error instanceof RequestInputError ? error.status : 503); }

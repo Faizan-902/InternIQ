@@ -1,7 +1,7 @@
 import { api } from './http';
 import { flushWorkspace } from '../workspaceSync';
 import { useAppStore } from '../../store/useAppStore';
-import type { TailoredPacket } from '../../types';
+import type { TailoredPacket, TrackerItem } from '../../types';
 
 export async function requestPacket(
   id: string,
@@ -75,9 +75,9 @@ export async function submitRunDecision(params: {
   decision: 'approve' | 'reject';
   action: 'save_draft' | 'update_tracker';
   packetVersion?: number;
-}): Promise<{ runId: string; status: string; recordedEventId: string | null }> {
+}): Promise<{ runId: string; status: string; recordedEventId: string | null; trackerRecord?: TrackerItem | null }> {
   await flushWorkspace();
-  const { profile, setActiveRunId } = useAppStore.getState();
+  const { profile, packets, setActiveRunId, updatePacket, addTrackerItem } = useAppStore.getState();
   const response = await api(`agent/runs/${encodeURIComponent(params.runId)}/resume`, {
     opportunityId: params.opportunityId,
     userDecision: params.decision,
@@ -89,9 +89,22 @@ export async function submitRunDecision(params: {
     runId: string;
     status: string;
     recordedEventId: string | null;
+    trackerRecord?: TrackerItem | null;
   };
+  if (result.trackerRecord) {
+    addTrackerItem(result.trackerRecord);
+  }
   if (result.status === 'recorded' || result.status === 'review_closed') {
     setActiveRunId(null);
+    const currentPacket = packets[params.opportunityId];
+    if (currentPacket) {
+      updatePacket({
+        ...currentPacket,
+        ...(result.trackerRecord?.packetSnapshot ?? {}),
+        approved: params.decision === 'approve',
+        runId: undefined,
+      });
+    }
   }
   return result;
 }

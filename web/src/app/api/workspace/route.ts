@@ -1,6 +1,7 @@
 import { validPacketSeal } from '../../../server/packetSeal';
 import { mergeListings } from '../../../server/portal';
 import { trackerRecords } from '../../../server/records';
+import { syncPythonTrackerRecords } from '../../../server/trackerPersistence';
 import { cookies } from 'next/headers';
 import { getPythonBackendUrl, workspaceServiceHeaders } from '../../../server/workflow/client';
 import { COOKIE, database, saveSchema, SESSION_SECONDS, sessionToken, tokenHash, validToken } from '../../../server/workspace';
@@ -50,7 +51,10 @@ export async function POST(request: Request) {
     if (id) {
       const rows = await sql`SELECT snapshot, revision, legacy_tracker_items FROM interniq_workspaces WHERE session_hash = ${id} AND expires_at > now()`;
       if (rows.length) {
-        if (rows[0].snapshot) rows[0].snapshot.trackerItems = await trackerRecords(id);
+        if (rows[0].snapshot) {
+          await syncPythonTrackerRecords(id, rows[0].revision, rows[0].snapshot);
+          rows[0].snapshot.trackerItems = await trackerRecords(id);
+        }
         return json({ snapshot: rows[0].snapshot, revision: rows[0].revision, legacyTrackerItems: rows[0].legacy_tracker_items });
       }
     }
@@ -69,7 +73,10 @@ export async function GET() {
     const id = await identity();
     if (!id) return json({ detail: 'Open your private workspace first.' }, 401);
     const rows = await database()`SELECT snapshot, revision, legacy_tracker_items FROM interniq_workspaces WHERE session_hash = ${id} AND expires_at > now()`;
-    if (rows.length && rows[0].snapshot) rows[0].snapshot.trackerItems = await trackerRecords(id);
+    if (rows.length && rows[0].snapshot) {
+      await syncPythonTrackerRecords(id, rows[0].revision, rows[0].snapshot);
+      rows[0].snapshot.trackerItems = await trackerRecords(id);
+    }
     return rows.length ? json({ snapshot: rows[0].snapshot, revision: rows[0].revision, legacyTrackerItems: rows[0].legacy_tracker_items }) : json({ detail: 'Workspace expired. Reload to open a new workspace.' }, 401);
   } catch { return json({ detail: 'Workspace storage is unavailable.' }, 503); }
 }

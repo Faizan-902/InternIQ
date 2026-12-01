@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 
 const origin = process.env.INTERNIQ_TEST_ORIGIN || 'http://127.0.0.1:5174';
@@ -20,6 +21,29 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
   const workspace = await fetch(`${origin}/api/workspace`, { method: 'POST', headers: { origin } });
   assert.equal(workspace.status, 200);
   cookie = workspace.headers.get('set-cookie').split(';')[0];
+  const token = cookie.split('=')[1];
+  const workspaceId = createHash('sha256').update(token).digest('hex').slice(0, 32);
+
+  // Unauthenticated agent/run must require an owned workspace (no anonymous fallback)
+  const unauthRun = await fetch(`${origin}/api/agent/run`, {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      profile: {
+        name: 'Test',
+        email: 't@example.edu',
+        degree: 'B.Tech',
+        graduationYear: 2026,
+        skills: ['Python'],
+        rolesPreference: ['Intern'],
+        locationsPreference: ['Remote'],
+        resumeParsed: true,
+        profileConfirmed: true,
+      },
+      sources: [],
+    }),
+  });
+  assert.equal(unauthRun.status, 401);
   // 1. Combined health check reaches Python backend
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
@@ -128,13 +152,16 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
 
   const trackerAfterReject = await fetch(`${pythonOrigin}/api/tracker/events`, {
     headers: {
-      'X-InternIQ-Workspace': 'anonymous',
+      'X-InternIQ-Workspace': workspaceId,
       ...(serviceKey ? { 'X-InternIQ-Service-Key': serviceKey } : {}),
     },
   });
   assert.equal((await trackerAfterReject.json()).length, 0);
 
-  // 7. Run a second execution and approve -> records tracker event in Python SQLite under the workspace
+  const neonAfterReject = await (await fetch(`${origin}/api/workspace`, { headers: { cookie } })).json();
+  assert.equal(neonAfterReject.snapshot.trackerItems.length, 0);
+
+  // 7. Run a second execution and approve -> records tracker event in Python AND syncs to Neon server-side
   const run2 = await postJson('agent/run', { profile: confirmedProfile, sources });
   const events2 = (await run2.text())
     .trim()
@@ -156,14 +183,21 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
   const approveJson = await approveRes.json();
   assert.equal(approveJson.status, 'recorded');
   assert.ok(approveJson.recordedEventId);
+  assert.equal(approveJson.trackerRecord?.status, 'Applied');
 
   const trackerAfterApprove = await fetch(`${pythonOrigin}/api/tracker/events`, {
     headers: {
-      'X-InternIQ-Workspace': 'anonymous',
+      'X-InternIQ-Workspace': workspaceId,
       ...(serviceKey ? { 'X-InternIQ-Service-Key': serviceKey } : {}),
     },
   });
   assert.equal((await trackerAfterApprove.json()).length, 1);
+
+  // Reloading GET /api/workspace returns the server-persisted Neon tracker item without separate browser writes
+  const reloadedWorkspace = await (await fetch(`${origin}/api/workspace`, { headers: { cookie } })).json();
+  assert.equal(reloadedWorkspace.snapshot.trackerItems.length, 1);
+  assert.equal(reloadedWorkspace.snapshot.trackerItems[0].opportunityId, oppId2);
+  assert.equal(reloadedWorkspace.snapshot.trackerItems[0].status, 'Applied');
 
   // Separate workspace must remain isolated
   const otherWorkspaceTracker = await fetch(`${pythonOrigin}/api/tracker/events`, {

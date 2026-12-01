@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { draftAuthoritative, rankAuthoritative } from '../engine';
-import { fingerprint } from '../packetSeal';
+import { fingerprint, sealPacket } from '../packetSeal';
 import { mergeListings, profileSchema, runSchema } from '../portal';
-import { readJson, RequestInputError, sameOrigin } from '../records';
+import { readJson, RequestInputError, sameOrigin, trackerRecords } from '../records';
+import { buildTrackerRecord, deterministicOperationKey, persistTrackerRecordToNeon } from '../trackerPersistence';
 import { getPythonBackendUrl, getWorkspaceContext } from './client';
 import { buildPacketsMap, deriveProfileId } from './mapping';
+import type { ListingSource, TailoredPacket, TrackerItem } from '../../types';
 
 /** Review is scoped to the cookie owner and the currently saved profile revision. */
 export async function reviewRun(request: Request, runId: string, action: 'edit' | 'resume') {
@@ -65,6 +67,8 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
       throw new RequestInputError('Save your current profile before reviewing this run.', 409);
     }
     const profileId = deriveProfileId(stored.profile, ctx.workspaceId);
+    let approvedListing: ListingSource | null = null;
+    let verifiedPacket: TailoredPacket | null = null;
     if (body.userDecision === 'approve') {
       const listing = mergeListings(stored.sources).find((item) => item.id === body.opportunityId);
       if (!listing) throw new RequestInputError('Listing unavailable.', 404);
@@ -95,6 +99,12 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
           409,
         );
       }
+      approvedListing = listing;
+      verifiedPacket = {
+        ...sealPacket(ctx.owner.id, stored.profile, listing, audited),
+        approved: true,
+        version: body.packetVersion,
+      };
     }
     const upstream = await fetch(`${pythonUrl}/api/agent/runs/${encodeURIComponent(runId)}/resume`, {
       method: 'POST',
@@ -125,10 +135,38 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
     if (errEvent) {
       return Response.json({ detail: errEvent.message || 'Resume failed.' }, { status: 422 });
     }
+
+    let trackerRecord: TrackerItem | null = null;
+    if (body.userDecision === 'approve' && approvedListing && verifiedPacket && process.env.DATABASE_URL) {
+      const targetStatus = body.action === 'update_tracker' ? 'Applied' : 'Packet Approved';
+      const currentItem = (await trackerRecords(ctx.owner.id)).find((item) => item.opportunityId === approvedListing!.id);
+      const record = buildTrackerRecord({
+        listing: approvedListing,
+        profile: stored.profile,
+        status: targetStatus,
+        packet: verifiedPacket,
+        current: currentItem,
+      });
+      const opKey = deterministicOperationKey(`resume:${ctx.owner.id}:${runId}:${approvedListing.id}:${body.action}:${body.packetVersion}`);
+      const reqHash = fingerprint({ opportunityId: approvedListing.id, status: targetStatus, packet: verifiedPacket });
+      const saved = await persistTrackerRecordToNeon({
+        sessionHash: ctx.owner.id,
+        revision: ctx.owner.revision,
+        operationKey: opKey,
+        requestHash: reqHash,
+        record,
+      });
+      if (saved.status !== 'ok' && saved.status !== 'replay') {
+        throw new RequestInputError('Workspace changed during review. Reload and verify your tracker state.', 409);
+      }
+      trackerRecord = saved.record;
+    }
+
     return Response.json({
       runId,
       status: lastProgress?.completion_status || 'complete',
       recordedEventId: lastProgress?.recorded_event_id || null,
+      trackerRecord,
     });
   }
 

@@ -62,17 +62,21 @@ export function ApplyPage() {
       });
       updatePacket(audited);
       if (!audited.profileFactsVerified) throw Error('Unsupported claims block confirmation. Review the claim audit.');
+      let syncedRecord = null;
       if (audited.runId) {
-        await submitRunDecision({
+        const decisionResult = await submitRunDecision({
           runId: audited.runId,
           opportunityId: opportunity.id,
           decision: 'approve',
           action: 'update_tracker',
           packetVersion: audited.version,
         });
+        syncedRecord = decisionResult.trackerRecord ?? null;
       }
-      const record = await recordDecision(opportunity.id, 'Applied', audited);
-      if (record.packetSnapshot) updatePacket(record.packetSnapshot);
+      const record = syncedRecord ?? (await recordDecision(opportunity.id, 'Applied', audited));
+      if (record.packetSnapshot) {
+        updatePacket({ ...record.packetSnapshot, runId: undefined });
+      }
 
       setConfirm(false);
       setRecorded(true);

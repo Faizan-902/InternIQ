@@ -114,3 +114,40 @@ test('generates ICS deadline reminders, packet exports, and workspace export wit
   assert.equal(workspaceExport.deadlineReminders.length, 1);
   assert.match(workspaceExport.exportNotice, /provider retention policies/);
 });
+
+test('workflow review, workspace reload/delete, and tracker route synchronize Neon and Python state safely', () => {
+  const reviewSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/server/workflow/review.ts'),
+    'utf8',
+  );
+  assert.match(reviewSrc, /persistTrackerRecordToNeon/);
+  assert.match(reviewSrc, /trackerRecord/);
+
+  const workspaceSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/app/api/workspace/route.ts'),
+    'utf8',
+  );
+  assert.match(workspaceSrc, /syncPythonTrackerRecords/);
+  assert.match(workspaceSrc, /if\s*\(\s*!cleanup\.ok\s*\)/);
+
+  const clientSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/server/workflow/client.ts'),
+    'utf8',
+  );
+  assert.match(clientSrc, /if\s*\(\s*!owner\?\.\s*snapshot\s*\)\s*throw\s+new\s+RequestInputError/);
+  assert.doesNotMatch(clientSrc, /anonymous/);
+
+  const editorSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/packets/PacketEditor.tsx'),
+    'utf8',
+  );
+  const workingIdx = editorSrc.indexOf('setWorking(false);');
+  const updateIdx = editorSrc.indexOf('updatePacket(packet);');
+  assert.ok(workingIdx > -1 && updateIdx > -1 && workingIdx < updateIdx);
+
+  const recordRouteSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/app/api/tracker/record/route.ts'),
+    'utf8',
+  );
+  assert.match(recordRouteSrc, /forwardTrackerRecordToPython/);
+});
