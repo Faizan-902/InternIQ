@@ -95,9 +95,11 @@ export const INITIAL_OPPORTUNITIES: InternshipOpportunity[] = [
 ];
 
 export const INITIAL_PROFILE: StudentProfile = {
-  name: '', email: '', degree: '', graduationYear: null, skills: [], projects: [],
+  name: '', email: '', degree: '', institution: '', graduationYear: null, skills: [], projects: [],
   rolesPreference: ['SDE Intern', 'AI / ML Intern'], locationsPreference: ['Bengaluru', 'Remote'],
-  skillsPreference: ['Python', 'React'], customPreferences: [], resumeParsed: false,
+  workModesPreference: ['remote', 'hybrid'], minStipend: null, allowUnpaid: false, maxPackets: 5,
+  useFeedbackWeights: false, skillsPreference: ['Python', 'React'], customPreferences: [],
+  resumeParsed: false, profileConfirmed: false,
 };
 
 interface AppState {
@@ -113,6 +115,7 @@ interface AppState {
   agentRunning: boolean;
   profileParsing: boolean;
   activeAgentStep: AgentStep;
+  activeRunId: string | null;
   agentLog: AgentProgressEvent[];
   editorOpen: boolean;
   setView: (view: ActiveView) => void;
@@ -121,6 +124,7 @@ interface AppState {
   setPreviewOpportunity: (opp: InternshipOpportunity | null) => void;
   setShowcaseOpportunity: (opp: InternshipOpportunity) => void;
   updateProfile: (updates: Partial<StudentProfile>) => void;
+  confirmProfile: () => void;
   setSources: (sources: ListingSource[]) => void;
   updatePacket: (packet: TailoredPacket) => void;
   addTrackerItem: (item: TrackerItem) => void;
@@ -129,6 +133,7 @@ interface AppState {
   setAgentRunning: (running: boolean) => void;
   setProfileParsing: (parsing: boolean) => void;
   setActiveAgentStep: (step: AgentStep) => void;
+  setActiveRunId: (runId: string | null) => void;
   addAgentLog: (event: AgentProgressEvent) => void;
   setOpportunities: (opps: InternshipOpportunity[]) => void;
   setEditorOpen: (open: boolean) => void;
@@ -147,6 +152,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   agentRunning: false,
   profileParsing: false,
   activeAgentStep: '02 PLAN',
+  activeRunId: null,
   agentLog: [],
   editorOpen: false,
 
@@ -164,8 +170,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
   setPreviewOpportunity: (previewOpportunity) => set({ previewOpportunity }),
   setShowcaseOpportunity: (showcaseOpportunity) => set({ showcaseOpportunity }),
   updateProfile: (updates) => set((state) => ({
-    profile: { ...state.profile, ...updates },
-    ...(updates.resumeParsed === true ? { packets: {}, opportunities: [] } : {}),
+    profile: {
+      ...state.profile,
+      ...updates,
+      profileConfirmed: updates.profileConfirmed === true,
+    },
+    ...(updates.resumeParsed === true ? { packets: {}, opportunities: [], activeRunId: null } : {}),
+  })),
+  confirmProfile: () => set((state) => ({
+    profile: { ...state.profile, profileConfirmed: true },
   })),
   setSources: (sources) => set({ sources }),
   updatePacket: (packet) => set((state) => ({ packets: { ...state.packets, [packet.opportunityId]: packet } })),
@@ -179,7 +192,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
   setAgentRunning: (agentRunning) => set((state) => ({ agentRunning, agentLog: agentRunning ? [] : state.agentLog })),
   setProfileParsing: (profileParsing) => set({ profileParsing }),
   setActiveAgentStep: (activeAgentStep) => set({ activeAgentStep }),
-  addAgentLog: (event) => set((state) => ({ agentLog: [...state.agentLog, event].slice(-25) })),
+  setActiveRunId: (activeRunId) => set({ activeRunId }),
+  addAgentLog: (event) => set((state) => ({ agentLog: [...state.agentLog, event].slice(-40) })),
   setOpportunities: (opportunities) => set((state) => ({
     opportunities,
     selectedOpportunity: opportunities.find((item) => item.id === state.selectedOpportunity.id) ?? opportunities[0] ?? state.selectedOpportunity,
@@ -188,6 +202,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
 }));
 
 export function workspaceSnapshot(state = useAppStore.getState()) {
-  const { profile, sources, packets, trackerItems, opportunities, selectedOpportunity } = state;
-  return { profile, sources, packets, trackerItems, opportunities, selectedOpportunity };
+  const { profile, sources, packets, trackerItems, opportunities, selectedOpportunity, activeRunId } = state;
+  return { profile, sources, packets, trackerItems, opportunities, selectedOpportunity, ...(activeRunId ? { activeRunId } : {}) };
 }

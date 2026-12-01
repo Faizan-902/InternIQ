@@ -49,6 +49,9 @@ htmlcov/
 # Local databases & model weights cache
 *.sqlite3
 *.db
+*.db-wal
+*.db-shm
+*.faiss.bin*
 data/cache/
 .cache/
 models/

@@ -36,11 +36,18 @@ export interface StudentProfile {
   name: string;
   email: string;
   degree: string;
+  institution?: string;
   graduationYear: number | null;
   skills: string[];
   rolesPreference: string[];
   locationsPreference: string[];
+  workModesPreference?: ('remote' | 'hybrid' | 'onsite')[];
+  minStipend?: number | null;
+  allowUnpaid?: boolean;
+  maxPackets?: number;
+  useFeedbackWeights?: boolean;
   resumeParsed: boolean;
+  profileConfirmed?: boolean;
   rawFilename?: string;
   branch?: string;
   projects?: string[];
@@ -56,6 +63,8 @@ export interface TailoredPacket {
   coverLetter: string;
   profileFactsVerified: boolean;
   approved: boolean;
+  version?: number;
+  runId?: string;
   audit?: string[];
 }
 
@@ -94,7 +103,14 @@ export interface AgentProgressEvent {
   agent: string;
   message: string;
   timestamp: string;
+  node?: string;
+  runId?: string;
+  iteration?: number;
+  status?: string;
   opportunities?: InternshipOpportunity[];
+  packets?: Record<string, TailoredPacket>;
+  weightsVersion?: string;
+  fallbackReason?: string | null;
   error?: string;
 }
 

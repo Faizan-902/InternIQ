@@ -9,7 +9,9 @@ const words = z.array(word).max(100);
 const date = z.string().datetime();
 const packet = z.object({
   opportunityId: word, tailoredBullets: z.array(text).max(12), coverLetter: text,
-  profileFactsVerified: z.boolean(), approved: z.boolean(), audit: z.array(text).max(100).optional(),
+  profileFactsVerified: z.boolean(), approved: z.boolean(),
+  version: z.number().int().positive().optional(), runId: word.optional(),
+  audit: z.array(text).max(100).optional(),
 });
 const opportunity = z.object({
   id: word, company: word, role: word, location: word, matchScore: z.number().min(0).max(100),
@@ -34,6 +36,7 @@ export const snapshotSchema = runSchema.extend({
   packets: z.record(z.string().max(160), packet).refine(value => Object.keys(value).length <= 150),
   trackerItems: z.array(tracker).max(150), opportunities: z.array(opportunity).max(150),
   selectedOpportunity: opportunity,
+  activeRunId: word.nullable().optional(),
 });
 export const saveSchema = z.object({ revision: z.number().int().nonnegative(), snapshot: snapshotSchema });
 export const COOKIE = 'interniq_workspace';

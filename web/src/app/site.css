@@ -113,7 +113,13 @@ h1,h2,h3 { text-wrap: balance; }
 .resume-drop span:last-child { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .text-action { color: #8c393b; background: transparent; border: 0; padding: 6px 0; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .profile-preferences { border: 0; padding: 10px 0; margin: 13px 0; min-width: 0; }
-.profile-preferences legend { font-weight: 620; }
+.profile-preferences legend, .profile-editor legend { font-weight: 620; margin-bottom: 6px; }
+.profile-editor { border: 1px solid var(--line); border-radius: 9px; padding: 14px; margin: 14px 0; background: #fff8ef; min-width: 0; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.profile-grid label, .profile-subsection { display: grid; gap: 4px; font-size: 13px; }
+.profile-subsection { margin-top: 12px; }
+.profile-sublabel { font-size: 13px; font-weight: 560; }
+.inline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .profile-preference-options,.source-actions,.portal-inline-actions,.apply-actions,.apply-badges,.custom-preference { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .source-actions { margin-bottom: 14px; }
 .source-actions label input { display: block; max-width: 100%; text-decoration: none; margin-top: 3px; }
