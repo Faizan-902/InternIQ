@@ -109,7 +109,7 @@ export async function DELETE(request: Request) {
   const sql = database();
   await sql.transaction([
     sql`DELETE FROM interniq_tracker_records WHERE session_hash = ${owner.id} AND opportunity_id = ${value.data.opportunityId}`,
-    sql`UPDATE interniq_tracker_operations SET response = jsonb_build_object('deleted', true, 'opportunityId', ${value.data.opportunityId}) WHERE session_hash = ${owner.id} AND response->>'opportunityId' = ${value.data.opportunityId}`,
+    sql`UPDATE interniq_tracker_operations SET response = jsonb_build_object('deleted', true, 'opportunityId', ${value.data.opportunityId}::text) WHERE session_hash = ${owner.id} AND response->>'opportunityId' = ${value.data.opportunityId}`,
   ]);
   return json({ deleted: true });
   } catch (error) { return json({ detail: 'The record could not be deleted.' }, error instanceof RequestInputError ? error.status : 503); }
