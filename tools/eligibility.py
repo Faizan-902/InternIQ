@@ -95,7 +95,7 @@ def _education_constraints(
         score = education.cgpa if education else None
         if score is None:
             unknown.append("Candidate CGPA/GPA is unspecified in profile")
-        elif education.max_cgpa != 10 or not 0 <= listing.min_gpa <= 10:
+        elif education.max_cgpa != 10 or listing.min_gpa_scale != 10 or not 0 <= listing.min_gpa <= 10:
             unknown.append("CGPA/GPA scales cannot be compared from the recorded information")
         elif score < listing.min_gpa:
             failed.append(f"Minimum CGPA not met: {score:.2f} < {listing.min_gpa:.2f}")
@@ -176,6 +176,19 @@ def check_eligibility(
                 disqualifiers.append(disq)
                 reasons.append(disq)
                 evidence.append(f"Listing work mode: {listing.work_mode.value}")
+
+    # An explicit hard minimum differs from a soft stipend preference.
+    if preference and preference.constraints.get("hard_min_stipend") and preference.min_stipend is not None:
+        if listing.stipend is None:
+            reason = "Required minimum stipend cannot be verified from this listing"
+            unknown_factors.append(reason)
+            reasons.append(reason)
+        elif listing.stipend < preference.min_stipend:
+            reason = "Stated stipend is below the confirmed hard minimum"
+            disqualifiers.append(reason)
+            reasons.append(reason)
+        else:
+            reasons.append("Stated stipend satisfies the confirmed hard minimum")
 
     # 6. Synthesize Verdict
     if disqualifiers:

@@ -209,6 +209,7 @@ class Listing(BaseModel):
         None, description="Raw eligibility clause from posting"
     )
     min_gpa: float | None = Field(None, description="Minimum CGPA/GPA if specified")
+    min_gpa_scale: float | None = Field(10.0, gt=0, description="Recorded requirement scale; None when unavailable")
     eligible_branches: list[str] = Field(
         default_factory=list, description="Permitted degrees/branches"
     )

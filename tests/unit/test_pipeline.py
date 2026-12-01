@@ -184,7 +184,9 @@ def test_workflow_invokes_faiss_and_opted_in_feedback_weights(tmp_path):
         },
         {"configurable": {"thread_id": "thread-default-weights"}},
     )
-    assert default_res["ranking_weights_version"] == "v1.0-default"
+    assert default_res["ranking_weights_version"] == "ranker_v2"
+    assert default_res["ranking_weights_used"]["preference_fit"] == 0.20
+    assert default_res["ranking_weights_used"]["deadline"] == 0.10
     assert default_res["ranking_weights_used"]["skills"] == 0.35
     assert len(default_res["faiss_matches"]) == 1
     assert default_res["faiss_matches"][0]["doc_id"] == "opp_fb_1"

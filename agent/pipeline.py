@@ -19,7 +19,7 @@ from agent.verifier import ClaimVerifier
 from tools.docgen import generate_configured_application_draft as generate_application_draft
 from tools.eligibility import check_eligibility
 from tools.packet import build_application_packet
-from tools.ranker import rank_opportunities
+from tools.ranker import DEFAULT_WEIGHTS, RANKER_VERSION, rank_opportunities
 from tools.scam_check import check_scam_signals
 from tools.schemas import Approval, EligibilityVerdict, TrackerEvent, TrackerEventType, UserDecision
 from tools.tracker import ApplicationTracker
@@ -133,7 +133,7 @@ def rank_node(
     # Determine ranking weights: explicit custom_weights -> opted-in feedback weights -> default
     constraints = (state.preference.constraints if state.preference and state.preference.constraints else {}) or {}
     custom_weights = state.custom_weights or constraints.get("custom_weights")
-    weights_version = "v1.0-custom" if custom_weights else "v1.0-default"
+    weights_version = f"{RANKER_VERSION}-custom" if custom_weights else RANKER_VERSION
 
     opted_in_feedback = bool(state.use_feedback_weights or constraints.get("use_feedback_weights"))
     if not custom_weights and opted_in_feedback and memory_manager is not None:
@@ -146,7 +146,7 @@ def rank_node(
         candidates, state.profile, state.preference, current_date=state.reference_date, custom_weights=custom_weights,
     )
     recorded_weights = dict(
-        custom_weights or {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.15, "deadline": 0.15}
+        custom_weights or DEFAULT_WEIGHTS
     )
     return {
         "budget": new_budget,
