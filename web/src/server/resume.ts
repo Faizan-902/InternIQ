@@ -38,7 +38,7 @@ export async function extractResume(file: File): Promise<StudentProfile> {
 }
 
 function profileFromText(text: string, name: string): StudentProfile {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(line => !!line && !/^-+\s*\d+\s+of\s+\d+\s*-+$/i.test(line));
   const fullName = lines.slice(0, 5).find((line) => /^[\p{L}][\p{L} .'-]{2,58}$/u.test(line) && !/resume|profile|education|portfolio|curriculum/i.test(line)) || '';
   const degree = text.match(/\b(?:B\.?\s*Tech|B\.?\s*Sc|B\.?\s*E\.?|BCA|M\.?\s*Tech|MCA|Bachelor of (?:Science|Technology|Engineering)|Master of (?:Science|Technology))\b/i)?.[0] || '';
   const branch = degree

@@ -1,3 +1,4 @@
+import { flushWorkspace } from './workspaceSync';
 import { INITIAL_PROFILE, useAppStore } from '../store/useAppStore';
 import type { AgentProgressEvent, ListingSource, StudentProfile, TailoredPacket } from '../types';
 
@@ -33,6 +34,7 @@ export async function addSource(source: { url?: string; csv_text?: string; descr
 
 export async function runDiscovery(preview = false) {
   const { profile, sources, setAgentRunning, setActiveAgentStep, addAgentLog, setOpportunities } = useAppStore.getState();
+  if (!preview) await flushWorkspace();
   setAgentRunning(true);
   try {
     const response = await api('agent/run', preview ? { profile: INITIAL_PROFILE, sources: [] } : { profile, sources });
@@ -69,9 +71,32 @@ export async function runDiscovery(preview = false) {
 }
 
 export async function requestPacket(id: string, edits?: Pick<TailoredPacket, 'tailoredBullets' | 'coverLetter'>): Promise<TailoredPacket> {
+  await flushWorkspace();
   const { profile, sources } = useAppStore.getState();
   const response = await api(edits ? 'drafts/verify' : 'drafts/generate', {
     opportunityId: id, profile, listing: sources.find((source) => source.id === id), ...edits,
   });
   return response.json();
+}
+
+export async function recordDecision(opportunityId: string, status: import('../types').ApplicationStatus, packet?: TailoredPacket) {
+  await flushWorkspace();
+  const response = await api('tracker/record', { opportunityId, status, confirmed: true, operationKey: crypto.randomUUID(),
+    ...(packet ? { packet: { tailoredBullets: packet.tailoredBullets, coverLetter: packet.coverLetter } } : {}),
+  });
+  const record = await response.json() as import('../types').TrackerItem;
+  useAppStore.getState().addTrackerItem(record);
+  return record;
+}
+
+export async function saveTrackerNotes(opportunityId: string, notes: string) {
+  const response = await fetch('/api/tracker/record', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ opportunityId, notes }) });
+  if (!response.ok) throw Error('Notes could not be saved.');
+  const record = await response.json() as import('../types').TrackerItem;
+  useAppStore.getState().addTrackerItem(record);
+}
+export async function deleteTrackerRecord(opportunityId: string) {
+  const response = await fetch('/api/tracker/record', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ opportunityId, confirmed: true }) });
+  if (!response.ok) throw Error('The tracker record could not be deleted.');
+  useAppStore.getState().removeTrackerItem(opportunityId);
 }

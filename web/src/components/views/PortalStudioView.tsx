@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '../Modal';
-import { resumeIdentity } from '../../lib/downloadResume';
-import { requestPacket } from '../../lib/portalApi';
+import { requestPacket, recordDecision } from '../../lib/portalApi';
 import { useAppStore } from '../../store/useAppStore';
 
 export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; onClose?: () => void }) {
-  const { selectedOpportunity: opportunity, profile, packets, updatePacket, setView, addTrackerItem, trackerItems } = useAppStore();
+  const { selectedOpportunity: opportunity, profile, packets, updatePacket, setView } = useAppStore();
   const existing = packets[opportunity.id];
   const [bullets, setBullets] = useState(existing?.tailoredBullets.join('\n') ?? '');
   const [letter, setLetter] = useState(existing?.coverLetter ?? '');
@@ -40,14 +39,8 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
         return;
       }
       if (approved) {
-        if (!trackerItems.some((item) => item.opportunityId === opportunity.id)) {
-          const timestamp = new Date().toISOString();
-          addTrackerItem({
-            id: opportunity.id, opportunityId: opportunity.id, company: opportunity.company, role: opportunity.role,
-            status: 'Packet Approved', timestamp, confirmedAt: timestamp, deadline: opportunity.deadline, deadlineDate: opportunity.deadlineDate,
-            packetSnapshot: { ...packet, approved: true }, resumeProfile: resumeIdentity(profile),
-          });
-        }
+        const record = await recordDecision(opportunity.id, 'Packet Approved', packet);
+        if (record.packetSnapshot) updatePacket(record.packetSnapshot);
         onClose?.();
         setView('app-apply');
       } else {
@@ -68,7 +61,7 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
       {error && <p className="upload-error" role="alert">{error}</p>}
       <div className="portal-inline-actions">
         <button className="pill" disabled={working || !letter.trim()} onClick={() => void save(false)}>Save draft</button>
-        <button className="pill pill--light" disabled={working || !letter.trim() || opportunity.scamSignal} onClick={() => void save(true)}>
+        <button className="pill pill--light" disabled={working || !letter.trim() || opportunity.scamSignal || opportunity.eligible !== 'ELIGIBLE'} onClick={() => void save(true)}>
           {working ? 'Checking profile facts…' : 'Approve & record'}
         </button>
       </div>

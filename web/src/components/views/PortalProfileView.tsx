@@ -21,6 +21,7 @@ export function PortalProfileView() {
       const parsed = await uploadResume(file);
       updateProfile({
         ...parsed,
+        factsConfirmed: false,
         rolesPreference: profile.rolesPreference,
         locationsPreference: profile.locationsPreference,
       });
@@ -81,6 +82,18 @@ export function PortalProfileView() {
       <button type="button" className="text-action" disabled={uploading || agentRunning} onClick={() => void readResume()}>
         Use Sample CS Student Resume
       </button>
+      {profile.resumeParsed && <fieldset className="profile-review" disabled={agentRunning || uploading}>
+        <legend>Review extracted facts</legend>
+        <p>Correct these fields before confirming. Unlisted skills remain unknown.</p>
+        {(['name', 'degree', 'branch', 'institution'] as const).map(field => <label key={field}>{({ name: 'Name', degree: 'Degree', branch: 'Branch', institution: 'Institution (if stated)' })[field]}<input value={profile[field] || ''} onChange={e => updateProfile({ [field]: e.target.value, factsConfirmed: false })} /></label>)}
+        <label>Graduation year<input type="number" min="1900" max="2200" value={profile.graduationYear ?? ''} onChange={e => updateProfile({ graduationYear: e.target.value ? Number(e.target.value) : null, factsConfirmed: false })} /></label>
+        <label>GPA (optional)<input type="number" min="0" max="10" step="0.01" value={profile.gpa ?? ''} onChange={e => updateProfile({ gpa: e.target.value ? Number(e.target.value) : undefined, factsConfirmed: false })} /></label>
+        <label>GPA scale<select value={profile.gpaScale ?? ''} onChange={e => updateProfile({ gpaScale: e.target.value ? Number(e.target.value) : undefined, factsConfirmed: false })}><option value="">Not stated</option><option value="10">10</option><option value="4">4</option></select></label>
+        <label>Skills (comma-separated)<input value={profile.skills.join(', ')} onChange={e => updateProfile({ skills: e.target.value.split(',').map(s => s.trim()), factsConfirmed: false })} /></label>
+        <label>Skills explicitly absent (optional)<input value={(profile.absentSkills || []).join(', ')} onChange={e => updateProfile({ absentSkills: e.target.value.split(',').map(s => s.trim()), factsConfirmed: false })} /></label>
+        <label>Project evidence (one statement per line)<textarea value={(profile.projects || []).join('\n')} onChange={e => updateProfile({ projects: e.target.value.split('\n').filter(Boolean), factsConfirmed: false })} /></label>
+        <label className="profile-confirm"><input type="checkbox" checked={profile.factsConfirmed === true} onChange={e => updateProfile({ factsConfirmed: e.target.checked })} />I reviewed these facts and confirm they are accurate.</label>
+      </fieldset>}
       <fieldset className="profile-preferences" disabled={agentRunning}>
         <legend>Career goals &amp; preferences</legend>
         <div className="profile-preference-options">

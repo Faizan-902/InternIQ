@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { installWorkspaceFlush } from '../lib/workspaceSync';
 import { useAppStore, workspaceSnapshot } from '../store/useAppStore';
 
 type StoredWorkspace = { snapshot: ReturnType<typeof workspaceSnapshot> | null; revision: number };
@@ -32,6 +33,7 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
     let pending: string | null = null;
     let last = '';
     let stopped = false;
+    const waiters: { resolve: () => void; reject: (error: Error) => void }[] = [];
 
     async function save() {
       if (writing || disposed || stopped || !pending) return;
@@ -48,6 +50,7 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
         if (!disposed) { setStatus('All changes saved'); setFailed(false); }
       } catch (error) {
         stopped = true;
+        for (const waiter of waiters.splice(0)) waiter.reject(error as Error);
         pending ??= body;
         const code = (error as Error & { status?: number }).status;
         if (code === 409 || code === 401) setConflict(true);
@@ -56,6 +59,7 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
       } finally {
         writing = false;
         if (pending && !disposed && !stopped) void save();
+        else if (!stopped) for (const waiter of waiters.splice(0)) waiter.resolve();
       }
     }
 
@@ -78,6 +82,15 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
         clearTimeout(timer);
         timer = setTimeout(() => { void save(); }, 250);
       });
+      installWorkspaceFlush(() => {
+        if (stopped) return Promise.reject(Error('Reconnect workspace storage before continuing.'));
+        if (!pending && !writing) return Promise.resolve();
+        return new Promise<void>((resolve, reject) => {
+          waiters.push({ resolve, reject });
+          clearTimeout(timer);
+          void save();
+        });
+      });
       onReady();
     }).catch(error => {
       if (!disposed) { setStatus((error as Error).message); setFailed(true); }
@@ -88,6 +101,8 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
       disposed = true;
+      installWorkspaceFlush();
+      for (const waiter of waiters.splice(0)) waiter.reject(Error('Workspace closed.'));
       unsubscribe?.();
       clearTimeout(timer);
       window.removeEventListener('beforeunload', beforeUnload);
@@ -112,6 +127,13 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
     <details className="workspace-privacy">
       <summary>Privacy &amp; data</summary>
       <small>Your workspace is available in this browser for 30 days. Clearing browser data removes access. Original résumé files are not retained. Downloaded documents stay on your device.</small>
+      <button className="text-action" onClick={() => {
+        void fetch('/api/workspace').then(async response => {
+          if (!response.ok) throw Error('Export unavailable. Retry.');
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement('a'); link.href = url; link.download = 'InternIQ_Workspace.json'; link.click(); URL.revokeObjectURL(url);
+        }).catch(error => { setStatus((error as Error).message); setFailed(true); });
+      }}>Export workspace</button>
       <button className="text-action" onClick={() => setConfirmDelete(value => !value)} disabled={deleting}>Clear workspace</button>
       {confirmDelete && <div><p>Delete your saved profile, drafts, imported listings and tracker? Service backups follow the storage provider’s retention policy.</p>
       <button className="text-action" disabled={deleting} onClick={() => void erase()}>{deleting ? 'Deleting…' : 'Delete workspace permanently'}</button>

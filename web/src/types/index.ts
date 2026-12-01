@@ -16,10 +16,19 @@ export interface InternshipOpportunity {
   role: string;
   location: string;
   matchScore: number;
+  scoreAvailable?: boolean;
+  factorScores?: Record<string, number | null>;
+  weightsUsed?: Record<string, number>;
+  weightsVersion?: string;
+  semanticBackend?: string | null;
+  embeddingRevision?: string | null;
+  unknownSkills?: string[];
+  evidenceCoverage?: number | null;
   eligible: EligibilityStatus;
   eligibilityReasons: string[];
   scamSignal: boolean;
   scamReason?: string;
+  riskEvidence?: { code: string; severity: string; explanation: string; evidence_snippet: string }[];
   breakdown: ScoreBreakdown;
   missingSkills: string[];
   deadline: string;
@@ -36,6 +45,9 @@ export interface StudentProfile {
   name: string;
   email: string;
   degree: string;
+  institution?: string;
+  factsConfirmed?: boolean;
+  absentSkills?: string[];
   graduationYear: number | null;
   skills: string[];
   rolesPreference: string[];
@@ -57,6 +69,9 @@ export interface TailoredPacket {
   profileFactsVerified: boolean;
   approved: boolean;
   audit?: string[];
+  verificationToken?: string;
+  generationMetadata?: Record<string, unknown>;
+  claims?: { claim_text: string; status: string; supporting_fact_ids: string[] }[];
 }
 
 export type ResumeIdentity = Pick<StudentProfile, 'name' | 'email' | 'degree' | 'branch' | 'graduationYear' | 'skills'>;
@@ -73,6 +88,7 @@ export interface TrackerItem {
   deadline: string;
   notes?: string;
   confirmedAt?: string;
+  appliedConfirmedAt?: string;
   packetSnapshot?: TailoredPacket;
   resumeProfile?: ResumeIdentity;
   deadlineDate?: string | null;
@@ -105,6 +121,7 @@ export interface ListingSource {
   location: string;
   description: string;
   requiredSkills: string[];
+  requiredSkillWeights?: Record<string, number>;
   eligibleYears: number[];
   branches: string[];
   deadlineDate: string | null;

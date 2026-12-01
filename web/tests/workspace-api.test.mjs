@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-const origin = process.env.INTERNIQ_TEST_ORIGIN || 'http://127.0.0.1:5174';
+const origin = process.env.INTERNIQ_TEST_ORIGIN || 'http://127.0.0.1:5280';
 function request(method, cookie, payload, extra = {}) {
   return fetch(`${origin}/api/workspace`, { method, headers: {
     origin, ...(cookie ? { cookie } : {}),
@@ -23,10 +23,7 @@ test('Neon session isolation, save/reload, optimistic concurrency and deletion',
   try {
     const profile = await (await fetch(`${origin}/api/profile/sample`, { method: 'POST' })).json();
     const opportunities = await (await fetch(`${origin}/api/opportunities`)).json();
-    const packet = await (await fetch(`${origin}/api/drafts/generate`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ profile, opportunityId: opportunities[0].id }),
-    })).json();
+    const packet = { opportunityId: opportunities[0].id, tailoredBullets: [], coverLetter: 'Unverified draft', profileFactsVerified: true, approved: true };
     const timestamp = new Date().toISOString();
     const snapshot = { profile, sources: [], packets: { [packet.opportunityId]: packet }, opportunities,
       selectedOpportunity: opportunities[0], trackerItems: [{
@@ -39,7 +36,9 @@ test('Neon session isolation, save/reload, optimistic concurrency and deletion',
     assert.equal(saved.status, 200, await saved.clone().text());
     assert.equal((await saved.json()).revision, 1);
     const restored = await (await request('GET', first)).json();
-    assert.deepEqual(restored.snapshot, snapshot);
+    assert.deepEqual(restored.snapshot.profile, snapshot.profile);
+    assert.deepEqual(restored.snapshot.trackerItems, []);
+    assert.equal(restored.snapshot.packets[packet.opportunityId].profileFactsVerified, false);
     assert.equal(restored.revision, 1);
     assert.equal((await (await request('GET', second)).json()).snapshot, null);
     assert.equal((await request('GET')).status, 401);

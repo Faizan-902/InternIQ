@@ -1,3 +1,4 @@
+import { recordDecision, saveTrackerNotes, deleteTrackerRecord } from '../../lib/portalApi';
 import { useState } from 'react';
 import { Modal } from '../Modal';
 import { deadlineLabel, downloadResume } from '../../lib/downloadResume';
@@ -9,15 +10,16 @@ type Pending = { item: TrackerItem; status?: ApplicationStatus };
 
 function TrackerNotes({ item }: { item: TrackerItem }) {
   const [notes, setNotes] = useState(item.notes ?? '');
-  const { updateTrackerItem } = useAppStore();
-  return <form onSubmit={(event) => { event.preventDefault(); updateTrackerItem(item.id, { notes: notes.trim() }); }}>
+  const [error, setError] = useState('');
+  return <form onSubmit={event => { event.preventDefault(); void saveTrackerNotes(item.opportunityId, notes.trim()).catch(error => setError((error as Error).message)); }}>
     <textarea aria-label={`Notes for ${item.company}`} value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} />
+    {error && <p role="alert">{error}</p>}
     <button className="text-action" disabled={notes.trim() === (item.notes ?? '')}>Save notes</button>
   </form>;
 }
 
 export function PortalTrackerView() {
-  const { trackerItems, packets, profile, opportunities, updateTrackerItem, removeTrackerItem, selectOpportunity, setView } = useAppStore();
+  const { trackerItems, packets, profile, opportunities, selectOpportunity, setView } = useAppStore();
   const [filter, setFilter] = useState<ApplicationStatus | 'All'>('All');
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
@@ -59,10 +61,7 @@ export function PortalTrackerView() {
       {pending && <Modal title={pending.status ? 'Confirm status change' : 'Delete tracker entry'} onClose={() => setPending(null)}>
         <p>{pending.status ? `Change the application for ${pending.item.company} to ${pending.status}?` : `Delete the tracker entry for ${pending.item.company}?`}</p>
         <button className="pill pill--light" onClick={() => {
-          const timestamp = new Date().toISOString();
-          if (pending.status) updateTrackerItem(pending.item.id, { status: pending.status, timestamp, confirmedAt: timestamp });
-          else removeTrackerItem(pending.item.id);
-          setPending(null);
+          void (pending.status ? recordDecision(pending.item.opportunityId, pending.status, pending.item.packetSnapshot) : deleteTrackerRecord(pending.item.opportunityId)).then(() => setPending(null)).catch(error => setNotice((error as Error).message));
         }}>{pending.status ? 'Confirm change' : 'Delete entry'}</button>
       </Modal>}
     </div>

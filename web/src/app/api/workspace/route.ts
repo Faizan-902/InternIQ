@@ -1,3 +1,6 @@
+import { validPacketSeal } from '../../../server/packetSeal';
+import { mergeListings } from '../../../server/portal';
+import { trackerRecords } from '../../../server/records';
 import { cookies } from 'next/headers';
 import { COOKIE, database, saveSchema, SESSION_SECONDS, sessionToken, tokenHash, validToken } from '../../../server/workspace';
 
@@ -44,8 +47,11 @@ export async function POST(request: Request) {
     const sql = database();
     const id = await identity();
     if (id) {
-      const rows = await sql`SELECT snapshot, revision FROM interniq_workspaces WHERE session_hash = ${id} AND expires_at > now()`;
-      if (rows.length) return json(rows[0]);
+      const rows = await sql`SELECT snapshot, revision, legacy_tracker_items FROM interniq_workspaces WHERE session_hash = ${id} AND expires_at > now()`;
+      if (rows.length) {
+        if (rows[0].snapshot) rows[0].snapshot.trackerItems = await trackerRecords(id);
+        return json({ snapshot: rows[0].snapshot, revision: rows[0].revision, legacyTrackerItems: rows[0].legacy_tracker_items });
+      }
     }
     const token = sessionToken();
     await sql`DELETE FROM interniq_workspaces WHERE expires_at <= now()`;
@@ -61,8 +67,9 @@ export async function GET() {
   try {
     const id = await identity();
     if (!id) return json({ detail: 'Open your private workspace first.' }, 401);
-    const rows = await database()`SELECT snapshot, revision FROM interniq_workspaces WHERE session_hash = ${id} AND expires_at > now()`;
-    return rows.length ? json(rows[0]) : json({ detail: 'Workspace expired. Reload to open a new workspace.' }, 401);
+    const rows = await database()`SELECT snapshot, revision, legacy_tracker_items FROM interniq_workspaces WHERE session_hash = ${id} AND expires_at > now()`;
+    if (rows.length && rows[0].snapshot) rows[0].snapshot.trackerItems = await trackerRecords(id);
+    return rows.length ? json({ snapshot: rows[0].snapshot, revision: rows[0].revision, legacyTrackerItems: rows[0].legacy_tracker_items }) : json({ detail: 'Workspace expired. Reload to open a new workspace.' }, 401);
   } catch { return json({ detail: 'Workspace storage is unavailable.' }, 503); }
 }
 
@@ -74,6 +81,16 @@ export async function PUT(request: Request) {
   try {
     const id = await identity();
     if (!id) return json({ detail: 'Workspace session expired. Reload before saving.' }, 401);
+    payload.snapshot.trackerItems = await trackerRecords(id);
+    const listings = mergeListings(payload.snapshot.sources);
+    for (const packet of Object.values(payload.snapshot.packets)) {
+      packet.approved = false;
+      const listing = listings.find(item => item.id === packet.opportunityId);
+      if (!listing || !validPacketSeal(id, payload.snapshot.profile, listing, packet)) {
+        packet.profileFactsVerified = false;
+        packet.audit = ['Recheck this packet against the current confirmed profile.'];
+      }
+    }
     const rows = await database()`UPDATE interniq_workspaces
       SET snapshot = ${JSON.stringify(payload.snapshot)}::jsonb, revision = revision + 1, updated_at = now()
       WHERE session_hash = ${id} AND revision = ${payload.revision} AND expires_at > now()

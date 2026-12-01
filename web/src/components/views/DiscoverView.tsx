@@ -31,7 +31,7 @@ export function DiscoverView({ portal = false }: { portal?: boolean }) {
     }
   }, [details, portal, selectOpportunity, selected.id, setShowcaseOpportunity]);
 
-  const canPrepare = portal && details && !details.scamSignal;
+  const canPrepare = portal && details && !details.scamSignal && details.eligible === 'ELIGIBLE';
 
   return (
     <div className="scene-copy scene-copy--discover">
@@ -67,7 +67,7 @@ export function DiscoverView({ portal = false }: { portal?: boolean }) {
             <span className="listing-name">{item.company}{!item.scamSignal && ` · ${item.role}`}</span>
             {item.scamSignal ? <span className="listing-flag">Scam signal flagged</span> : <>
               <span className="listing-status" data-eligible={item.eligible === 'ELIGIBLE'}>{item.eligible}</span>
-              <span className="listing-score">{item.matchScore}% match</span>
+              <span className="listing-score">{item.scoreAvailable === false ? 'Needs review' : `${item.matchScore}% match`}</span>
             </>}
           </button>
         ))}
@@ -79,17 +79,19 @@ export function DiscoverView({ portal = false }: { portal?: boolean }) {
           <h3>{details.company}{!details.scamSignal && ` · ${details.role}`}</h3>
           {!details.scamSignal && <span>{details.location}</span>}
         </div>
-        {details.scamSignal ? <p>{details.scamReason}</p> : <>
+        {details.scamSignal ? <><p>{details.scamReason}</p><ul>{details.riskEvidence?.map(flag => <li key={flag.code}>{flag.explanation} — “{flag.evidence_snippet}”</li>)}</ul></> : <>
           <div className="match-factors">
-            {([
-              ['Skills', details.breakdown.technical],
-              ['Experience', details.breakdown.experience],
-              ['Location fit', details.breakdown.location],
-            ] as const).map(([label, score]) => <div key={label}><span>{label}</span><strong>{score}%</strong></div>)}
+            {(details.factorScores ? Object.entries(details.factorScores).map(([key, score]) => [({ skills: 'Skills', semantic_fit: 'Semantic fit', preference_fit: 'Preferences', deadline: 'Deadline' } as Record<string, string>)[key] || key, score === null ? null : Math.round(score * 100)] as const) : [
+              ['Skills', details.breakdown.technical], ['Experience', details.breakdown.experience], ['Location fit', details.breakdown.location],
+            ] as const).map(([label, score]) => <div key={label}><span>{label}</span><strong>{score === null ? 'Unavailable' : `${score}%`}</strong></div>)}
           </div>
-          <p>{details.missingSkills.length ? `Skills to build: ${details.missingSkills.join(', ')}` : 'No stated skill gaps.'}</p>
+          <p>{details.missingSkills.length ? `Skills explicitly marked absent: ${details.missingSkills.join(', ')}` : 'No required skills explicitly marked absent.'}</p>
+          {!!details.unknownSkills?.length && <p>Unknown skill evidence: {details.unknownSkills.join(', ')}</p>}
+          {details.evidenceCoverage != null && <p>Skill evidence coverage: {Math.round(details.evidenceCoverage * 100)}%</p>}
+          {details.weightsVersion && <p className="match-note">{details.weightsVersion} · {details.semanticBackend || 'Semantic evidence unavailable'}{details.embeddingRevision && ` · model revision ${details.embeddingRevision}`}</p>}
           <details key={details.id}>
             <summary>Eligibility and scoring details</summary>
+            {details.weightsUsed && <p>Effective weights: {Object.entries(details.weightsUsed).map(([factor, weight]) => `${factor}: ${Math.round(weight * 100)}%`).join(' · ')}</p>}
             <ul>{[...new Set([...details.eligibilityReasons, ...(details.evidence ?? [])])].map(reason => <li key={reason}>{reason}</li>)}</ul>
           </details>
           {details.source === 'catalog' && <p className="match-note">Practice listing. Dates and requirements are illustrative.</p>}

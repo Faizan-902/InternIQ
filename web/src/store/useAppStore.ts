@@ -165,7 +165,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   setShowcaseOpportunity: (showcaseOpportunity) => set({ showcaseOpportunity }),
   updateProfile: (updates) => set((state) => ({
     profile: { ...state.profile, ...updates },
-    ...(updates.resumeParsed === true ? { packets: {}, opportunities: [] } : {}),
+    packets: {}, opportunities: [],
   })),
   setSources: (sources) => set({ sources }),
   updatePacket: (packet) => set((state) => ({ packets: { ...state.packets, [packet.opportunityId]: packet } })),

@@ -1,6 +1,9 @@
 import { z } from 'zod';
+import { ownedWorkspace, sameOrigin } from '../../../server/records';
+import { fingerprint, sealPacket } from '../../../server/packetSeal';
 import { extractResume, sampleResume } from '../../../server/resume';
-import { buildPacket, importSources, mergeListings, packetSchema, rankListings, riskReasons, runSchema, semanticScores } from '../../../server/portal';
+import { importSources, mergeListings, packetSchema, runSchema } from '../../../server/portal';
+import { rankAuthoritative, draftAuthoritative } from '../../../server/engine';
 import { catalog } from '../../../server/catalog';
 import type { AgentProgressEvent, AgentStep, StudentProfile } from '../../../types';
 
@@ -29,13 +32,11 @@ function streamAgent(profile: StudentProfile, sources: Awaited<ReturnType<typeof
         const listings = mergeListings(sources);
         await record('03 ACT', 'Fetcher', `Loaded ${listings.length} opportunities from the selected sources.`);
         await record('04 OBSERVE', 'Analyzer', `Normalized and deduplicated ${listings.length} records.`);
-        const flagged = listings.filter((listing) => riskReasons(listing).length).length;
+        const opportunities = await rankAuthoritative(profile, listings);
+        const flagged = opportunities.filter(item => item.scamSignal).length;
         await record('05 VET', 'Verification', `Flagged ${flagged} records for manual review.`);
-        const opportunities = rankListings(profile, listings, profile.resumeParsed ? await semanticScores(profile, listings) : undefined);
         await record('06 RANK', 'Ranking', `Scored ${opportunities.length} opportunities using available profile evidence.`);
-        const draftable = listings.find((listing) => listing.id === opportunities.find((item) => !item.scamSignal)?.id);
-        const packet = profile.resumeParsed && draftable ? buildPacket(profile, draftable) : null;
-        await record('07 GENERATE', 'Document', packet ? 'Prepared a profile-grounded draft for review.' : 'Draft generation awaits a résumé.');
+        await record('07 GENERATE', 'Document', 'Select an eligible result to prepare a Python-verified packet.');
         await record('08 APPROVE', 'Human approval', 'Waiting for the student to review and approve an application packet.');
         await record('09 RECORD', 'Tracker', 'Discovery complete. Application records require explicit confirmation.', { opportunities });
       } catch {
@@ -54,8 +55,11 @@ function streamAgent(profile: StudentProfile, sources: Awaited<ReturnType<typeof
 
 export async function GET(_request: Request, { params }: Context) {
   const path = (await params).segments.join('/');
-  if (path === 'health') return Response.json({ status: 'healthy', engine: 'InternIQ TypeScript' });
-  if (path === 'opportunities') return Response.json(rankListings(emptyProfile, catalog));
+  if (path === 'health') return Response.json({ status: 'healthy', engine: 'Python ranker_v2 and claim verifier', verificationConfigured: Boolean(process.env.INTERNIQ_ENGINE_URL && process.env.INTERNIQ_ENGINE_SECRET) });
+  if (path === 'opportunities') {
+    try { return Response.json(await rankAuthoritative(emptyProfile, catalog)); }
+    catch { return Response.json({ detail: 'Python verification is unavailable. Please retry later.' }, { status: 503 }); }
+  }
   return Response.json({ detail: 'Endpoint not found.' }, { status: 404 });
 }
 
@@ -78,14 +82,19 @@ export async function POST(request: Request, { params }: Context) {
       return streamAgent(profile, sources, request.signal);
     }
     if (path === 'drafts/generate' || path === 'drafts/verify') {
-      const { profile, opportunityId, listing, tailoredBullets, coverLetter } = packetSchema.parse(await request.json());
+      if (!sameOrigin(request)) return Response.json({ detail: 'Same-origin request required.' }, { status: 403 });
+      const owner = await ownedWorkspace();
+      if (!owner?.snapshot) return Response.json({ detail: 'Save your workspace before preparing a packet.' }, { status: 401 });
+      const stored = runSchema.parse(owner.snapshot);
+      const { profile, opportunityId, tailoredBullets, coverLetter } = packetSchema.parse(await request.json());
       if (!profile.resumeParsed) return Response.json({ detail: 'Upload a résumé before preparing a packet.' }, { status: 409 });
-      const selected = mergeListings(listing ? [listing] : []).find((source) => source.id === opportunityId);
+      if (fingerprint(stored.profile) !== fingerprint(profile)) return Response.json({ detail: 'Save current profile facts before preparing a packet.' }, { status: 409 });
+      const selected = mergeListings(stored.sources).find((source) => source.id === opportunityId);
       if (!selected) return Response.json({ detail: 'Listing unavailable.' }, { status: 404 });
       const edits = path === 'drafts/verify'
         ? { tailoredBullets: tailoredBullets ?? [], coverLetter: coverLetter ?? '' } : undefined;
       if (edits && !edits.coverLetter.trim()) throw new Error('The cover letter is empty.');
-      return Response.json(buildPacket(profile, selected, edits));
+      return Response.json(sealPacket(owner.id, profile, selected, await draftAuthoritative(profile, selected, edits)));
     }
     return Response.json({ detail: 'Endpoint not found.' }, { status: 404 });
   } catch (error) {
