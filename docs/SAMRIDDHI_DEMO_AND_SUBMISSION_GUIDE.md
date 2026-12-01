@@ -28,7 +28,7 @@ Verified output (`0` exit code):
 ## 2. Full Verification Commands
 
 ```bash
-# Python unit + integration + API suite (285 passed)
+# Python unit + integration + API suite (297 passed)
 .venv/bin/pytest tests/ -q
 
 # Web typecheck, ESLint, and production build

@@ -284,5 +284,5 @@ The module was verified using unit and backend workflow tests in `tests/unit/tes
 ```
 
 - `tests/unit/test_memory.py`: **15 passed** (covers profile/episodic/scratchpad lifecycle, FAISS `IndexFlatIP` insertion/retrieval/filtering, tombstones + physical `compact()`, workspace/user scoping, feedback loading via `tracker.get_feedback()`, and `purge_all_data()`).
-- `tests/unit/test_workflows_api.py`: **3 passed** (verifies durable checkpoint restart recovery and `DELETE /api/workspaces/{workspace_id}` blocking subsequent resume or read access to deleted `run_id`s).
-- Full project suite (`.venv/bin/pytest tests/ -q`): **285 passed** with zero regressions.
+- `tests/unit/test_workflows_api.py`: **4 passed** (verifies durable checkpoint restart recovery and `DELETE /api/workspaces/{workspace_id}` blocking subsequent resume or read access to deleted `run_id`s).
+- Full project suite (`.venv/bin/pytest tests/ -q`): **297 passed** with zero regressions.

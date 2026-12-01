@@ -185,7 +185,7 @@ def main() -> int:
             },
         )
         assert reject_resume.status_code == 200
-        assert len(tracker_1.get_events()) == 0
+        assert len(tracker_1.get_events(workspace_id="ws_demo")) == 0
 
         # Approval + restart recovery + edit path
         approve_stream = client_1.post(
@@ -287,7 +287,7 @@ def main() -> int:
             },
         )
         assert approved.status_code == 200
-        assert len(tracker_2.get_events()) == 1
+        assert len(tracker_2.get_events(workspace_id="ws_demo")) == 1
 
         # Workspace purge deletes checkpoints & blocks old run_id
         deleted_runs = asyncio.run(service_2.purge_workspace("ws_demo"))
@@ -314,7 +314,7 @@ def main() -> int:
             "executed_graph_nodes": executed_nodes,
             "edit_bumped_version": edit_payload["version"],
             "reject_tracker_events": 0,
-            "approve_tracker_events": len(tracker_2.get_events()),
+            "approve_tracker_events": len(tracker_2.get_events(workspace_id="ws_demo")),
             "purged_workspace_runs": len(deleted_runs),
             "post_purge_status_code": 404,
         }
