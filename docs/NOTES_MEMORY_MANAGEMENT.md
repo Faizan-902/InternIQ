@@ -2,8 +2,8 @@
 
 **Author:** Samriddhi Raj
 **Role:** Agent Core & Interface Engineer (Team HumanBot)
-**Date:** November 2026
-**Status:** Implemented, Tested (`10/10 PASSED`), Cleanly Integrated
+**Date:** December 2026
+**Status:** Implemented (`15/15` Memory Unit Tests PASSED, FAISS `IndexFlatIP`, Checkpoint Purge Integrated)
 
 ---
 
@@ -270,34 +270,19 @@ sequenceDiagram
 1. **`perceive` Node:** Initializes `InternIQAgentState` by retrieving `profile` and `preference` from `AgentMemoryManager`.
 2. **`plan` Node:** Calls `memory.get_past_application_ids()` to exclude already-applied opportunities from search queries.
 3. **`observe` / Re-planning:** Tracks `plan_attempt` in `run_scratchpad` to evaluate if progressive query relaxation is needed (up to 3 rounds).
-4. **`rank` Node:** Reads negative feedback signals from `memory.episodic_history` to penalize companies or job types the student marked as irrelevant.
-5. **`record` Node:** Confirmed applications update the tracker; `memory.clear_run_state()` resets intermediate variables for the next run.
+4. **`rank` Node:** Indexes/queries listings via `VectorMemoryIndex` (`faiss.IndexFlatIP` with user/workspace metadata filtering) and, only when explicitly opted in (`use_feedback_weights=True`), applies versioned feedback weights computed from `tracker.get_feedback()` + `episodic_history`.
+5. **`record` Node & Checkpoint Cleanup:** Confirmed applications update the tracker; `memory.clear_run_state()` resets scratchpad state. Calling `DELETE /api/workspaces/{workspace_id}` invokes `WorkflowService.purge_workspace()` and `HybridSqliteCheckpointer.adelete_workspace()`, removing `workspace_runs` rows, LangGraph SQLite WAL checkpoints, scoped/compacted FAISS vectors, and SQLite tracker records (external user-downloaded files remain outside the deletion boundary).
 
 ---
 
 ## 7. Verification Evidence
 
-The module was verified using unit tests authored in `tests/unit/test_memory.py`:
+The module was verified using unit and backend workflow tests in `tests/unit/test_memory.py` and `tests/unit/test_workflows_api.py`:
 
 ```bash
-.venv/bin/pytest tests/unit/test_memory.py -v
+.venv/bin/pytest tests/unit/test_memory.py tests/unit/test_workflows_api.py -q
 ```
 
-### Test Output:
-```text
-tests/unit/test_memory.py::test_memory_initialization_defaults_and_injection PASSED [ 10%]
-tests/unit/test_memory.py::test_profile_memory_set_get_and_persistence PASSED [ 20%]
-tests/unit/test_memory.py::test_profile_memory_load_from_sqlite PASSED   [ 30%]
-tests/unit/test_memory.py::test_profile_memory_type_validation PASSED    [ 40%]
-tests/unit/test_preference_memory_set_and_get PASSED     [ 50%]
-tests/unit/test_episodic_memory_record_feedback PASSED   [ 60%]
-tests/unit/test_episodic_memory_get_past_application_ids PASSED [ 70%]
-tests/unit/test_episodic_memory_record_episode PASSED    [ 80%]
-tests/unit/test_run_working_state_scratchpad PASSED      [ 90%]
-tests/unit/test_privacy_purge_all_data PASSED            [100%]
-
-======================= 10 passed, 13 warnings in 0.08s ========================
-VERDICT: PASS
-```
-
-All 29 tests across memory, tracker, scam detection, and eligibility continue to pass with zero regressions.
+- `tests/unit/test_memory.py`: **15 passed** (covers profile/episodic/scratchpad lifecycle, FAISS `IndexFlatIP` insertion/retrieval/filtering, tombstones + physical `compact()`, workspace/user scoping, feedback loading via `tracker.get_feedback()`, and `purge_all_data()`).
+- `tests/unit/test_workflows_api.py`: **3 passed** (verifies durable checkpoint restart recovery and `DELETE /api/workspaces/{workspace_id}` blocking subsequent resume or read access to deleted `run_id`s).
+- Full project suite (`.venv/bin/pytest tests/ -q`): **285 passed** with zero regressions.

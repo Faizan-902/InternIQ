@@ -8,22 +8,20 @@ Only eligible listings with no risk flags enter the shortlist. Unknown and ineli
 
 ## Human review
 
-build_application_graph accepts an ApplicationTracker and an optional LangGraph checkpointer. Every run needs a unique configurable.thread_id. The default checkpointer is in memory and lasts for the process lifetime. Pass a durable checkpointer to retain paused runs across restarts.
+`build_application_graph` accepts an `ApplicationTracker` and an optional LangGraph checkpointer. When using a disk-backed `ApplicationTracker`, it defaults to `HybridSqliteCheckpointer` (dual sync `SqliteSaver` + async `AsyncSqliteSaver` with SQLite WAL mode) so paused runs survive backend restarts.
 
-The graph interrupts with the review packets. Resume using a LangGraph Command whose resume payload follows tools.schemas.Approval. The run ID and listing must match. Supported actions are save_draft and update_tracker. update_tracker records the student's confirmation that they manually submitted the application. Edits require a new audited review. Reject, cancel, and edit decisions create no tracker event.
+The graph interrupts with the review packets and excludes human review pause duration from the automated `ExecutionBudget` execution timeout. Resume using a LangGraph `Command` whose resume payload follows `tools.schemas.Approval`. The run ID, `workspace_id`, `profile_id`, and `packet_version` must match. Supported actions are `save_draft`, `update_tracker`, `reject`, `cancel`, and `edit`. `update_tracker` records the student's confirmation that they manually submitted the application. Edits call `ClaimVerifier`, increment `packet_version`, and require a fresh audited review. Reject, cancel, and edit decisions create no tracker event.
 
 Eligibility, risk signals, and claim grounding are checked again after the pause. Expired or invalid packets cannot be recorded. A deterministic run/listing/action event key prevents duplicate application events on retry.
 
 ## Python API
 
-Install requirements.txt and run the local service.
+Install requirements and run the backend service (with `INTERNIQ_BACKEND_API_KEY` set in production):
 
     .venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
-POST /api/agent/run accepts profile and preference using the Python Pydantic schemas, plus optional listings, csv_content, source_config, and max_packets. This is the Python API contract. The Next.js portal has its own profile schema and routes.
+`POST /api/agent/run` accepts `profile` and `preference` using the Python Pydantic schemas, plus optional `listings`, `csv_content`, `source_config`, `max_packets`, and `use_feedback_weights`. `WorkflowService` isolates runs per `X-InternIQ-Workspace` header using `workspace_runs`.
 
-The event stream emits progress updates followed by approval_required with runId and packets, or complete when there is nothing to review. POST /api/agent/runs/{runId}/resume accepts the Approval payload. A second concurrent decision or a decision for another run is rejected. DELETE /api/agent/runs/{runId} releases a completed or paused run. A run can fail or disconnect, in which case its status is retained until deletion.
-
-The service is intended for local single-user operation. Paused runs live in process memory. The tracker persists to SQLite. A production multi-user service requires authentication, isolation of per-user state, and a durable checkpointer.
+The SSE event stream emits live node progress updates (`perceive`, `plan`, `act`, `observe`, `vet`, `rank`, `generate`, including real `replan` cycles) followed by `approval_required` with `runId` and versioned packets, or `complete` when finished. `POST /api/agent/runs/{runId}/edit` re-verifies edited bullets/cover letters and bumps `packet.version`. `POST /api/agent/runs/{runId}/resume` accepts the `Approval` payload (rejecting stale `packet_version` with `409`). `DELETE /api/agent/runs/{runId}` deletes a single run, and `DELETE /api/workspaces/{workspaceId}` purges all SQLite checkpoints, `workspace_runs`, FAISS embeddings, and SQLite records for that workspace.
 
 Legacy catalog responses now evaluate the demonstration corpus against available facts. Imported CSV sources are retained for the current process. Fixture records carry benchmark provenance and their URLs have not been certified as employer-owned. Tracker routes require confirmed=true for writes and store actual SQLite events.
