@@ -38,6 +38,26 @@ function plainText(html: string): string {
     .trim();
 }
 
+const MONTHS: Record<string, string> = {
+  jan: '01', january: '01', feb: '02', february: '02', mar: '03', march: '03',
+  apr: '04', april: '04', may: '05', jun: '06', june: '06', jul: '07', july: '07',
+  aug: '08', august: '08', sep: '09', sept: '09', september: '09', oct: '10', october: '10',
+  nov: '11', november: '11', dec: '12', december: '12',
+};
+
+function extractExplicitDeadline(text: string): string | null {
+  const iso = text.match(/\b(?:deadline|apply\s+by|closes?\s+on|closing\s+date|due\s+date)\s*:?\s*(20\d{2}-\d{2}-\d{2})\b/i);
+  if (iso) return iso[1];
+  const named = text.match(
+    /\b(?:deadline|apply\s+by|closes?\s+on|closing\s+date|due\s+date)\s*:?\s*([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b/i,
+  );
+  if (named) {
+    const month = MONTHS[named[1].toLowerCase()];
+    if (month) return `${named[3]}-${month}-${named[2].padStart(2, '0')}`;
+  }
+  return null;
+}
+
 async function fetchBoundedJson(url: string, timeoutMs: number, maxBytes: number): Promise<unknown> {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(timeoutMs),
@@ -96,6 +116,7 @@ async function fetchBoardOpenings(token: string): Promise<ListingSource[]> {
       const description = plainText(detail?.content ?? '').slice(0, 4000);
       const location = plainText(detail?.location?.name ?? job.location?.name ?? '').slice(0, 160);
       const retrievedAt = new Date().toISOString();
+      const deadlineDate = extractExplicitDeadline(description);
 
       return {
         id: `gh-${token}-${idStr}`,
@@ -106,7 +127,7 @@ async function fetchBoardOpenings(token: string): Promise<ListingSource[]> {
         requiredSkills: extractSkillsFromText(description),
         eligibleYears: [],
         branches: [],
-        deadlineDate: null,
+        deadlineDate,
         url: canonicalUrl,
         canonicalUrl,
         source: 'greenhouse',

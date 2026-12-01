@@ -7,7 +7,7 @@ const source = await readFile(new URL('../../src/server/resumeSkills.ts', import
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { extractSkillsFromText } = await import(
+const { extractSkillsFromText, extractProfileFromText } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 
@@ -53,4 +53,48 @@ test('does not match skills inside URLs or email addresses', () => {
 
   const skills = extractSkillsFromText(resume);
   assert.deepEqual(skills, ['Python', 'SQL']);
+});
+
+test('extracts university/institution, standalone CGPA, degree, branch, and graduation year', () => {
+  const resume = [
+    'Mohd Faizan Khan',
+    'faizan@example.edu',
+    'Education',
+    'S-VYASA University | Bengaluru',
+    'B.Tech in Computer Science & Engineering, 2023 - 2027',
+    'CGPA: 8.75',
+    'Skills',
+    'Python, TypeScript, Next.js, SQL',
+    'Projects',
+    'Built InternIQ portal with Next.js and LangGraph.',
+  ].join('\n');
+
+  const profile = extractProfileFromText(resume, 'faizan.pdf');
+  assert.equal(profile.name, 'Mohd Faizan Khan');
+  assert.equal(profile.email, 'faizan@example.edu');
+  assert.equal(profile.institution, 'S-VYASA University');
+  assert.equal(profile.degree, 'B.Tech');
+  assert.equal(profile.branch, 'Computer Science & Engineering');
+  assert.equal(profile.graduationYear, 2027);
+  assert.equal(profile.gpa, 8.75);
+  assert.equal(profile.gpaScale, 10);
+  assert.deepEqual(profile.skills, ['Python', 'TypeScript', 'SQL', 'Next.js', 'LangGraph']);
+  assert.equal(profile.projects?.length, 1);
+});
+
+test('extracts IIT/NIT style institution and 4.0 scale GPA', () => {
+  const resume = [
+    'Priya Nair',
+    'Education',
+    'IIT Bombay - B.Tech CSE, Class of 2026',
+    '3.85 GPA',
+  ].join('\n');
+
+  const profile = extractProfileFromText(resume, 'priya.docx');
+  assert.equal(profile.institution, 'IIT Bombay');
+  assert.equal(profile.degree, 'B.Tech');
+  assert.equal(profile.branch, 'Computer Science');
+  assert.equal(profile.graduationYear, 2026);
+  assert.equal(profile.gpa, 3.85);
+  assert.equal(profile.gpaScale, 4);
 });

@@ -46,7 +46,10 @@ export function StudentWorkspace({ pathname }: { pathname: string }) {
   }, [hydrated, opportunities.length, setOpportunities]);
 
   useEffect(() => {
-    const matching = requestedId && opportunities.find((item) => encodeURIComponent(item.id) === requestedId);
+    if (!opportunities.length) return;
+    const matching = requestedId
+      ? opportunities.find((item) => encodeURIComponent(item.id) === requestedId)
+      : opportunities.find((item) => item.id === selectedOpportunity.id) ?? opportunities[0];
     if (matching && matching.id !== selectedOpportunity.id) selectOpportunity(matching);
   }, [requestedId, opportunities, selectedOpportunity.id, selectOpportunity]);
 

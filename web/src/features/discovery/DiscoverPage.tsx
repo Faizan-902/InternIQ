@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
-import { INITIAL_OPPORTUNITIES, useAppStore } from '../../store/useAppStore';
+import { useAppStore } from '../../store/useAppStore';
 
 const filters = [
   ['all', 'All sources'],
@@ -26,7 +26,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const [query, setQuery] = useState('');
   const [showSearch, setShowSearch] = useState(portal);
   const selected = portal ? selectedOpportunity : showcaseOpportunity;
-  const collection = portal ? opportunities : INITIAL_OPPORTUNITIES.slice(0, 4);
+  const collection = opportunities;
   const searchTerm = query.trim().toLowerCase();
   const filtered = collection.filter((item) => {
     if (searchTerm && !`${item.company} ${item.role} ${item.location}`.toLowerCase().includes(searchTerm)) return false;
@@ -46,6 +46,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   }, [details, portal, selectOpportunity, selected.id, setShowcaseOpportunity]);
 
   const canPrepare = portal && details && !details.scamSignal && details.eligible === 'ELIGIBLE';
+  const canInspectApply = portal && details && !details.scamSignal && details.eligible !== 'INELIGIBLE';
 
   return (
     <div className="scene-copy scene-copy--discover">
@@ -246,17 +247,19 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
               )}
             </>
           )}
-          {canPrepare && (
+          {canInspectApply && (
             <div className="portal-inline-actions">
-              <button
-                className="pill"
-                onClick={() => {
-                  selectOpportunity(details);
-                  setEditorOpen(true);
-                }}
-              >
-                Edit draft
-              </button>
+              {canPrepare && (
+                <button
+                  className="pill"
+                  onClick={() => {
+                    selectOpportunity(details);
+                    setEditorOpen(true);
+                  }}
+                >
+                  Edit draft
+                </button>
+              )}
               <button
                 className="pill pill--light"
                 onClick={() => {

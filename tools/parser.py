@@ -180,7 +180,7 @@ def extract_education(text: str) -> list[Education]:
     cgpa_val: float | None = None
     max_cgpa = 10.0
     scale_match = re.search(
-        r"(?:cgpa|gpa)?[\s:]*([0-9]+(?:\.[0-9]{1,2})?)\s*/\s*(4(?:\.0)?|10(?:\.0)?)\b",
+        r"(?:cgpa|gpa)?[\s:\-]*([0-9]+(?:\.[0-9]{1,2})?)\s*(?:/|out\s+of)\s*(4(?:\.0)?|10(?:\.0)?)\b",
         text,
         re.IGNORECASE,
     )
@@ -195,13 +195,14 @@ def extract_education(text: str) -> list[Education]:
             cgpa_val = None
     else:
         cgpa_match = re.search(
-            r"(?:cgpa|gpa)[\s:]*([0-9](?:\.[0-9]{1,2})?|10(?:\.0)?)\b",
+            r"(?:cgpa|gpa)[\s:\-]*([0-9](?:\.[0-9]{1,2})?|10(?:\.0)?)\b|\b([0-9](?:\.[0-9]{1,2})?|10(?:\.0)?)\s*(?:cgpa|gpa)\b",
             text,
             re.IGNORECASE,
         )
         if cgpa_match:
             try:
-                candidate_gpa = float(cgpa_match.group(1))
+                raw_gpa = cgpa_match.group(1) or cgpa_match.group(2)
+                candidate_gpa = float(raw_gpa)
                 if 0.0 <= candidate_gpa <= 10.0:
                     cgpa_val = candidate_gpa
             except ValueError:

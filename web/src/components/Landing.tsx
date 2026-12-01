@@ -1,25 +1,38 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, FileCheck2, ScanLine, Search, ShieldAlert } from 'lucide-react';
-import { INITIAL_OPPORTUNITIES } from '../store/useAppStore';
+import type { InternshipOpportunity } from '../types';
 
 import { Passage } from './Passage';
 
 const stages = [
-  { title:'Discover', icon:Search, description:'Start with your résumé and preferences. InternIQ organizes listings so you can compare roles in one place.' },
+  { title:'Discover', icon:Search, description:'Start with your résumé and preferences. InternIQ organizes live openings so you can compare roles in one place.' },
   { title:'Verify', icon:ScanLine, description:'Inspect eligibility checks, listing warnings, and the skills or experience behind each match.' },
   { title:'Prepare', icon:FileCheck2, description:'Review a résumé and cover letter draft grounded in your profile, then apply on the employer’s site.' },
 ];
 
-const exampleRoles = INITIAL_OPPORTUNITIES.slice(0,4);
-
 export function Landing() {
-  const [selected,setSelected] = useState(exampleRoles[0]);
-  const [stageIndex,setStage] = useState(0);
+  const [roles, setRoles] = useState<InternshipOpportunity[]>([]);
+  const [selected, setSelected] = useState<InternshipOpportunity | null>(null);
+  const [stageIndex, setStage] = useState(0);
   const stage = stages[stageIndex];
   const StageIcon = stage.icon;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/opportunities', { signal: controller.signal })
+      .then(async (res) => (res.ok ? ((await res.json()) as InternshipOpportunity[]) : []))
+      .then((items) => {
+        if (controller.signal.aborted || !items.length) return;
+        const slice = items.slice(0, 4);
+        setRoles(slice);
+        setSelected(slice[0]);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   return <>
     <section className="passage-track" aria-label="InternIQ introduction">
@@ -69,24 +82,34 @@ export function Landing() {
           <p>Choose a sample listing to inspect the score or see why a listing was flagged.</p>
         </header>
         <div className="demo-grid">
-          <div className="demo-list" aria-label="Sample internships">
-            {exampleRoles.map(role=><button key={role.id} type="button" aria-pressed={role.id===selected.id} onMouseEnter={()=>setSelected(role)} onFocus={()=>setSelected(role)} onClick={()=>setSelected(role)}>
-              <span><strong>{role.company}</strong><small>{role.role}</small></span>
-              <span>{role.scamSignal?'Flagged':`${role.matchScore}%`} <ArrowRight size={16} aria-hidden="true"/></span>
-            </button>)}
+          <div className="demo-list" aria-label="Live internships">
+            {roles.length ? roles.map((role) => (
+              <button key={role.id} type="button" aria-pressed={role.id === selected?.id} onMouseEnter={() => setSelected(role)} onFocus={() => setSelected(role)} onClick={() => setSelected(role)}>
+                <span><strong>{role.company}</strong><small>{role.role}</small></span>
+                <span>{role.scamSignal ? 'Flagged' : role.scoreAvailable === false ? 'Live' : `${role.matchScore}%`} <ArrowRight size={16} aria-hidden="true"/></span>
+              </button>
+            )) : <p className="listing-empty">Loading live internship openings…</p>}
           </div>
           <article className="demo-detail" aria-live="polite">
-            <div className="demo-detail-panel" aria-hidden={!selected.scamSignal}>
-              <ShieldAlert aria-hidden="true" size={28}/><h3>Listing flagged</h3><p>{exampleRoles.find(role => role.scamSignal)?.scamReason}</p>
-            </div>
-            <div className="demo-detail-panel" aria-hidden={selected.scamSignal}>
-              <p className="eyebrow">Sample profile match</p><h3>{selected.matchScore}<small>%</small></h3>
-              <div className="demo-factors">
-                {([
-                  ['Skills',selected.breakdown.technical], ['Experience',selected.breakdown.experience], ['Location',selected.breakdown.location],
-                ] as const).map(([name,value])=><div key={name}><span>{name}<b>{value}%</b></span><meter aria-label={name} min={0} max={100} value={value}/></div>)}
+            {selected?.scamSignal ? (
+              <div className="demo-detail-panel" aria-hidden={false}>
+                <ShieldAlert aria-hidden="true" size={28}/><h3>Listing flagged</h3><p>{selected.scamReason}</p>
               </div>
-            </div>
+            ) : selected ? (
+              <div className="demo-detail-panel" aria-hidden={false}>
+                <p className="eyebrow">{selected.company} · {selected.location}</p>
+                <h3>{selected.scoreAvailable === false ? 'Live' : <>{selected.matchScore}<small>%</small></>}</h3>
+                <div className="demo-factors">
+                  {([
+                    ['Skills', selected.breakdown.technical], ['Experience', selected.breakdown.experience], ['Location', selected.breakdown.location],
+                  ] as const).map(([name, value]) => <div key={name}><span>{name}<b>{value}%</b></span><meter aria-label={name} min={0} max={100} value={value}/></div>)}
+                </div>
+              </div>
+            ) : (
+              <div className="demo-detail-panel" aria-hidden={false}>
+                <p className="eyebrow">Live Greenhouse feed</p><p>Open the student portal to rank live openings against your résumé.</p>
+              </div>
+            )}
           </article>
         </div>
       </div>

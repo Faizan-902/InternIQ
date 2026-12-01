@@ -1,3 +1,5 @@
+import type { StudentProfile } from '../types';
+
 const VOCABULARY = [
   'Python', 'JavaScript', 'TypeScript', 'Java', 'C++', 'C#', 'Go', 'Rust', 'Kotlin', 'Swift', 'SQL',
   'React', 'Next.js', 'Node.js', 'FastAPI', 'Django', 'Flask', 'HTML', 'CSS', 'Git', 'Linux', 'Docker',
@@ -6,6 +8,11 @@ const VOCABULARY = [
 ];
 
 const AMBIGUOUS_PROSE_SKILLS = new Set(['Go', 'Swift', 'Rust']);
+
+const DEFAULT_PREFERENCES = {
+  rolesPreference: ['SDE Intern', 'AI / ML Intern'],
+  locationsPreference: ['Bengaluru', 'Remote'],
+} as const;
 
 function extractSkillsBlock(text: string): string {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -56,4 +63,156 @@ export function extractSkillsFromText(text: string): string[] {
     }
     return new RegExp(`(?<![\\w+#])${escaped}(?![\\w+#])`, 'i').test(sanitized);
   });
+}
+
+function extractEducationBlock(text: string): string {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const start = lines.findIndex((line) => /^(?:education|academic(?:\s+background)?|academics)\b\s*:?/i.test(line));
+  if (start < 0) return '';
+  const collected: string[] = [];
+  const afterColon = lines[start].replace(/^(?:education|academic(?:\s+background)?|academics)\b\s*:?\s*/i, '');
+  if (afterColon) collected.push(afterColon);
+  for (const line of lines.slice(start + 1)) {
+    if (/^(?:skills|technical skills|projects?|experience|work\s+experience|internships?|certifications?|achievements?|languages?|references)\b\s*:?$/i.test(line)) {
+      break;
+    }
+    collected.push(line);
+    if (collected.length >= 12) break;
+  }
+  return collected.join('\n');
+}
+
+function extractInstitution(scope: string): string | undefined {
+  const segments = scope
+    .split(/[\n|•]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  for (const seg of segments) {
+    const cleaned = seg.replace(/^(?:university|institution|college)\s*[:\-–]\s*/i, '');
+    const named = cleaned.match(
+      /\b([A-Z0-9][A-Za-z0-9&.'’\s-]{2,80}?(?:University|Institute(?:\s+of\s+[A-Za-z\s]+)?|College(?:\s+of\s+[A-Za-z\s]+)?|School\s+of\s+[A-Za-z\s]+|Academy))\b/,
+    );
+    if (named) {
+      const value = named[1].replace(/\s{2,}/g, ' ').replace(/^[\s,:-]+|[\s,:-]+$/g, '');
+      if (!/^(?:university|institute|college|school|academy)$/i.test(value)) {
+        return value.slice(0, 160);
+      }
+    }
+    const abbr = cleaned.match(/\b((?:IIT|NIT|IIIT|BITS|VIT|SRM|NSUT|DTU|IIEST)\s+[A-Za-z0-9][A-Za-z0-9\s-]{1,40}?)(?=\s*(?:[,|–-]|\d{4}|CGPA|GPA|$))/i);
+    if (abbr) {
+      return abbr[1].trim().slice(0, 160);
+    }
+  }
+  return undefined;
+}
+
+function extractGpa(text: string): { gpa?: number; gpaScale?: number } {
+  const withScale = text.match(
+    /\b(?:CGPA|GPA)\s*[:\-–]?\s*(\d+(?:\.\d{1,2})?)\s*(?:\/|out\s+of)\s*(4(?:\.0)?|10(?:\.0)?)\b/i,
+  );
+  if (withScale) {
+    const val = Number(withScale[1]);
+    const scale = Number(withScale[2]);
+    if (Number.isFinite(val) && Number.isFinite(scale) && val >= 0 && val <= scale) {
+      return { gpa: val, gpaScale: scale };
+    }
+  }
+
+  const labelFirst = text.match(/\b(CGPA|GPA)\s*[:\-–]?\s*(\d+(?:\.\d{1,2})?)\b/i);
+  const valueFirst = text.match(/\b(\d+(?:\.\d{1,2})?)\s*(CGPA|GPA)\b/i);
+  const match = labelFirst ? { label: labelFirst[1].toUpperCase(), raw: labelFirst[2] }
+    : valueFirst ? { label: valueFirst[2].toUpperCase(), raw: valueFirst[1] }
+      : null;
+
+  if (match) {
+    const val = Number(match.raw);
+    if (Number.isFinite(val) && val >= 0 && val <= 10) {
+      const scale = val > 4 ? 10 : match.label === 'GPA' ? 4 : 10;
+      return { gpa: val, gpaScale: scale };
+    }
+  }
+  return {};
+}
+
+export function extractProfileFromText(text: string, filename: string): StudentProfile {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => !!line && !/^-+\s*\d+\s+of\s+\d+\s*-+$/i.test(line));
+
+  const fullName =
+    lines
+      .slice(0, 5)
+      .find(
+        (line) =>
+          /^[\p{L}][\p{L} .'-]{2,58}$/u.test(line) &&
+          !/resume|profile|education|portfolio|curriculum/i.test(line),
+      ) || '';
+
+  const degree =
+    text.match(
+      /\b(?:B\.?\s*Tech|B\.?\s*Sc|B\.?\s*E\.?|BCA|M\.?\s*Tech|MCA|Bachelor of (?:Science|Technology|Engineering)|Master of (?:Science|Technology))\b/i,
+    )?.[0] || '';
+
+  const eduText = extractEducationBlock(text);
+  const eduScope = eduText || text;
+  const institution = extractInstitution(eduScope);
+
+  const branchMatch =
+    eduScope.match(
+      /\b(?:Computer Science(?:\s*(?:&|and)\s*Engineering)?|Information Technology|Artificial Intelligence(?:\s*(?:&|and)\s*Machine Learning)?|Machine Learning|Data Science|Electronics(?:\s*(?:&|and)\s*Communication)?(?:\s*Engineering)?|Mechanical Engineering|Civil Engineering)\b/i,
+    )?.[0] || (degree ? eduScope.match(/\b(?:CSE|AI\s*(?:&|\/)\s*ML|AIML|ECE)\b/i)?.[0] : undefined);
+
+  const branch = branchMatch
+    ? /^cse$/i.test(branchMatch)
+      ? 'Computer Science'
+      : /^(?:ai\s*(?:&|\/)\s*ml|aiml)$/i.test(branchMatch)
+        ? 'Artificial Intelligence'
+        : /^ece$/i.test(branchMatch)
+          ? 'Electronics and Communication'
+          : branchMatch
+    : undefined;
+
+  const explicitYear = text.match(
+    /\b(?:expected(?:\s+graduation)?|graduat(?:e|ion|ing)|class\s+of|batch\s+of)\s*:?\s*(?:[A-Za-z]+\s+)?(20\d{2})\b/i,
+  )?.[1];
+  const eduRangeYear = (
+    eduText ||
+    text.match(/[^\n]*(?:B\.?\s*Tech|B\.?\s*Sc|B\.?\s*E\.?|BCA|M\.?\s*Tech|MCA|Bachelor|Master)[^\n]*/i)?.[0] ||
+    ''
+  ).match(/\b20\d{2}\s*[-–—to]+\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(20\d{2})\b/i)?.[1];
+  const year = explicitYear || eduRangeYear;
+
+  const gpaInfo = extractGpa(eduText || text);
+  const skills = extractSkillsFromText(text);
+
+  const projStart = lines.findIndex((line) => /^(?:academic\s+|key\s+)?projects?\s*:?$/i.test(line));
+  const projects: string[] = [];
+  if (projStart >= 0) {
+    for (const line of lines.slice(projStart + 1)) {
+      if (/^(?:education|skills|technical skills|experience|certifications|achievements|languages|references)\s*:?$/i.test(line)) {
+        break;
+      }
+      projects.push(line.replace(/^[•–-]\s*/, '').slice(0, 500));
+      if (projects.length === 8) break;
+    }
+  }
+
+  return {
+    name: fullName,
+    email: text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || '',
+    degree,
+    ...(institution ? { institution } : {}),
+    branch,
+    graduationYear: year ? Number(year) : null,
+    skills,
+    projects,
+    ...gpaInfo,
+    rolesPreference: [...DEFAULT_PREFERENCES.rolesPreference],
+    locationsPreference: [...DEFAULT_PREFERENCES.locationsPreference],
+    rawFilename: filename.slice(0, 160),
+    resumeParsed: true,
+    profileConfirmed: false,
+  };
 }
