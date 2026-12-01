@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (repeated.length && repeated[0].response.deleted) return json({ detail: 'This record was deleted. Start a new confirmed decision to save it again.' }, 409);
     if (repeated.length) return repeated[0].request_hash === requestHash ? json(repeated[0].response) : json({ detail: 'This confirmation key belongs to a different decision.' }, 409);
     const context = runSchema.parse(owner.snapshot);
-    const listing = mergeListings(context.sources).find(item => item.id === value.opportunityId);
+    const listing = (await mergeListings(context.sources)).find(item => item.id === value.opportunityId);
     if (!listing) return json({ detail: 'Listing unavailable.' }, 404);
     const requiresAudit = value.status === 'Packet Approved' || value.status === 'Applied';
     let verifiedPacket = current?.packetSnapshot;

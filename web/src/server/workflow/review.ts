@@ -45,7 +45,7 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
     });
     const resJson = await upstream.json().catch(() => ({ detail: 'Packet edit failed.' }));
     if (!upstream.ok) return Response.json(resJson, { status: upstream.status });
-    const listing = mergeListings(stored.sources).find(item => item.id === body.opportunityId);
+    const listing = (await mergeListings(stored.sources)).find((item) => item.id === body.opportunityId);
     if (!listing) throw new RequestInputError('Listing unavailable.', 404);
     const mapped = buildPacketsMap({ [body.opportunityId]: resJson.packet || {} }, runId)[body.opportunityId];
     return Response.json(sealPacket(ctx.owner.id, stored.profile, listing, {
@@ -76,7 +76,7 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
     let approvedListing: ListingSource | null = null;
     let verifiedPacket: TailoredPacket | null = null;
     if (body.userDecision === 'approve') {
-      const listing = mergeListings(stored.sources).find((item) => item.id === body.opportunityId);
+      const listing = (await mergeListings(stored.sources)).find((item) => item.id === body.opportunityId);
       if (!listing) throw new RequestInputError('Listing unavailable.', 404);
       const current = await fetch(`${pythonUrl}/api/agent/runs/${encodeURIComponent(runId)}`, {
         headers: ctx.headers,

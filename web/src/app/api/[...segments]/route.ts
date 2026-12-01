@@ -52,7 +52,7 @@ export async function GET(request: Request, { params }: Context) {
     try {
       const owner = await ownedWorkspace();
       const context = owner?.snapshot ? runSchema.parse(owner.snapshot) : { profile: emptyProfile, sources: [] };
-      return Response.json(await rankAuthoritative(context.profile, mergeListings(context.sources)));
+      return Response.json(await rankAuthoritative(context.profile, await mergeListings(context.sources)));
     } catch {
       return Response.json({ detail: 'Python verification is unavailable. Please retry later.' }, { status: 503 });
     }
@@ -135,7 +135,7 @@ export async function POST(request: Request, { params }: Context) {
       if (fingerprint(stored.profile) !== fingerprint(profile)) {
         return Response.json({ detail: 'Save current profile facts before preparing a packet.' }, { status: 409 });
       }
-      const selected = mergeListings(stored.sources).find((source) => source.id === opportunityId);
+      const selected = (await mergeListings(stored.sources)).find((source) => source.id === opportunityId);
       if (!selected) return Response.json({ detail: 'Listing unavailable.' }, { status: 404 });
       const edits =
         path === 'drafts/verify' ? { tailoredBullets: tailoredBullets ?? [], coverLetter: coverLetter ?? '' } : undefined;

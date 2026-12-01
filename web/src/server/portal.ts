@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
 import type { ListingSource } from '../types';
-import { catalog } from './catalog';
+import { fetchLiveCatalog } from './catalog';
 import { readKnownJob } from './jobBoards';
 
 const safeText = z.string().max(4000);
@@ -154,8 +154,14 @@ export function riskReasons(listing: ListingSource) {
   return reasons;
 }
 
-export function mergeListings(sources: ListingSource[]) {
-  return Array.from(new Map([...sources.filter((source) => source.source !== 'catalog'), ...catalog].map(
-    (source) => [source.url || source.id, source],
-  )).values());
+export async function mergeListings(sources: ListingSource[]) {
+  const live = await fetchLiveCatalog();
+  return Array.from(
+    new Map(
+      [...sources.filter((source) => source.source !== 'catalog'), ...live].map((source) => [
+        source.url || source.id,
+        source,
+      ]),
+    ).values(),
+  );
 }

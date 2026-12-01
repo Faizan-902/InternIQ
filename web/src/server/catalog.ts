@@ -1,41 +1,143 @@
+import { z } from 'zod';
+import { extractSkillsFromText } from './resumeSkills';
 import type { ListingSource } from '../types';
 
-const entries = [
-  ['google', 'Google', 'Software Engineering Intern', 'Bengaluru', 'https://www.google.com/about/careers/applications/students/', 'Python,Data Structures,Algorithms'],
-  ['microsoft', 'Microsoft', 'AI Intern', 'Bengaluru', 'https://careers.microsoft.com/v2/global/en/students', 'Python,PyTorch,SQL'],
-  ['amazon', 'Amazon', 'Frontend Intern', 'Bengaluru', 'https://www.amazon.jobs/content/en/career-programs/university', 'JavaScript,React,TypeScript'],
-  ['razorpay', 'Razorpay', 'Backend Engineering Intern', 'Bengaluru', 'https://razorpay.com/jobs/', 'Go,SQL,REST API'],
-  ['zerodha', 'Zerodha', 'Platform Engineering Intern', 'Bengaluru', 'https://zerodha.com/careers/', 'Python,Linux,PostgreSQL'],
-  ['swiggy', 'Swiggy', 'Data Science Intern', 'Bengaluru', 'https://careers.swiggy.com/', 'Python,SQL,Pandas'],
-  ['atlassian', 'Atlassian', 'Software Engineer Intern', 'Remote', 'https://www.atlassian.com/company/careers/earlycareers', 'Java,Git,Data Structures'],
-  ['adobe', 'Adobe', 'Machine Learning Intern', 'Bengaluru', 'https://careers.adobe.com/', 'Python,Machine Learning,PyTorch'],
-  ['salesforce', 'Salesforce', 'Software Engineer Intern', 'Hyderabad', 'https://careers.salesforce.com/', 'Java,SQL,Git'],
-  ['flipkart', 'Flipkart', 'Software Development Intern', 'Bengaluru', 'https://www.flipkartcareers.com/', 'Java,Algorithms,Data Structures'],
-  ['nvidia', 'NVIDIA', 'Deep Learning Intern', 'Bengaluru', 'https://www.nvidia.com/en-us/about-nvidia/careers/', 'Python,C++,PyTorch'],
-  ['ibm', 'IBM', 'Cloud Engineering Intern', 'Remote', 'https://www.ibm.com/careers/', 'Python,Linux,Docker'],
-] as const;
+const DEFAULT_GREENHOUSE_BOARDS = ['figma', 'stripe', 'cloudflare', 'databricks', 'anthropic', 'coinbase'];
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_JOBS_PER_BOARD = 4;
+const MAX_TOTAL_LIVE_JOBS = 24;
 
-export const catalog: ListingSource[] = entries.map(([id, company, role, location, url, skills], index) => ({
-  id: `catalog-${id}`, company, role, location, url, source: 'catalog',
-  description: `Curated practice opportunity for ${role} at ${company}. The link leads to the employer's careers site. The deadline and requirements belong to the practice scenario. Confirm current openings directly with the employer.`,
-  requiredSkills: skills.split(','), eligibleYears: [2026, 2027, 2028, 2029],
-  branches: ['Computer Science', 'Information Technology', 'Artificial Intelligence', 'Data Science'],
-  deadlineDate: `2026-12-${String(12 + index).padStart(2, '0')}`,
-}));
+const boardListSchema = z.object({
+  jobs: z
+    .array(
+      z.object({
+        id: z.union([z.number(), z.string()]),
+        title: z.string(),
+        absolute_url: z.string().url().optional(),
+        location: z.object({ name: z.string().optional() }).optional(),
+      }),
+    )
+    .default([]),
+});
 
-catalog.push(
-  {
-    id: 'catalog-fee-example', company: 'Unverified Portal Listing', role: 'Data Analyst Intern', location: 'Remote',
-    description: 'Applicants must pay a registration fee before interview scheduling. Contact example@gmail.com.',
-    requiredSkills: ['SQL'], eligibleYears: [], branches: [], deadlineDate: null,
-    url: 'https://forms.gle/example', source: 'catalog',
-  },
-  {
-    id: 'catalog-contact-example', company: 'Unknown', role: 'Fast-track Software Intern', location: 'Remote',
-    description: 'Instant selection without interview. Submit your bank account details before joining.',
-    requiredSkills: ['Python'], eligibleYears: [], branches: [], deadlineDate: null,
-    url: 'https://tinyurl.com/example', source: 'catalog',
-  },
-);
+const jobDetailSchema = z.object({
+  id: z.union([z.number(), z.string()]).optional(),
+  title: z.string().optional(),
+  absolute_url: z.string().url().optional(),
+  content: z.string().optional(),
+  location: z.object({ name: z.string().optional() }).optional(),
+});
 
-export const trustedCatalog = new Map(catalog.slice(0, entries.length).map((listing) => [listing.id, listing]));
+let cached: { expiresAt: number; listings: ListingSource[] } | null = null;
+
+function plainText(html: string): string {
+  return html
+    .replace(/&(?:lt|gt|quot|amp|#39);/g, (entity) => ({ '&lt;': '<', '&gt;': '>', '&quot;': '"', '&amp;': '&', '&#39;': "'" }[entity] ?? entity))
+    .replace(/<\/?[^>]{1,400}>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchBoundedJson(url: string, timeoutMs: number, maxBytes: number): Promise<unknown> {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(timeoutMs),
+    redirect: 'error',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!response.ok || !response.body) return null;
+  const reader = response.body.getReader();
+  let bytes = 0;
+  const decoder = new TextDecoder();
+  let text = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) return null;
+      text += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(text + decoder.decode());
+  } catch {
+    return null;
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
+function configuredBoards(): string[] {
+  const raw = process.env.INTERNIQ_GREENHOUSE_BOARDS?.trim();
+  const list = raw ? raw.split(',') : DEFAULT_GREENHOUSE_BOARDS;
+  return list.map((s) => s.trim()).filter((s) => /^[a-zA-Z0-9_-]{1,80}$/.test(s)).slice(0, 12);
+}
+
+async function fetchBoardOpenings(token: string): Promise<ListingSource[]> {
+  const rawList = await fetchBoundedJson(`https://boards-api.greenhouse.io/v1/boards/${token}/jobs`, 4500, 2_000_000);
+  const parsedList = boardListSchema.safeParse(rawList);
+  if (!parsedList.success) return [];
+
+  const internJobs = parsedList.data.jobs
+    .filter((job) => /\bintern(?:ship)?\b/i.test(job.title))
+    .slice(0, MAX_JOBS_PER_BOARD);
+
+  const companyName = token.charAt(0).toUpperCase() + token.slice(1);
+  const details = await Promise.all(
+    internJobs.map(async (job): Promise<ListingSource | null> => {
+      const idStr = String(job.id);
+      const rawDetail = await fetchBoundedJson(
+        `https://boards-api.greenhouse.io/v1/boards/${token}/jobs/${encodeURIComponent(idStr)}`,
+        3500,
+        256_000,
+      );
+      const parsedDetail = jobDetailSchema.safeParse(rawDetail);
+      const detail = parsedDetail.success ? parsedDetail.data : null;
+      const canonicalUrl = detail?.absolute_url || job.absolute_url || `https://boards.greenhouse.io/${token}/jobs/${idStr}`;
+      const description = plainText(detail?.content ?? '').slice(0, 4000);
+      const location = plainText(detail?.location?.name ?? job.location?.name ?? '').slice(0, 160);
+      const retrievedAt = new Date().toISOString();
+
+      return {
+        id: `gh-${token}-${idStr}`,
+        company: companyName,
+        role: plainText(detail?.title || job.title).slice(0, 160),
+        location: location || 'Unspecified',
+        description: description || `${job.title} opening at ${companyName} (Greenhouse).`,
+        requiredSkills: extractSkillsFromText(description),
+        eligibleYears: [],
+        branches: [],
+        deadlineDate: null,
+        url: canonicalUrl,
+        canonicalUrl,
+        source: 'greenhouse',
+        sourceRecordId: idStr,
+        retrievedAt,
+        sourceEvidence: [
+          `Live opening fetched from Greenhouse (${token}, record ${idStr}) at ${retrievedAt}.`,
+          'HTTPS URL syntax and risk heuristics checked; confirm current status on the employer portal.',
+        ],
+      };
+    }),
+  );
+
+  return details.filter((item): item is ListingSource => item !== null);
+}
+
+/** Fetches live internship openings from configured public Greenhouse boards (no hardcoded listings). */
+export async function fetchLiveCatalog(): Promise<ListingSource[]> {
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) {
+    return cached.listings;
+  }
+
+  const boards = configuredBoards();
+  const settled = await Promise.allSettled(boards.map((token) => fetchBoardOpenings(token)));
+  const listings = settled
+    .flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
+    .slice(0, MAX_TOTAL_LIVE_JOBS);
+
+  if (listings.length > 0) {
+    cached = { expiresAt: now + CACHE_TTL_MS, listings };
+  }
+  return listings;
+}

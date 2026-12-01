@@ -90,7 +90,7 @@ export async function PUT(request: Request) {
     const id = await identity();
     if (!id) return json({ detail: 'Workspace session expired. Reload before saving.' }, 401);
     payload.snapshot.trackerItems = await trackerRecords(id);
-    const listings = mergeListings(payload.snapshot.sources);
+    const listings = await mergeListings(payload.snapshot.sources);
     for (const packet of Object.values(payload.snapshot.packets)) {
       packet.approved = false;
       const listing = listings.find(item => item.id === packet.opportunityId);

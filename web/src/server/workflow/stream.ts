@@ -26,8 +26,8 @@ export function streamVerificationDiscovery(
           'Planner',
           `Read ${profile.skills.length} profile skills and ${profile.rolesPreference.length} role preferences.`,
         );
-        await record('02 PLAN', 'Planner', 'Prepared the curated catalog and imported sources for evaluation.');
-        const listings = mergeListings(sources);
+        await record('02 PLAN', 'Planner', 'Prepared live Greenhouse boards and imported sources for evaluation.');
+        const listings = await mergeListings(sources);
         await record('03 ACT', 'Fetcher', `Loaded ${listings.length} opportunities from the selected sources.`);
         await record('04 OBSERVE', 'Analyzer', `Normalized and deduplicated ${listings.length} records.`);
         const opportunities = await rankAuthoritative(profile, listings);
@@ -70,7 +70,7 @@ export async function streamPythonGraph(
   signal: AbortSignal,
 ) {
   const ctx = await getWorkspaceContext();
-  const payload = buildWorkflowPayload(profile, mergeListings(sources), ctx.workspaceId);
+  const payload = buildWorkflowPayload(profile, await mergeListings(sources), ctx.workspaceId);
   const verifiedPackets = (rawPackets: Record<string, Record<string, unknown>>, runId: string, drafts: Record<string, Record<string, unknown>>) => {
     const mapped = buildPacketsMap(rawPackets, runId, drafts);
     for (const [id, packet] of Object.entries(mapped)) {

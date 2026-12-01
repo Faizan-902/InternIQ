@@ -205,7 +205,7 @@ export async function syncPythonTrackerRecords(
   if (!parsedSnapshot.success) return;
 
   const { profile, sources } = parsedSnapshot.data;
-  const listings = mergeListings(sources);
+  const listings = await mergeListings(sources);
   const packetMap = ((rawSnapshot as Record<string, unknown>).packets ?? {}) as Record<string, TailoredPacket>;
   const existing = await trackerRecords(sessionHash);
   const existingByOpp = new Map(existing.map((item) => [item.opportunityId, item]));
