@@ -76,15 +76,13 @@ def test_api_profile_upload_invalid_format():
     assert "invalid format" in res.json()["detail"].lower()
 
 
-def test_api_draft_flow(monkeypatch):
+def test_api_draft_flow():
     import backend.main as backend
     from tools.schemas import Profile
-    monkeypatch.setattr(backend, "CURRENT_PROFILE_MODEL", Profile(
-        profile_id="test-user", full_name="Test Student", email="student@example.edu",
+    backend.tracker.save_profile(Profile(
+        profile_id="default", full_name="Test Student", email="student@example.edu",
         skills=["Python"],
-    ))
-    monkeypatch.setattr(backend, "DRAFTS", {})
-    monkeypatch.setattr(backend, "DRAFT_APPROVALS", {})
+    ), workspace_id="default")
     opp_id = "opp-google-sde"
     response = client.get(f"/api/drafts/{opp_id}")
     assert response.status_code == 200
@@ -111,9 +109,7 @@ def test_api_draft_flow(monkeypatch):
     assert client.get(f"/api/drafts/{opp_id}").json()["tailoredBullets"] == payload["tailoredBullets"]
 
 
-def test_api_draft_requires_profile_and_known_listing(monkeypatch):
-    import backend.main as backend
-    monkeypatch.setattr(backend, "CURRENT_PROFILE_MODEL", None)
+def test_api_draft_requires_profile_and_known_listing():
     assert client.get("/api/drafts/opp-google-sde").status_code == 409
     assert client.get("/api/drafts/does-not-exist").status_code == 404
 
@@ -181,3 +177,48 @@ def test_api_service_auth_and_production_fail_closed(monkeypatch):
     # Production without configured key fails closed (503)
     monkeypatch.delenv("INTERNIQ_BACKEND_API_KEY")
     assert client.get("/api/opportunities").status_code == 503
+
+
+def test_api_workspace_isolation_and_restart_survival(tmp_path, monkeypatch):
+    """Students in separate workspaces never share profiles/drafts/events, and data survives restarts."""
+    import backend.main as backend
+    from tools.schemas import Profile
+    from tools.tracker import ApplicationTracker
+
+    db_file = str(tmp_path / "persistent.db")
+    monkeypatch.setattr(backend, "tracker", ApplicationTracker(db_file))
+
+    backend.tracker.save_profile(
+        Profile(profile_id="prof_a", full_name="Alice Student", email="alice@edu.test", skills=["Python"]),
+        workspace_id="ws_alice",
+    )
+    backend.tracker.save_profile(
+        Profile(profile_id="prof_b", full_name="Bob Student", email="bob@edu.test", skills=["Java"]),
+        workspace_id="ws_bob",
+    )
+
+    draft_a = client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_alice"}).json()
+    draft_b = client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_bob"}).json()
+    assert "Alice Student" in draft_a["coverLetter"]
+    assert "Bob Student" in draft_b["coverLetter"]
+    assert "Bob Student" not in draft_a["coverLetter"]
+
+    # Approve Alice's draft; Bob's remains unapproved
+    put_a = client.put(
+        "/api/drafts/opp-google-sde",
+        headers={"X-Workspace-Id": "ws_alice"},
+        json={"tailoredBullets": draft_a["tailoredBullets"], "coverLetter": draft_a["coverLetter"], "approved": True},
+    )
+    assert put_a.status_code == 200 and put_a.json()["approved"] is True
+    assert client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_bob"}).json()["approved"] is False
+
+    # Simulate backend restart by replacing tracker with a fresh ApplicationTracker pointing to same DB
+    monkeypatch.setattr(backend, "tracker", ApplicationTracker(db_file))
+    restored_a = client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_alice"}).json()
+    assert restored_a["approved"] is True
+    assert "Alice Student" in restored_a["coverLetter"]
+
+    # Deleting Alice's workspace leaves Bob's intact
+    assert client.delete("/api/profile/data", headers={"X-Workspace-Id": "ws_alice"}).status_code == 200
+    assert client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_alice"}).status_code == 409
+    assert "Bob Student" in client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_bob"}).json()["coverLetter"]

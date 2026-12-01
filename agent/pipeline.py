@@ -26,6 +26,7 @@ from tools.tracker import ApplicationTracker
 
 
 class ApplicationState(InternIQAgentState):
+    workspace_id: str = "default"
     reference_date: date | None = None
     max_packets: int = Field(5, ge=1, le=10)
     packets: dict[str, dict[str, Any]] = Field(default_factory=dict)
@@ -285,10 +286,14 @@ def build_application_graph(
             user_confirmed=True, idempotency_key=event_key,
             notes=f"Student confirmed {approval.action} for run {state.run_id}.",
         )
+        ws_id = state.workspace_id or "default"
         draft.approved_at = approval.decided_at
+        tracker.save_approval(approval, workspace_id=ws_id)
         for success in (
-            tracker.save_profile(state.profile), tracker.save_opportunity(listing),
-            tracker.save_draft(draft), tracker.record_event(event),
+            tracker.save_profile(state.profile, workspace_id=ws_id),
+            tracker.save_opportunity(listing, workspace_id=ws_id),
+            tracker.save_draft(draft, workspace_id=ws_id),
+            tracker.record_event(event, workspace_id=ws_id),
         ):
             if not success:
                 raise RuntimeError("Application record could not be persisted")

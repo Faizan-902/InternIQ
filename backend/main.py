@@ -3,7 +3,7 @@ import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
@@ -29,11 +29,13 @@ from tools.ranker import score_opportunity
 from tools.scam_check import check_scam_signals
 from tools.schemas import (
     ApplicationDraft,
+    Approval,
     Listing,
     Preference,
     Profile,
     TrackerEvent,
     TrackerEventType,
+    UserDecision,
 )
 from tools.tracker import ApplicationTracker
 
@@ -83,47 +85,28 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization", "X-InternIQ-Service-Key", "X-InternIQ-Workspace"],
 )
 
-# Persistent SQLite tracker & durable LangGraph workflow service
+# Persistent tracker instance (SQLite locally, or Neon Postgres when INTERNIQ_DATABASE_URL / DATABASE_URL is set)
 DB_PATH = Path(os.getenv("SQLITE_DB_PATH", str(REPO_ROOT / "interniq_app.db")))
-tracker = ApplicationTracker(db_path=str(DB_PATH))
+tracker = ApplicationTracker(
+    db_path=str(DB_PATH),
+    database_url=os.environ.get("INTERNIQ_DATABASE_URL") or os.environ.get("DATABASE_URL"),
+)
 workflow_service = WorkflowService(
     tracker,
     auth_dependency=Depends(require_service_auth),
 )
 app.include_router(workflow_service.router)
 
-# Legacy module-level aliases kept for existing "default" workspace unit tests;
-# per-workspace requests via X-InternIQ-Workspace are isolated inside WORKSPACES.
-CURRENT_PROFILE: Optional[Dict[str, Any]] = None
-CURRENT_PROFILE_MODEL: Profile | None = None
-DRAFTS: dict[str, ApplicationDraft] = {}
-DRAFT_APPROVALS: dict[str, bool] = {}
-CUSTOM_OPPORTUNITIES: list[Listing] = []
-WORKSPACES: dict[str, dict[str, Any]] = {}
-
-
-def _get_workspace_session(workspace_id: str) -> dict[str, Any]:
-    if workspace_id not in WORKSPACES:
-        WORKSPACES[workspace_id] = {
-            "profile_data": None,
-            "profile_model": None,
-            "drafts": {},
-            "draft_approvals": {},
-            "custom_opportunities": [],
-        }
-    return WORKSPACES[workspace_id]
-
-
 # ---------------------------------------------------------------------------
 # Schemas
 # ---------------------------------------------------------------------------
 class IngestRequest(BaseModel):
-    url: Optional[str] = None
-    csv_text: Optional[str] = None
+    url: str | None = None
+    csv_text: str | None = None
 
 
 class DraftUpdateRequest(BaseModel):
-    tailoredBullets: List[str]
+    tailoredBullets: list[str]
     coverLetter: str
     approved: bool = False
 
@@ -135,14 +118,24 @@ class TrackerCreateRequest(BaseModel):
     status: Literal["Saved", "Shortlisted", "Applied", "Interview", "Offer", "Rejected"]
     confirmed: bool = False
     idempotencyKey: str | None = Field(None, min_length=1, max_length=128)
-    notes: Optional[str] = None
+    notes: str | None = None
+
+
+class FeedbackCreateRequest(BaseModel):
+    opportunityId: str
+    label: str = Field(..., min_length=1, max_length=64)
+    reason: str | None = Field(None, max_length=500)
 
 
 # ---------------------------------------------------------------------------
-# Utility Helpers
+# Utility Helpers (Workspace-Scoped; Zero Global Student State)
 # ---------------------------------------------------------------------------
-def load_default_opportunities(workspace_id: str = "default") -> list[dict[str, Any]]:
-    """Evaluate the labelled demonstration corpus using workspace profile facts."""
+def _workspace_profile_id(ws_id: str) -> str:
+    return "default" if ws_id == "default" else f"prof_{ws_id[:24]}"
+
+
+def load_workspace_opportunities(ws_id: str) -> list[dict[str, Any]]:
+    """Evaluate benchmark fixtures + workspace-imported listings using that workspace's profile."""
     fixtures = import_csv(
         (REPO_ROOT / "eval" / "labelled_listings.csv").read_text(encoding="utf-8"),
         source_id="benchmark",
@@ -152,16 +145,15 @@ def load_default_opportunities(workspace_id: str = "default") -> list[dict[str, 
         listing.model_copy(update={"listing_id": aliases[index]}) if index < 3 else listing
         for index, listing in enumerate(fixtures)
     ]
-    if workspace_id == "default":
-        custom = CUSTOM_OPPORTUNITIES
-        profile = CURRENT_PROFILE_MODEL or Profile(profile_id="unconfigured", full_name="", email="")
-    else:
-        session = _get_workspace_session(workspace_id)
-        custom = session["custom_opportunities"]
-        profile = session["profile_model"] or Profile(profile_id=f"unconfigured-{workspace_id}", full_name="", email="")
+    custom_listings = tracker.list_opportunities(workspace_id=ws_id)
+    listings = normalize_dedupe([*custom_listings, *fixtures])
 
-    listings = normalize_dedupe([*fixtures, *custom])
-    preference = Preference(profile_id=profile.profile_id)
+    profile = tracker.get_profile(workspace_id=ws_id) or Profile(
+        profile_id=_workspace_profile_id(ws_id), full_name="", email=""
+    )
+    preference = tracker.get_preference(profile_id=profile.profile_id, workspace_id=ws_id) or Preference(
+        profile_id=profile.profile_id
+    )
     opportunities = []
     for listing in listings:
         eligibility = check_eligibility(listing, profile, preference)
@@ -205,10 +197,11 @@ def load_default_opportunities(workspace_id: str = "default") -> list[dict[str, 
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
 async def health_check():
+    db_status = "neon_postgres_ready" if tracker.backend.dialect == "postgres" else "sqlite_ready"
     return {
         "status": "healthy",
         "timestamp": datetime.utcnow().isoformat(),
-        "database": "sqlite_ready",
+        "database": db_status,
         "agent_runtime": "langgraph_active",
         "checkpointer": "sqlite_durable" if workflow_service.checkpointer is not None else "in_memory",
         "auth_configured": bool(os.getenv("INTERNIQ_BACKEND_API_KEY", "").strip()),
@@ -217,10 +210,8 @@ async def health_check():
 
 @app.post("/api/profile/upload", dependencies=[Depends(require_service_auth)])
 async def upload_resume(request: Request, file: UploadFile = File(...)):
-    """Parses PDF or DOCX resume using tools.parser and returns structured profile."""
-    global CURRENT_PROFILE, CURRENT_PROFILE_MODEL
-    workspace_id = extract_workspace_id(request)
-
+    """Parses PDF or DOCX resume using tools.parser and persists under the active workspace."""
+    ws_id = extract_workspace_id(request)
     filename = file.filename or "resume.pdf"
     ext = Path(filename).suffix.lower()
     if ext not in [".pdf", ".docx"]:
@@ -235,7 +226,17 @@ async def upload_resume(request: Request, file: UploadFile = File(...)):
         )
 
     try:
-        profile_obj = parse_profile(content, filename)
+        profile_obj = parse_profile(content, filename, profile_id=_workspace_profile_id(ws_id))
+        tracker.save_profile(profile_obj, workspace_id=ws_id)
+        if tracker.get_preference(profile_id=profile_obj.profile_id, workspace_id=ws_id) is None:
+            tracker.save_preference(
+                Preference(
+                    profile_id=profile_obj.profile_id,
+                    target_roles=["SDE Intern", "AI / ML Intern"],
+                    locations=["Bengaluru", "Remote"],
+                ),
+                workspace_id=ws_id,
+            )
         edu = profile_obj.education[0] if profile_obj.education else None
         parsed_data = {
             "name": profile_obj.full_name,
@@ -253,18 +254,8 @@ async def upload_resume(request: Request, file: UploadFile = File(...)):
             "profileConfirmed": False,
             "rawFilename": filename,
             "factsCount": len(profile_obj.confirmed_facts),
+            "factsConfirmedByUser": all(f.confirmed_by_user for f in profile_obj.confirmed_facts) if profile_obj.confirmed_facts else False,
         }
-        if workspace_id == "default":
-            CURRENT_PROFILE_MODEL = profile_obj
-            DRAFTS.clear()
-            DRAFT_APPROVALS.clear()
-            CURRENT_PROFILE = parsed_data
-        else:
-            session = _get_workspace_session(workspace_id)
-            session["profile_model"] = profile_obj
-            session["drafts"].clear()
-            session["draft_approvals"].clear()
-            session["profile_data"] = parsed_data
         return JSONResponse(content=parsed_data)
     except Exception as exc:
         raise HTTPException(
@@ -273,14 +264,9 @@ async def upload_resume(request: Request, file: UploadFile = File(...)):
 
 
 @app.post("/api/sources/ingest", dependencies=[Depends(require_service_auth)])
-async def ingest_source(payload: IngestRequest, request: Request):
-    """Validates user-submitted URLs or CSV text scoped to workspace."""
-    workspace_id = extract_workspace_id(request)
-    target_custom = (
-        CUSTOM_OPPORTUNITIES
-        if workspace_id == "default"
-        else _get_workspace_session(workspace_id)["custom_opportunities"]
-    )
+async def ingest_source(request: Request, payload: IngestRequest):
+    """Validates user-submitted URLs or CSV text and persists into workspace storage."""
+    ws_id = extract_workspace_id(request)
 
     if payload.url:
         is_safe, reason = validate_safe_url(payload.url)
@@ -289,17 +275,16 @@ async def ingest_source(payload: IngestRequest, request: Request):
                 status_code=400,
                 detail=f"URL rejected by security guardrail: {reason}",
             )
-        target_custom.append(
-            Listing(
-                listing_id=str(uuid4()),
-                source_id="url",
-                source_record_id=payload.url,
-                canonical_url=payload.url,
-                title="Imported opportunity",
-                organization="",
-                description="",
-            )
+        listing = Listing(
+            listing_id=str(uuid4()),
+            source_id="url",
+            source_record_id=payload.url,
+            canonical_url=payload.url,
+            title="Imported opportunity",
+            organization="",
+            description="",
         )
+        tracker.save_opportunity(listing, workspace_id=ws_id)
         return {"status": "success", "message": "URL stored. Employer metadata and eligibility require review."}
 
     if payload.csv_text:
@@ -311,7 +296,8 @@ async def ingest_source(payload: IngestRequest, request: Request):
             raise HTTPException(422, "CSV could not be parsed") from exc
         if not listings or len(listings) > 200:
             raise HTTPException(422, "CSV must contain between 1 and 200 listings")
-        target_custom[:] = normalize_dedupe([*target_custom, *listings])
+        for item in listings:
+            tracker.save_opportunity(item, workspace_id=ws_id)
         return {"status": "success", "count": len(listings), "message": "CSV records imported."}
 
     return {"status": "noop", "message": "No input provided"}
@@ -319,39 +305,35 @@ async def ingest_source(payload: IngestRequest, request: Request):
 
 @app.get("/api/opportunities", dependencies=[Depends(require_service_auth)])
 async def get_opportunities(request: Request):
-    """Returns vetted and ranked internship opportunities."""
-    workspace_id = extract_workspace_id(request)
-    opps = load_default_opportunities(workspace_id=workspace_id)
+    """Returns vetted and ranked internship opportunities for the current workspace."""
+    ws_id = extract_workspace_id(request)
+    opps = load_workspace_opportunities(ws_id)
     return JSONResponse(content=opps)
 
 
-def draft_context(opp_id: str, workspace_id: str = "default") -> tuple[Listing, Profile, dict, dict]:
-    target = next((item for item in load_default_opportunities(workspace_id=workspace_id) if item["id"] == opp_id), None)
+def _draft_context(opp_id: str, ws_id: str) -> tuple[Listing, Profile]:
+    target = next(
+        (item for item in load_workspace_opportunities(ws_id) if item["id"] == opp_id),
+        None,
+    )
     if target is None:
         raise HTTPException(status_code=404, detail="Opportunity not found")
-    if workspace_id == "default":
-        profile = CURRENT_PROFILE_MODEL
-        drafts = DRAFTS
-        approvals = DRAFT_APPROVALS
-    else:
-        session = _get_workspace_session(workspace_id)
-        profile = session["profile_model"]
-        drafts = session["drafts"]
-        approvals = session["draft_approvals"]
-
+    profile = tracker.get_profile(workspace_id=ws_id)
     if profile is None:
         raise HTTPException(status_code=409, detail="Upload a resume before generating an application packet")
     listing = Listing.model_validate(target["listing"])
-    return listing, profile, drafts, approvals
+    return listing, profile
 
 
 @app.get("/api/drafts/{opp_id}", dependencies=[Depends(require_service_auth)])
 async def get_draft(opp_id: str, request: Request):
-    """Generate and audit assertions against the uploaded profile."""
-    workspace_id = extract_workspace_id(request)
-    listing, profile, drafts, approvals = draft_context(opp_id, workspace_id=workspace_id)
-    draft = drafts.get(opp_id) or generate_application_draft(listing, profile)
-    drafts[opp_id] = draft
+    """Generate/load and audit assertions against the workspace's persisted profile."""
+    ws_id = extract_workspace_id(request)
+    listing, profile = _draft_context(opp_id, ws_id)
+    draft = tracker.get_draft_for_opportunity(opp_id, workspace_id=ws_id)
+    if draft is None:
+        draft = generate_application_draft(listing, profile)
+        tracker.save_draft(draft, workspace_id=ws_id)
     return {
         "opportunityId": opp_id,
         "version": draft.version,
@@ -360,29 +342,44 @@ async def get_draft(opp_id: str, request: Request):
         "generationMetadata": draft.generation_metadata,
         "profileFactsVerified": draft.is_fully_grounded,
         "unsupportedClaimCount": draft.unsupported_claim_count,
-        "approved": approvals.get(opp_id, False),
+        "approved": draft.approved_at is not None,
     }
 
 
 @app.put("/api/drafts/{opp_id}", dependencies=[Depends(require_service_auth)])
 async def update_draft(opp_id: str, payload: DraftUpdateRequest, request: Request):
-    """Audit edited assertions before allowing approval, then retain the draft."""
-    workspace_id = extract_workspace_id(request)
-    listing, profile, drafts, approvals = draft_context(opp_id, workspace_id=workspace_id)
-    previous = drafts.get(opp_id) or generate_application_draft(listing, profile)
+    """Audit edited assertions before allowing approval, then persist draft and approval in DB."""
+    ws_id = extract_workspace_id(request)
+    listing, profile = _draft_context(opp_id, ws_id)
+    previous = tracker.get_draft_for_opportunity(opp_id, workspace_id=ws_id) or generate_application_draft(listing, profile)
+    now = datetime.utcnow()
     edited = previous.model_copy(
         deep=True,
         update={
             "tailored_resume_bullets": payload.tailoredBullets,
             "cover_letter": payload.coverLetter,
             "version": previous.version + 1,
+            "approved_at": now if payload.approved else None,
         },
     )
     ClaimVerifier(profile, listing).audit_draft(edited)
     if payload.approved and not edited.is_fully_grounded:
         raise HTTPException(status_code=422, detail="Approval requires profile-grounded claims")
-    drafts[opp_id] = edited
-    approvals[opp_id] = payload.approved
+
+    tracker.save_opportunity(listing, workspace_id=ws_id)
+    tracker.save_draft(edited, workspace_id=ws_id)
+    if payload.approved:
+        tracker.save_approval(
+            Approval(
+                run_id=f"draft_{edited.draft_id}",
+                opportunity_id=opp_id,
+                action="save_draft",
+                user_decision=UserDecision.APPROVE,
+                decided_at=now,
+                approval_token=f"tok_{uuid4().hex[:12]}",
+            ),
+            workspace_id=ws_id,
+        )
     return {
         "opportunityId": opp_id,
         "version": edited.version,
@@ -390,16 +387,17 @@ async def update_draft(opp_id: str, payload: DraftUpdateRequest, request: Reques
         "approved": payload.approved,
         "profileFactsVerified": edited.is_fully_grounded,
         "unsupportedClaimCount": edited.unsupported_claim_count,
-        "updatedAt": datetime.utcnow().isoformat(),
+        "updatedAt": now.isoformat(),
     }
 
 
 @app.get("/api/tracker/events", dependencies=[Depends(require_service_auth)])
-async def list_tracker_events():
-    """Lists tracked application statuses from SQLite."""
+async def list_tracker_events(request: Request):
+    """Lists tracked application statuses from workspace persistence."""
+    ws_id = extract_workspace_id(request)
     items = []
-    for event in tracker.get_events():
-        listing = tracker.get_opportunity(event["opportunity_id"])
+    for event in tracker.get_events(workspace_id=ws_id):
+        listing = tracker.get_opportunity(event["opportunity_id"], workspace_id=ws_id)
         items.append({
             "id": event["event_id"],
             "opportunityId": event["opportunity_id"],
@@ -413,18 +411,22 @@ async def list_tracker_events():
 
 
 @app.post("/api/tracker/events", dependencies=[Depends(require_service_auth)])
-async def record_tracker_event(payload: TrackerCreateRequest):
-    """Persist an explicitly confirmed event through the idempotent tracker."""
+async def record_tracker_event(payload: TrackerCreateRequest, request: Request):
+    """Persist an explicitly confirmed event through the idempotent workspace tracker."""
+    ws_id = extract_workspace_id(request)
     if not payload.confirmed:
         raise HTTPException(422, "Student confirmation is required")
     event_id = str(uuid4())
     key = payload.idempotencyKey or event_id
-    existing = next((event for event in tracker.get_events() if event["idempotency_key"] == key), None)
+    existing = next(
+        (event for event in tracker.get_events(workspace_id=ws_id) if event["idempotency_key"] == key),
+        None,
+    )
     if existing:
         if existing["opportunity_id"] != payload.opportunityId or existing["event_type"] != payload.status.lower():
             raise HTTPException(409, "Idempotency key is already used for another event")
-        return next(item for item in await list_tracker_events() if item["id"] == existing["event_id"])
-    if tracker.get_opportunity(payload.opportunityId) is None:
+        return next(item for item in await list_tracker_events(request) if item["id"] == existing["event_id"])
+    if tracker.get_opportunity(payload.opportunityId, workspace_id=ws_id) is None:
         tracker.save_opportunity(
             Listing(
                 listing_id=payload.opportunityId,
@@ -434,7 +436,8 @@ async def record_tracker_event(payload: TrackerCreateRequest):
                 title=payload.role,
                 organization=payload.company,
                 description="",
-            )
+            ),
+            workspace_id=ws_id,
         )
     tracker.record_event(
         TrackerEvent(
@@ -444,24 +447,32 @@ async def record_tracker_event(payload: TrackerCreateRequest):
             user_confirmed=True,
             idempotency_key=key,
             notes=payload.notes,
-        )
+        ),
+        workspace_id=ws_id,
     )
-    return next(item for item in await list_tracker_events() if item["id"] == event_id)
+    return next(item for item in await list_tracker_events(request) if item["id"] == event_id)
+
+
+@app.post("/api/feedback", dependencies=[Depends(require_service_auth)])
+async def create_feedback(payload: FeedbackCreateRequest, request: Request):
+    ws_id = extract_workspace_id(request)
+    fb_id = tracker.save_feedback(
+        payload.opportunityId, payload.label, payload.reason, workspace_id=ws_id
+    )
+    return {"id": fb_id, "workspaceId": ws_id}
+
+
+@app.get("/api/workspace/export", dependencies=[Depends(require_service_auth)])
+async def export_workspace(request: Request):
+    ws_id = extract_workspace_id(request)
+    return tracker.export_all_user_data(workspace_id=ws_id)
 
 
 @app.delete("/api/workspaces/{workspace_id}", dependencies=[Depends(require_service_auth)])
 async def delete_workspace(workspace_id: str):
-    """Deletes workspace session state, LangGraph checkpoints, and FAISS embeddings."""
+    """Deletes workspace persistence rows, LangGraph checkpoints, and FAISS embeddings."""
     deleted_runs = await workflow_service.purge_workspace(workspace_id)
-    WORKSPACES.pop(workspace_id, None)
-    if workspace_id == "default":
-        global CURRENT_PROFILE, CURRENT_PROFILE_MODEL
-        CURRENT_PROFILE = None
-        CURRENT_PROFILE_MODEL = None
-        DRAFTS.clear()
-        DRAFT_APPROVALS.clear()
-        CUSTOM_OPPORTUNITIES.clear()
-        tracker.delete_all_user_data()
+    tracker.delete_all_user_data(workspace_id=workspace_id)
     return {
         "status": "deleted",
         "workspaceId": workspace_id,
@@ -471,23 +482,15 @@ async def delete_workspace(workspace_id: str):
 
 @app.delete("/api/profile/data", dependencies=[Depends(require_service_auth)])
 async def wipe_profile_data(request: Request):
-    """DPDP compliance: wipes workspace checkpoints, FAISS vectors, and SQLite data."""
-    global CURRENT_PROFILE, CURRENT_PROFILE_MODEL
-    workspace_id = extract_workspace_id(request)
-    deleted_runs = await workflow_service.purge_workspace(workspace_id)
-    WORKSPACES.pop(workspace_id, None)
-    if workspace_id == "default":
-        tracker.delete_all_user_data()
-        CURRENT_PROFILE = None
-        CURRENT_PROFILE_MODEL = None
-        DRAFTS.clear()
-        DRAFT_APPROVALS.clear()
-        CUSTOM_OPPORTUNITIES.clear()
+    """DPDP compliance: wipes workspace checkpoints, FAISS vectors, and database rows."""
+    ws_id = extract_workspace_id(request)
+    deleted_runs = await workflow_service.purge_workspace(ws_id)
+    tracker.delete_all_user_data(workspace_id=ws_id)
     return {
         "status": "deleted",
-        "workspaceId": workspace_id,
+        "workspaceId": ws_id,
         "deletedRuns": deleted_runs,
-        "message": "All student profile data wiped successfully in compliance with DPDP regulations.",
+        "message": "Workspace data wiped successfully in compliance with DPDP regulations.",
     }
 
 

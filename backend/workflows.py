@@ -1,8 +1,9 @@
-"""Streaming workflow runs with durable SQLite checkpoints, workspace isolation, and explicit resume."""
+"""Streaming workflow runs with durable persistence, workspace isolation, and explicit resume."""
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -25,18 +26,30 @@ from tools.packet import build_application_packet
 from tools.schemas import ApplicationDraft, Approval, Listing, Preference, Profile, ScoreBreakdown
 from tools.tracker import ApplicationTracker
 
+WORKSPACE_COOKIE = "interniq_workspace"
 WORKSPACE_RE = re.compile(r"^[a-zA-Z0-9._:-]{1,128}$")
 
 
 def extract_workspace_id(request: Request | None) -> str:
+    """Resolve workspace identity from X-InternIQ-Workspace, X-Workspace-Id, or session cookie."""
     if request is None:
         return "default"
-    raw = (request.headers.get("x-interniq-workspace") or "").strip()
-    if not raw:
-        return "default"
-    if not WORKSPACE_RE.match(raw):
-        raise HTTPException(400, "Invalid workspace identifier")
-    return raw
+    raw = (
+        request.headers.get("x-interniq-workspace")
+        or request.headers.get("x-workspace-id")
+        or ""
+    ).strip()
+    if raw:
+        if not WORKSPACE_RE.match(raw):
+            raise HTTPException(400, "Invalid workspace identifier")
+        return raw
+    token = request.cookies.get(WORKSPACE_COOKIE)
+    if token and re.fullmatch(r"[a-f0-9]{64}", token):
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return "default"
+
+
+resolve_workspace_id = extract_workspace_id
 
 
 class WorkflowRequest(BaseModel):
@@ -74,7 +87,10 @@ class WorkflowService:
         ckpt_path = checkpoint_db_path or (
             f"{tracker.db_path}.checkpoints.db" if tracker.db_path != ":memory:" else ":memory:"
         )
-        self.checkpointer = HybridSqliteCheckpointer(ckpt_path) if ckpt_path != ":memory:" else None
+        if getattr(getattr(tracker, "backend", None), "dialect", None) == "postgres":
+            self.checkpointer = tracker.create_checkpointer()
+        else:
+            self.checkpointer = HybridSqliteCheckpointer(ckpt_path) if ckpt_path != ":memory:" else None
         self.memory_manager = memory_manager or AgentMemoryManager(
             tracker=tracker,
             faiss_index_path=(
@@ -102,6 +118,15 @@ class WorkflowService:
             run_id = str(uuid4())
             thread_id = f"{workspace_id}:{run_id}"
             config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 40}
+            self.tracker.save_profile(payload.profile, workspace_id=workspace_id)
+            self.tracker.save_preference(payload.preference, workspace_id=workspace_id)
+            self.tracker.save_run(
+                run_id,
+                payload.profile.profile_id,
+                "running",
+                goal=", ".join(payload.preference.target_roles),
+                workspace_id=workspace_id,
+            )
             run_meta = {
                 "config": config,
                 "lock": Lock(),
@@ -112,7 +137,7 @@ class WorkflowService:
             }
             with self._runs_lock:
                 self.runs[run_id] = run_meta
-            if self.checkpointer is not None:
+            if hasattr(self.checkpointer, "aregister_run"):
                 await self.checkpointer.aregister_run(
                     run_id=run_id,
                     workspace_id=workspace_id,
@@ -120,7 +145,10 @@ class WorkflowService:
                     profile_id=payload.profile.profile_id,
                     status="running",
                 )
-            return self.stream(run_id, {"run_id": run_id, **payload.model_dump()})
+            return self.stream(
+                run_id,
+                {"run_id": run_id, "workspace_id": workspace_id, **payload.model_dump()},
+            )
 
         @self.router.get("/api/agent/runs/{run_id}")
         async def get_run_status(run_id: str, request: Request):
@@ -254,7 +282,14 @@ class WorkflowService:
                 raise HTTPException(409, "A decision is already being processed")
 
             run["status"] = "resuming"
-            if self.checkpointer is not None:
+            if run.get("profile_id"):
+                self.tracker.save_run(
+                    run_id,
+                    run["profile_id"],
+                    "resuming",
+                    workspace_id=run["workspace_id"],
+                )
+            if hasattr(self.checkpointer, "aupdate_run_status"):
                 await self.checkpointer.aupdate_run_status(run_id, "resuming")
             payload.decided_at = datetime.utcnow()
             approval_data = Approval(
@@ -273,10 +308,11 @@ class WorkflowService:
             run = await self._resolve_run(run_id, workspace_id)
             if run["status"] in {"running", "resuming"}:
                 raise HTTPException(409, "Wait for the active operation to finish")
-            if self.checkpointer is not None:
+            if hasattr(self.checkpointer, "adelete_run_records"):
                 await self.checkpointer.adelete_run_records(run_id)
             elif self.graph.checkpointer is not None:
                 await self.graph.checkpointer.adelete_thread(run["thread_id"])
+            self.tracker.delete_run(run_id, workspace_id=workspace_id)
             with self._runs_lock:
                 self.runs.pop(run_id, None)
             return {"status": "deleted"}
@@ -289,14 +325,16 @@ class WorkflowService:
                 raise HTTPException(404, "Run not found")
             return run
 
-        if self.checkpointer is None:
+        stored = (
+            await self.checkpointer.aget_run(run_id)
+            if hasattr(self.checkpointer, "aget_run")
+            else self.tracker.get_run(run_id, workspace_id=workspace_id)
+        )
+        if stored is None or stored.get("workspace_id", workspace_id) != workspace_id:
             raise HTTPException(404, "Run not found")
 
-        stored = await self.checkpointer.aget_run(run_id)
-        if stored is None or stored["workspace_id"] != workspace_id:
-            raise HTTPException(404, "Run not found")
-
-        config = {"configurable": {"thread_id": stored["thread_id"]}, "recursion_limit": 40}
+        thread_id = stored.get("thread_id") or f"{workspace_id}:{run_id}"
+        config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 40}
         snapshot = await self.graph.aget_state(config)
         if not snapshot or not snapshot.values:
             raise HTTPException(404, "Run checkpoint no longer exists")
@@ -309,9 +347,9 @@ class WorkflowService:
             "config": config,
             "lock": Lock(),
             "status": status,
-            "workspace_id": stored["workspace_id"],
+            "workspace_id": stored.get("workspace_id", workspace_id),
             "profile_id": stored.get("profile_id"),
-            "thread_id": stored["thread_id"],
+            "thread_id": thread_id,
         }
         with self._runs_lock:
             self.runs.setdefault(run_id, reconstructed)
@@ -325,13 +363,19 @@ class WorkflowService:
                     raise HTTPException(409, "Wait for active workflow operations to finish before deletion")
 
         deleted_runs: list[str] = []
-        if self.checkpointer is not None:
+        if hasattr(self.checkpointer, "adelete_workspace"):
             deleted_runs = await self.checkpointer.adelete_workspace(workspace_id)
+        elif self.graph.checkpointer is not None:
+            for stored in self.tracker.list_runs(workspace_id=workspace_id):
+                rid = stored["run_id"]
+                await self.graph.checkpointer.adelete_thread(f"{workspace_id}:{rid}")
+                self.tracker.delete_run(rid, workspace_id=workspace_id)
+                deleted_runs.append(rid)
 
         with self._runs_lock:
             for run_id, run in list(self.runs.items()):
                 if run.get("workspace_id") == workspace_id:
-                    if self.checkpointer is None and self.graph.checkpointer is not None:
+                    if not hasattr(self.checkpointer, "adelete_workspace") and self.graph.checkpointer is not None:
                         await self.graph.checkpointer.adelete_thread(run["thread_id"])
                     self.runs.pop(run_id, None)
                     if run_id not in deleted_runs:
@@ -342,6 +386,8 @@ class WorkflowService:
 
     def stream(self, run_id: str, input_state: Any, *, lock_acquired: bool = False):
         run = self.runs[run_id]
+        ws_id = run["workspace_id"]
+        profile_id = run.get("profile_id")
         timeout_sec = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "30"))
 
         async def events():
@@ -350,7 +396,9 @@ class WorkflowService:
                     async for update in self.graph.astream(input_state, run["config"], stream_mode="updates"):
                         if "__interrupt__" in update:
                             run["status"] = "awaiting_approval"
-                            if self.checkpointer is not None:
+                            if profile_id:
+                                self.tracker.save_run(run_id, profile_id, "awaiting_approval", workspace_id=ws_id)
+                            if hasattr(self.checkpointer, "aupdate_run_status"):
                                 await self.checkpointer.aupdate_run_status(run_id, "awaiting_approval")
                             event = {
                                 "type": "approval_required",
@@ -363,22 +411,30 @@ class WorkflowService:
                         yield f"data: {json.dumps(jsonable_encoder(event))}\n\n"
                     if run["status"] != "awaiting_approval":
                         run["status"] = "complete"
-                        if self.checkpointer is not None:
+                        if profile_id:
+                            self.tracker.save_run(run_id, profile_id, "complete", workspace_id=ws_id)
+                        if hasattr(self.checkpointer, "aupdate_run_status"):
                             await self.checkpointer.aupdate_run_status(run_id, "complete")
                         yield f'data: {json.dumps({"type": "complete", "runId": run_id})}\n\n'
             except TimeoutError:
                 run["status"] = "timed_out"
-                if self.checkpointer is not None:
+                if profile_id:
+                    self.tracker.save_run(run_id, profile_id, "timed_out", workspace_id=ws_id)
+                if hasattr(self.checkpointer, "aupdate_run_status"):
                     await self.checkpointer.aupdate_run_status(run_id, "timed_out")
                 yield f'data: {json.dumps({"type": "error", "runId": run_id, "message": "Workflow timed out safely within budget."})}\n\n'
             except asyncio.CancelledError:
                 run["status"] = "disconnected"
-                if self.checkpointer is not None:
+                if profile_id:
+                    self.tracker.save_run(run_id, profile_id, "disconnected", workspace_id=ws_id)
+                if hasattr(self.checkpointer, "aupdate_run_status"):
                     await self.checkpointer.aupdate_run_status(run_id, "disconnected")
                 raise
             except Exception:
                 run["status"] = "failed"
-                if self.checkpointer is not None:
+                if profile_id:
+                    self.tracker.save_run(run_id, profile_id, "failed", workspace_id=ws_id)
+                if hasattr(self.checkpointer, "aupdate_run_status"):
                     await self.checkpointer.aupdate_run_status(run_id, "failed")
                 yield f'data: {json.dumps({"type": "error", "runId": run_id, "message": "Workflow failed. Review the input and start another run."})}\n\n'
             finally:
