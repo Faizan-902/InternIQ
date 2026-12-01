@@ -2,7 +2,7 @@ import { validPacketSeal } from '../../../server/packetSeal';
 import { mergeListings } from '../../../server/portal';
 import { trackerRecords } from '../../../server/records';
 import { cookies } from 'next/headers';
-import { getPythonBackendUrl, getWorkspaceContext } from '../../../server/pythonBackend';
+import { getPythonBackendUrl, getWorkspaceContext } from '../../../server/workflow/client';
 import { COOKIE, database, saveSchema, SESSION_SECONDS, sessionToken, tokenHash, validToken } from '../../../server/workspace';
 
 export const runtime = 'nodejs';

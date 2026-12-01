@@ -1,6 +1,6 @@
-import { recordDecision, saveTrackerNotes, deleteTrackerRecord } from '../../lib/portalApi';
+import { recordDecision, saveTrackerNotes, deleteTrackerRecord } from '../../lib/api/tracker';
 import { useState } from 'react';
-import { Modal } from '../Modal';
+import { Modal } from '../../components/Modal';
 import { deadlineLabel, downloadResume } from '../../lib/downloadResume';
 import { useAppStore } from '../../store/useAppStore';
 import type { ApplicationStatus, TrackerItem } from '../../types';

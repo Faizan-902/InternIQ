@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Modal } from '../Modal';
+import { Modal } from '../../components/Modal';
 import { resumeIdentity } from '../../lib/downloadResume';
-import { recordDecision, requestPacket, submitRunDecision } from '../../lib/portalApi';
+import { recordDecision } from '../../lib/api/tracker';
+import { requestPacket, submitRunDecision } from '../../lib/api/packets';
 import { useAppStore } from '../../store/useAppStore';
 
 export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; onClose?: () => void }) {

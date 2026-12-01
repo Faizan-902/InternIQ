@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { recordDecision, requestPacket, submitRunDecision } from '../../lib/portalApi';
+import { recordDecision } from '../../lib/api/tracker';
+import { requestPacket, submitRunDecision } from '../../lib/api/packets';
 import { downloadResume, resumeIdentity } from '../../lib/downloadResume';
-import { Modal } from '../Modal';
+import { Modal } from '../../components/Modal';
 
 export function PortalApplyView() {
   const {

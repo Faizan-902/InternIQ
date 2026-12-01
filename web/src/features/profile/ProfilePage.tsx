@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, FileText } from 'lucide-react';
-import { addSource, runDiscovery, uploadResume } from '../../lib/portalApi';
+import { addSource, uploadResume } from '../../lib/api/profile';
+import { runDiscovery } from '../../lib/api/discovery';
 import { useAppStore } from '../../store/useAppStore';
 
 export function PortalProfileView() {

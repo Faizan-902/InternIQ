@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { installWorkspaceFlush } from '../lib/workspaceSync';
-import { useAppStore, workspaceSnapshot } from '../store/useAppStore';
+import { installWorkspaceFlush } from '../../lib/workspaceSync';
+import { useAppStore, workspaceSnapshot } from '../../store/useAppStore';
 
 type StoredWorkspace = { snapshot: ReturnType<typeof workspaceSnapshot> | null; revision: number };
 async function checked(response: Response) {
