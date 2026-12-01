@@ -37,14 +37,38 @@ export async function extractResume(file: File): Promise<StudentProfile> {
   return profileFromText(text.slice(0, 50_000), file.name);
 }
 
+function extractEducationBlock(text: string): string {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const start = lines.findIndex((line) => /^(?:education|academic background|academics)\b/i.test(line));
+  if (start < 0) return '';
+  const collected: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^(?:skills|technical skills|projects?|experience|internships?|certifications?|achievements?|languages?|references)\b\s*:?$/i.test(line)) break;
+    collected.push(line);
+    if (collected.length >= 12) break;
+  }
+  return collected.join('\n');
+}
+
 function profileFromText(text: string, name: string): StudentProfile {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(line => !!line && !/^-+\s*\d+\s+of\s+\d+\s*-+$/i.test(line));
   const fullName = lines.slice(0, 5).find((line) => /^[\p{L}][\p{L} .'-]{2,58}$/u.test(line) && !/resume|profile|education|portfolio|curriculum/i.test(line)) || '';
   const degree = text.match(/\b(?:B\.?\s*Tech|B\.?\s*Sc|B\.?\s*E\.?|BCA|M\.?\s*Tech|MCA|Bachelor of (?:Science|Technology|Engineering)|Master of (?:Science|Technology))\b/i)?.[0] || '';
-  const branch = degree
-    ? text.match(/\b(?:Computer Science(?: and Engineering)?|Information Technology|Artificial Intelligence|Data Science|Electronics(?: and Communication)?|Mechanical Engineering|Civil Engineering)\b/i)?.[0]
+  const eduText = extractEducationBlock(text);
+  const branchScope = eduText || text;
+  const branchMatch =
+    branchScope.match(/\b(?:Computer Science(?:\s*(?:&|and)\s*Engineering)?|Information Technology|Artificial Intelligence(?:\s*(?:&|and)\s*Machine Learning)?|Machine Learning|Data Science|Electronics(?:\s*(?:&|and)\s*Communication)?(?:\s*Engineering)?|Mechanical Engineering|Civil Engineering)\b/i)?.[0]
+    || (degree ? branchScope.match(/\b(?:CSE|AI\s*(?:&|\/)\s*ML|AIML|ECE)\b/i)?.[0] : undefined);
+  const branch = branchMatch
+    ? (/^cse$/i.test(branchMatch) ? 'Computer Science'
+      : /^(?:ai\s*(?:&|\/)\s*ml|aiml)$/i.test(branchMatch) ? 'Artificial Intelligence'
+      : /^ece$/i.test(branchMatch) ? 'Electronics and Communication'
+      : branchMatch)
     : undefined;
-  const year = text.match(/\b(?:expected(?: graduation)?|graduat(?:e|ion|ing)|class of)\s*:?\s*(20\d{2})\b/i)?.[1];
+  const explicitYear = text.match(/\b(?:expected(?:\s+graduation)?|graduat(?:e|ion|ing)|class\s+of)\s*:?\s*(?:[A-Za-z]+\s+)?(20\d{2})\b/i)?.[1];
+  const eduRangeYear = (eduText || text.match(/[^\n]*(?:B\.?\s*Tech|B\.?\s*Sc|B\.?\s*E\.?|BCA|M\.?\s*Tech|MCA|Bachelor|Master)[^\n]*/i)?.[0] || '')
+    .match(/\b20\d{2}\s*[-–—to]+\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(20\d{2})\b/i)?.[1];
+  const year = explicitYear || eduRangeYear;
   const gpa = text.match(/\b(?:CGPA|GPA)\s*:?\s*(\d+(?:\.\d+)?)\s*\/\s*(4(?:\.0)?|10(?:\.0)?)\b/i);
   const skills = vocabulary.filter((skill) => {
     const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

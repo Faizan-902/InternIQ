@@ -23,18 +23,21 @@ export function buildWorkflowPayload(
       skills_used: [],
     }));
 
+  const hasEducation = Boolean(
+    profile.degree || profile.branch || profile.institution || profile.graduationYear || profile.gpa !== undefined,
+  );
   const pyProfile = {
     profile_id: profileId,
     full_name: profile.name || 'Student',
     email: profile.email || '',
     education:
-      confirmed && profile.graduationYear
+      confirmed && hasEducation
         ? [
             {
               degree: profile.degree,
               branch: profile.branch || undefined,
               institution: profile.institution || '',
-              graduation_year: profile.graduationYear,
+              graduation_year: profile.graduationYear ?? null,
               cgpa: profile.gpa,
               max_cgpa: profile.gpaScale ?? 10.0,
               is_verified: true,

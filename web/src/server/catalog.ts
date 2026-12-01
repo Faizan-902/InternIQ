@@ -18,7 +18,7 @@ const entries = [
 export const catalog: ListingSource[] = entries.map(([id, company, role, location, url, skills], index) => ({
   id: `catalog-${id}`, company, role, location, url, source: 'catalog',
   description: `Curated practice opportunity for ${role} at ${company}. The link leads to the employer's careers site. The deadline and requirements belong to the practice scenario. Confirm current openings directly with the employer.`,
-  requiredSkills: skills.split(','), eligibleYears: [2026, 2027, 2028],
+  requiredSkills: skills.split(','), eligibleYears: [2026, 2027, 2028, 2029],
   branches: ['Computer Science', 'Information Technology', 'Artificial Intelligence', 'Data Science'],
   deadlineDate: `2026-12-${String(12 + index).padStart(2, '0')}`,
 }));
