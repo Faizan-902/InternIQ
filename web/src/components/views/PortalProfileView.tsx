@@ -455,12 +455,14 @@ export function PortalProfileView() {
           <label className="inline-check">
             <input
               type="checkbox"
-              checked={Boolean(profile.useFeedbackWeights)}
-              onChange={(e) => updateProfile({ useFeedbackWeights: e.target.checked })}
+              checked={false}
+              disabled
+              aria-describedby="hosted-ranking-policy"
             />
-            Opt in to feedback-adjusted ranking weights
+            Feedback-adjusted weights (Python workflow only)
           </label>
         </div>
+        <p className="match-note" id="hosted-ranking-policy">The hosted portal uses the fixed documented ranking weights. Feedback-based adjustment and automated re-planning are not active in this interface.</p>
       </fieldset>
 
       <div className="portal-inline-actions" style={{ marginBottom: 14 }}>

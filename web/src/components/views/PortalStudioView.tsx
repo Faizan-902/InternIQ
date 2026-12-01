@@ -18,6 +18,7 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
       if (!mounted) return;
       setBullets(packet.tailoredBullets.join('\n'));
       setLetter(packet.coverLetter);
+      setWorking(false);
       updatePacket(packet);
     }).catch((error: Error) => { if (mounted) setError(error.message); })
       .finally(() => { if (mounted) setWorking(false); });
@@ -33,7 +34,7 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
         coverLetter: letter,
       });
       const approved = approve && packet.profileFactsVerified;
-      updatePacket({ ...packet, approved });
+      updatePacket(packet);
       if (approve && !approved) {
         setError(`Review unsupported edits before approval: ${packet.audit?.slice(0, 3).join(' · ') || 'The draft lacks verified evidence.'}`);
         return;
@@ -58,6 +59,8 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
     </> : <>
       <label>Tailored résumé bullets<textarea rows={7} value={bullets} onChange={(event) => setBullets(event.target.value)} disabled={working} /></label>
       <label>Cover letter draft<textarea rows={9} value={letter} onChange={(event) => setLetter(event.target.value)} disabled={working} /></label>
+      {existing?.generationMetadata && <p className="match-note">Generation: {String(existing.generationMetadata.backend || 'deterministic')}{existing.generationMetadata.backend === 'deterministic' && ' (profile-grounded template; no hosted LLM)'}.</p>}
+      {!!existing?.audit?.length && <details><summary>Claim audit</summary><ul>{existing.audit.map((note, index) => <li key={index}>{note}</li>)}</ul></details>}
       {error && <p className="upload-error" role="alert">{error}</p>}
       <div className="portal-inline-actions">
         <button className="pill" disabled={working || !letter.trim()} onClick={() => void save(false)}>Save draft</button>
