@@ -2,6 +2,7 @@ import { validPacketSeal } from '../../../server/packetSeal';
 import { mergeListings } from '../../../server/portal';
 import { trackerRecords } from '../../../server/records';
 import { cookies } from 'next/headers';
+import { getPythonBackendUrl, getWorkspaceContext } from '../../../server/pythonBackend';
 import { COOKIE, database, saveSchema, SESSION_SECONDS, sessionToken, tokenHash, validToken } from '../../../server/workspace';
 
 export const runtime = 'nodejs';
@@ -103,6 +104,15 @@ export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return json({ detail: 'Same-origin request required.' }, 403);
   try {
     const id = await identity();
+    const pythonUrl = getPythonBackendUrl();
+    if (pythonUrl) {
+      const ctx = await getWorkspaceContext();
+      await fetch(`${pythonUrl}/api/workspaces/${encodeURIComponent(ctx.workspaceId)}`, {
+        method: 'DELETE',
+        headers: ctx.headers,
+        signal: AbortSignal.timeout(8_000),
+      }).catch(() => {});
+    }
     if (id) await database()`DELETE FROM interniq_workspaces WHERE session_hash = ${id}`;
     (await cookies()).delete(COOKIE);
     return json({ deleted: true });

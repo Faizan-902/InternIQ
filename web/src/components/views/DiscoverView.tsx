@@ -7,7 +7,18 @@ const filters = [
 ] as const;
 
 export function DiscoverView({ portal = false }: { portal?: boolean }) {
-  const { opportunities, selectedOpportunity, selectOpportunity, setPreviewOpportunity, setEditorOpen, setView, showcaseOpportunity, setShowcaseOpportunity } = useAppStore();
+  const {
+    opportunities,
+    selectedOpportunity,
+    selectOpportunity,
+    setPreviewOpportunity,
+    setEditorOpen,
+    setView,
+    showcaseOpportunity,
+    setShowcaseOpportunity,
+    agentLog,
+    activeRunId,
+  } = useAppStore();
   const [filter, setFilter] = useState<(typeof filters)[number][0] | null>(null);
   const [query, setQuery] = useState('');
   const [showSearch, setShowSearch] = useState(portal);
@@ -103,6 +114,10 @@ export function DiscoverView({ portal = false }: { portal?: boolean }) {
           </button>
         </div>}
       </section>}
+      {portal && !!agentLog.length && <details className="match-details">
+        <summary>LangGraph execution trace ({agentLog.length} steps{activeRunId ? ` · Run ${activeRunId.slice(0, 8)}` : ''})</summary>
+        <ul>{agentLog.map((ev, idx) => <li key={`${ev.step}-${idx}`}><strong>{ev.step}</strong> ({ev.agent}): {ev.message}</li>)}</ul>
+      </details>}
     </div>
   );
 }
