@@ -20,9 +20,16 @@ from pydantic import BaseModel, Field
 from agent.limits import ExecutionBudget
 from agent.planner import ObservationEvaluation, SearchPlan, SearchPlanner
 from tools.eligibility import check_eligibility
-from tools.fetchers import fetch_opportunities, normalize_dedupe
+from tools.fetchers import (
+    ConnectorError,
+    fetch_opportunities,
+    fetch_opportunities_result,
+    normalize_dedupe,
+)
 from tools.llm import configured_planner_model
 from tools.ranker import rank_opportunities
+
+_DEFAULT_FETCH_OPPORTUNITIES = fetch_opportunities
 from tools.scam_check import check_scam_signals
 from tools.schemas import (
     ApplicationDraft,
@@ -287,19 +294,35 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                 if token:
                     tokens = [token] if isinstance(token, str) else list(token)
                     count_for_source = 0
+                    typed_statuses: list[str] = []
                     for tok in tokens:
                         if not new_budget.can_call_tool():
                             budget_exhausted = True
                             break
                         new_budget.record_tool_call()
-                        fetched = fetch_opportunities(source_id="greenhouse", target_identifier=tok)
-                        newly_fetched.extend(fetched)
-                        count_for_source += len(fetched)
-                    source_status[source] = (
-                        f"partial: {count_for_source} listings (budget exhausted)"
-                        if budget_exhausted
-                        else f"ok: {count_for_source} listings"
-                    )
+                        if fetch_opportunities is _DEFAULT_FETCH_OPPORTUNITIES:
+                            res = fetch_opportunities_result(source_id="greenhouse", target_identifier=tok)
+                            if res.status == "error":
+                                kind = res.error_kind.value if res.error_kind else "error"
+                                typed_statuses.append(f"{kind}: {res.error_message}")
+                                errors.append(f"Source 'greenhouse' ({tok}) [{kind}]: {res.error_message}")
+                            elif res.status == "empty":
+                                typed_statuses.append("empty_feed")
+                            else:
+                                newly_fetched.extend(res.listings)
+                                count_for_source += len(res.listings)
+                        else:
+                            fetched = fetch_opportunities(source_id="greenhouse", target_identifier=tok)
+                            newly_fetched.extend(fetched)
+                            count_for_source += len(fetched)
+                    if budget_exhausted:
+                        source_status[source] = f"partial: {count_for_source} listings (budget exhausted)"
+                    elif count_for_source > 0:
+                        source_status[source] = f"ok: {count_for_source} listings"
+                    elif typed_statuses:
+                        source_status[source] = "; ".join(typed_statuses)
+                    else:
+                        source_status[source] = "empty: 0 listings"
                 else:
                     source_status[source] = "unconfigured: missing board token"
 
@@ -310,25 +333,44 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                 if site:
                     sites = [site] if isinstance(site, str) else list(site)
                     count_for_source = 0
+                    typed_statuses = []
                     for s in sites:
                         if not new_budget.can_call_tool():
                             budget_exhausted = True
                             break
                         new_budget.record_tool_call()
-                        fetched = fetch_opportunities(source_id="lever", target_identifier=s)
-                        newly_fetched.extend(fetched)
-                        count_for_source += len(fetched)
-                    source_status[source] = (
-                        f"partial: {count_for_source} listings (budget exhausted)"
-                        if budget_exhausted
-                        else f"ok: {count_for_source} listings"
-                    )
+                        if fetch_opportunities is _DEFAULT_FETCH_OPPORTUNITIES:
+                            res = fetch_opportunities_result(source_id="lever", target_identifier=s)
+                            if res.status == "error":
+                                kind = res.error_kind.value if res.error_kind else "error"
+                                typed_statuses.append(f"{kind}: {res.error_message}")
+                                errors.append(f"Source 'lever' ({s}) [{kind}]: {res.error_message}")
+                            elif res.status == "empty":
+                                typed_statuses.append("empty_feed")
+                            else:
+                                newly_fetched.extend(res.listings)
+                                count_for_source += len(res.listings)
+                        else:
+                            fetched = fetch_opportunities(source_id="lever", target_identifier=s)
+                            newly_fetched.extend(fetched)
+                            count_for_source += len(fetched)
+                    if budget_exhausted:
+                        source_status[source] = f"partial: {count_for_source} listings (budget exhausted)"
+                    elif count_for_source > 0:
+                        source_status[source] = f"ok: {count_for_source} listings"
+                    elif typed_statuses:
+                        source_status[source] = "; ".join(typed_statuses)
+                    else:
+                        source_status[source] = "empty: 0 listings"
                 else:
                     source_status[source] = "unconfigured: missing site identifier"
 
             else:
                 source_status[source] = f"unsupported: source '{source}' not recognized"
 
+        except ConnectorError as exc:
+            source_status[source] = f"failed [{exc.kind.value}]: {exc.message}"
+            errors.append(f"Source '{source}' [{exc.kind.value}] error: {exc.message}")
         except Exception as exc:
             source_status[source] = f"failed: {exc!s}"
             errors.append(f"Source '{source}' error: {exc!s}")

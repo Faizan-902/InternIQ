@@ -16,6 +16,13 @@ import io
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+from tools.fetchers.errors import (
+    NON_RETRYABLE_ERROR_KINDS,
+    TRANSIENT_ERROR_KINDS,
+    ConnectorError,
+    ConnectorErrorKind,
+    ConnectorResult,
+)
 from tools.fetchers.greenhouse import (
     GreenhouseConnector,
     detect_work_mode,
@@ -29,7 +36,7 @@ from tools.fetchers.sources import (
     is_target_permitted,
     validate_source_slug,
 )
-from tools.fetchers.url_import import import_url_opportunity
+from tools.fetchers.url_import import import_url_opportunity, import_url_result
 from tools.fetchers.url_safety import is_ip_blocked, validate_safe_url
 from tools.schemas import Listing, WorkMode
 
@@ -148,53 +155,192 @@ def import_csv(file_content: str, source_id: str = "manual_csv") -> list[Listing
     return normalize_dedupe(listings)
 
 
+def fetch_opportunities_result(
+    source_id: str,
+    target_identifier: str | None = None,
+    csv_content: str | None = None,
+    timeout: float = 10.0,
+) -> ConnectorResult:
+    """
+    High-level dispatcher returning a typed ConnectorResult distinguishing
+    ok, empty_feed, access_denied, rate_limited, timeout, and malformed_response.
+    """
+    source_lower = source_id.lower().strip()
+    if source_lower == "aicte":
+        return ConnectorResult(
+            source_id="aicte",
+            target_identifier=target_identifier,
+            status="error",
+            error_kind=ConnectorErrorKind.ACCESS_DENIED,
+            error_message="AICTE portal is not authorized for automated collection.",
+            retryable=False,
+            attempts=0,
+        )
+
+    if source_lower == "greenhouse":
+        targets = [target_identifier] if target_identifier else list(get_source_register()["greenhouse"].configured_targets)
+        if not targets:
+            return ConnectorResult(
+                source_id="greenhouse",
+                status="empty",
+                error_kind=ConnectorErrorKind.EMPTY_FEED,
+                error_message="No Greenhouse board tokens configured.",
+                attempts=0,
+            )
+        connector = GreenhouseConnector(timeout=timeout)
+        all_listings: list[Listing] = []
+        last_error: ConnectorResult | None = None
+        total_attempts = 0
+        for target in targets:
+            res = connector.fetch_board_result(board_token=target)
+            total_attempts += res.attempts
+            if res.status == "error":
+                last_error = res
+            else:
+                all_listings.extend(res.listings)
+        deduped = normalize_dedupe(all_listings)
+        if deduped:
+            return ConnectorResult(
+                source_id="greenhouse",
+                target_identifier=",".join(targets),
+                status="ok",
+                listings=deduped,
+                status_code=200,
+                attempts=total_attempts,
+            )
+        if last_error is not None:
+            return last_error
+        return ConnectorResult(
+            source_id="greenhouse",
+            target_identifier=",".join(targets),
+            status="empty",
+            listings=[],
+            error_kind=ConnectorErrorKind.EMPTY_FEED,
+            error_message="Greenhouse feed returned 0 postings.",
+            status_code=200,
+            attempts=total_attempts,
+        )
+
+    if source_lower == "lever":
+        targets = [target_identifier] if target_identifier else list(get_source_register()["lever"].configured_targets)
+        if not targets:
+            return ConnectorResult(
+                source_id="lever",
+                status="empty",
+                error_kind=ConnectorErrorKind.EMPTY_FEED,
+                error_message="No Lever site identifiers configured.",
+                attempts=0,
+            )
+        connector = LeverConnector(timeout=timeout)
+        all_listings = []
+        last_error = None
+        total_attempts = 0
+        for target in targets:
+            res = connector.fetch_site_result(site=target)
+            total_attempts += res.attempts
+            if res.status == "error":
+                last_error = res
+            else:
+                all_listings.extend(res.listings)
+        deduped = normalize_dedupe(all_listings)
+        if deduped:
+            return ConnectorResult(
+                source_id="lever",
+                target_identifier=",".join(targets),
+                status="ok",
+                listings=deduped,
+                status_code=200,
+                attempts=total_attempts,
+            )
+        if last_error is not None:
+            return last_error
+        return ConnectorResult(
+            source_id="lever",
+            target_identifier=",".join(targets),
+            status="empty",
+            listings=[],
+            error_kind=ConnectorErrorKind.EMPTY_FEED,
+            error_message="Lever feed returned 0 postings.",
+            status_code=200,
+            attempts=total_attempts,
+        )
+
+    if source_lower in ("csv", "manual_csv"):
+        if not csv_content or not csv_content.strip():
+            return ConnectorResult(
+                source_id=source_lower,
+                status="empty",
+                error_kind=ConnectorErrorKind.EMPTY_FEED,
+                error_message="No CSV content supplied.",
+                attempts=0,
+            )
+        listings = import_csv(csv_content, source_id=source_id)
+        return ConnectorResult(
+            source_id=source_lower,
+            status="ok" if listings else "empty",
+            listings=listings,
+            error_kind=None if listings else ConnectorErrorKind.EMPTY_FEED,
+            error_message=None if listings else "CSV contained 0 valid listings.",
+            attempts=1,
+        )
+
+    return ConnectorResult(
+        source_id=source_lower,
+        status="error",
+        error_kind=ConnectorErrorKind.ACCESS_DENIED,
+        error_message=f"Source '{source_id}' is unsupported or unauthorized.",
+        retryable=False,
+        attempts=0,
+    )
+
+
 def fetch_opportunities(
     source_id: str,
     target_identifier: str | None = None,
     csv_content: str | None = None,
     timeout: float = 10.0,
+    raise_on_error: bool = False,
 ) -> list[Listing]:
     """
     High-level dispatcher for data ingestion.
     Supports permitted live connectors (greenhouse, lever) and controlled CSV fallback.
     Explicitly refuses unauthorized sources such as AICTE.
     """
-    source_lower = source_id.lower().strip()
-    if source_lower == "aicte":
-        return []
-    if source_lower == "greenhouse":
-        targets = [target_identifier] if target_identifier else list(get_source_register()["greenhouse"].configured_targets)
-        if not targets:
-            return []
-        connector = GreenhouseConnector(timeout=timeout)
-        results: list[Listing] = []
-        for target in targets:
-            results.extend(connector.fetch_board_jobs(board_token=target))
-        return normalize_dedupe(results)
-    elif source_lower == "lever":
-        targets = [target_identifier] if target_identifier else list(get_source_register()["lever"].configured_targets)
-        if not targets:
-            return []
-        connector = LeverConnector(timeout=timeout)
-        results = []
-        for target in targets:
-            results.extend(connector.fetch_site_postings(site=target))
-        return normalize_dedupe(results)
-    elif source_lower in ("csv", "manual_csv") and csv_content:
-        return import_csv(csv_content, source_id=source_id)
-    return []
+    result = fetch_opportunities_result(
+        source_id=source_id,
+        target_identifier=target_identifier,
+        csv_content=csv_content,
+        timeout=timeout,
+    )
+    if result.status == "error" and raise_on_error:
+        raise ConnectorError(
+            result.error_kind or ConnectorErrorKind.UPSTREAM_ERROR,
+            result.error_message or f"Connector '{source_id}' failed.",
+            source_id=source_id,
+            status_code=result.status_code,
+            retryable=result.retryable,
+            attempts=result.attempts,
+        )
+    return result.listings
 
 
 __all__ = [
+    "ConnectorError",
+    "ConnectorErrorKind",
+    "ConnectorResult",
     "GreenhouseConnector",
     "LeverConnector",
+    "NON_RETRYABLE_ERROR_KINDS",
     "SourcePolicy",
+    "TRANSIENT_ERROR_KINDS",
     "detect_work_mode",
     "fetch_opportunities",
+    "fetch_opportunities_result",
     "get_source_readiness_summary",
     "get_source_register",
     "import_csv",
     "import_url_opportunity",
+    "import_url_result",
     "is_ip_blocked",
     "is_target_permitted",
     "normalize_dedupe",

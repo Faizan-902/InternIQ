@@ -7,24 +7,34 @@ Uses Greenhouse's documented, unauthenticated public read endpoints:
 GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true
 
 Guarantees:
-- Read-only GET operations.
-- Application submission endpoints (POST) are strictly omitted.
+- Read-only GET operations (POST submission endpoints omitted).
 - Validates target slug against source authorization policy before network egress.
-- Enforces response byte limits and listing count caps.
-- HTML content is safely stripped to plain text.
-- Outputs strongly typed Pydantic Listing objects with full provenance.
+- Enforces streaming byte limits and listing count caps.
+- Distinguishes empty feeds, timeouts, rate limits, denied access, and malformed responses.
+- Retries only transient failures with bounded exponential backoff.
 """
+
+from __future__ import annotations
 
 import hashlib
 import html
 import json
 import re
+import time
+from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 
 import httpx
 
+from tools.fetchers.errors import (
+    ConnectorError,
+    ConnectorErrorKind,
+    ConnectorResult,
+    run_with_bounded_retry,
+)
 from tools.fetchers.sources import get_source_register, is_target_permitted
-from tools.fetchers.url_safety import safe_stream_get
+from tools.fetchers.url_safety import safe_stream_get_typed
 from tools.schemas import Listing, WorkMode
 
 
@@ -57,56 +67,100 @@ class GreenhouseConnector:
     """
     BASE_URL = "https://boards-api.greenhouse.io/v1/boards"
 
-    def __init__(self, timeout: float = 10.0, max_bytes: int | None = None, max_listings: int | None = None):
+    def __init__(
+        self,
+        timeout: float = 10.0,
+        max_bytes: int | None = None,
+        max_listings: int | None = None,
+        max_retries: int | None = None,
+        backoff_base: float = 0.25,
+    ):
         policy = get_source_register()["greenhouse"]
         self.timeout = timeout
         self.max_bytes = max_bytes if max_bytes is not None else policy.max_response_bytes
         self.max_listings = max_listings if max_listings is not None else policy.max_listings_per_fetch
+        self.max_retries = max_retries if max_retries is not None else policy.max_retries
+        self.backoff_base = backoff_base
 
-    def fetch_board_jobs(
+    def fetch_board_result(
         self,
         board_token: str,
         organization_name: str | None = None,
         client: httpx.Client | None = None,
-    ) -> list[Listing]:
+        resolve_fn: Callable[[str, int], list[Any]] | None = None,
+        sleep_fn: Callable[[float], None] = time.sleep,
+    ) -> ConnectorResult:
         """
-        Fetches published job postings from an employer's Greenhouse board.
+        Fetches published job postings from an employer's Greenhouse board and returns
+        a structured ConnectorResult distinguishing ok, empty_feed, and typed errors.
         """
         permitted, reason = is_target_permitted("greenhouse", board_token)
         if not permitted:
-            return []
+            return ConnectorResult(
+                source_id="greenhouse",
+                target_identifier=board_token,
+                status="error",
+                error_kind=ConnectorErrorKind.ACCESS_DENIED,
+                error_message=reason or "Greenhouse board target is not permitted.",
+                retryable=False,
+                attempts=0,
+            )
 
-        url = f"{self.BASE_URL}/{board_token.strip()}/jobs?content=true"
-        org = organization_name or board_token.strip().capitalize()
+        clean_token = board_token.strip()
+        url = f"{self.BASE_URL}/{clean_token}/jobs?content=true"
+        org = organization_name or clean_token.capitalize()
+
+        def _attempt() -> dict[str, Any]:
+            safe_resp = safe_stream_get_typed(
+                url,
+                source_id="greenhouse",
+                client=client,
+                timeout=self.timeout,
+                max_bytes=self.max_bytes,
+                approved_hosts=("boards-api.greenhouse.io",),
+                allowed_mime_prefixes=("application/json",),
+                resolve_fn=resolve_fn,
+            )
+            try:
+                payload = json.loads(safe_resp.text)
+            except Exception as exc:
+                raise ConnectorError(
+                    ConnectorErrorKind.MALFORMED_RESPONSE,
+                    f"Malformed JSON payload from Greenhouse: {exc!s}",
+                    source_id="greenhouse",
+                    status_code=safe_resp.status_code,
+                    retryable=False,
+                ) from exc
+            if not isinstance(payload, dict) or not isinstance(payload.get("jobs", []), list):
+                raise ConnectorError(
+                    ConnectorErrorKind.MALFORMED_RESPONSE,
+                    "Unexpected Greenhouse payload schema (expected JSON object with 'jobs' list).",
+                    source_id="greenhouse",
+                    status_code=safe_resp.status_code,
+                    retryable=False,
+                )
+            return payload
 
         try:
-            if client is not None:
-                response = client.get(url, timeout=self.timeout)
-                response.raise_for_status()
-                if len(response.content) > self.max_bytes:
-                    return []
-                data = response.json()
-            else:
-                safe_resp, err = safe_stream_get(
-                    url,
-                    timeout=self.timeout,
-                    max_bytes=self.max_bytes,
-                    approved_hosts=("boards-api.greenhouse.io",),
-                    allowed_mime_prefixes=("application/json",),
-                )
-                if safe_resp is None:
-                    return []
-                data = json.loads(safe_resp.text)
-        except Exception:
-            return []
-
-        if not isinstance(data, dict):
-            return []
+            data, attempts = run_with_bounded_retry(
+                _attempt,
+                max_retries=self.max_retries,
+                backoff_base=self.backoff_base,
+                sleep_fn=sleep_fn,
+            )
+        except ConnectorError as exc:
+            return ConnectorResult(
+                source_id="greenhouse",
+                target_identifier=clean_token,
+                status="error",
+                error_kind=exc.kind,
+                error_message=exc.message,
+                status_code=exc.status_code,
+                attempts=exc.attempts,
+                retryable=exc.retryable,
+            )
 
         jobs_data = data.get("jobs", [])
-        if not isinstance(jobs_data, list):
-            return []
-
         listings: list[Listing] = []
         retrieved_at = datetime.utcnow()
 
@@ -129,26 +183,75 @@ class GreenhouseConnector:
 
             locations = [loc_name.strip()] if loc_name.strip() else []
             work_mode = detect_work_mode(plain_desc, loc_name)
-            canonical_url = str(job.get("absolute_url") or f"https://boards.greenhouse.io/{board_token.strip()}/jobs/{job_id}")
-
+            canonical_url = str(job.get("absolute_url") or f"https://boards.greenhouse.io/{clean_token}/jobs/{job_id}")
             content_hash = hashlib.sha256(f"{title}|{org}|{plain_desc[:200]}".encode()).hexdigest()
 
-            listing = Listing(
-                listing_id=f"gh_{board_token.strip()}_{job_id}",
-                source_id="greenhouse",
-                source_record_id=job_id,
-                canonical_url=canonical_url,
-                title=title,
-                organization=org,
-                description=plain_desc,
-                locations=locations,
-                work_mode=work_mode,
-                deadline=None,
-                stipend=None,
-                currency="INR",
-                retrieved_at=retrieved_at,
-                content_hash=content_hash,
+            listings.append(
+                Listing(
+                    listing_id=f"gh_{clean_token}_{job_id}",
+                    source_id="greenhouse",
+                    source_record_id=job_id,
+                    canonical_url=canonical_url,
+                    title=title,
+                    organization=org,
+                    description=plain_desc,
+                    locations=locations,
+                    work_mode=work_mode,
+                    deadline=None,
+                    stipend=None,
+                    currency="INR",
+                    retrieved_at=retrieved_at,
+                    content_hash=content_hash,
+                )
             )
-            listings.append(listing)
 
-        return listings
+        if not listings:
+            return ConnectorResult(
+                source_id="greenhouse",
+                target_identifier=clean_token,
+                status="empty",
+                listings=[],
+                error_kind=ConnectorErrorKind.EMPTY_FEED,
+                error_message="Greenhouse board returned 0 usable postings.",
+                status_code=200,
+                attempts=attempts,
+                retryable=False,
+                retrieved_at=retrieved_at,
+            )
+
+        return ConnectorResult(
+            source_id="greenhouse",
+            target_identifier=clean_token,
+            status="ok",
+            listings=listings,
+            status_code=200,
+            attempts=attempts,
+            retrieved_at=retrieved_at,
+        )
+
+    def fetch_board_jobs(
+        self,
+        board_token: str,
+        organization_name: str | None = None,
+        client: httpx.Client | None = None,
+        raise_on_error: bool = False,
+    ) -> list[Listing]:
+        """
+        Fetches published job postings from an employer's Greenhouse board.
+        When `raise_on_error=True`, raises `ConnectorError` on non-empty failures.
+        """
+        result = self.fetch_board_result(
+            board_token=board_token,
+            organization_name=organization_name,
+            client=client,
+        )
+        if result.status == "error" and raise_on_error:
+            raise ConnectorError(
+                result.error_kind or ConnectorErrorKind.UPSTREAM_ERROR,
+                result.error_message or "Greenhouse connector failed.",
+                source_id="greenhouse",
+                status_code=result.status_code,
+                retryable=result.retryable,
+                attempts=result.attempts,
+            )
+        return result.listings

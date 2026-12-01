@@ -26,6 +26,8 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from tools.fetchers.errors import ConnectorError, ConnectorErrorKind, classify_http_status
+
 # Blocked IPv4 networks
 BLOCKED_IPV4_NETWORKS = [
     ipaddress.ip_network("0.0.0.0/8"),
@@ -332,9 +334,10 @@ def _sanitize_headers(headers: dict[str, str] | None) -> dict[str, str]:
     return clean
 
 
-def safe_stream_get(
+def safe_stream_get_typed(
     url: str,
     *,
+    source_id: str = "user_url",
     client: httpx.Client | None = None,
     allow_local_fixtures: bool = False,
     approved_hosts: Iterable[str] | None = None,
@@ -344,14 +347,9 @@ def safe_stream_get(
     max_redirects: int = MAX_REDIRECT_HOPS,
     headers: dict[str, str] | None = None,
     allowed_mime_prefixes: tuple[str, ...] = DEFAULT_ALLOWED_MIME_PREFIXES,
-) -> tuple[SafeHttpResponse | None, str | None]:
+) -> SafeHttpResponse:
     """
-    Performs a safe, streaming HTTP GET with:
-    - Full SSRF & approved-host validation on initial URL and every redirect hop
-    - Validated IP connection binding when using live HTTP client
-    - Streaming byte-limit enforcement (aborts before buffering oversized payloads)
-    - MIME allowlist checks
-    - Credential header stripping
+    Performs a safe, streaming HTTP GET raising typed ConnectorError on failure.
     """
     current_url = url
     req_headers = _sanitize_headers(headers)
@@ -365,7 +363,12 @@ def safe_stream_get(
         )
         if validated is None:
             prefix = "Redirect destination rejected" if hop > 0 else "URL rejected by security controls"
-            return None, f"{prefix}: {err}"
+            raise ConnectorError(
+                ConnectorErrorKind.ACCESS_DENIED,
+                f"{prefix}: {err}",
+                source_id=source_id,
+                retryable=False,
+            )
 
         try:
             owns_client = client is None
@@ -390,20 +393,53 @@ def safe_stream_get(
                     if response.status_code in (301, 302, 303, 307, 308):
                         location = response.headers.get("Location")
                         if not location:
-                            return None, "Redirect response missing Location header."
+                            raise ConnectorError(
+                                ConnectorErrorKind.MALFORMED_RESPONSE,
+                                "Redirect response missing Location header.",
+                                source_id=source_id,
+                                status_code=response.status_code,
+                                retryable=False,
+                            )
                         if hop >= max_redirects:
-                            return None, f"Exceeded maximum redirect limit ({max_redirects})."
+                            raise ConnectorError(
+                                ConnectorErrorKind.ACCESS_DENIED,
+                                f"Exceeded maximum redirect limit ({max_redirects}).",
+                                source_id=source_id,
+                                status_code=response.status_code,
+                                retryable=False,
+                            )
                         current_url = urljoin(current_url, location.strip())
                         req_headers = _sanitize_headers(req_headers)
                         continue
 
-                    response.raise_for_status()
+                    if response.status_code >= 400:
+                        kind, retryable = classify_http_status(response.status_code)
+                        retry_after = None
+                        raw_ra = response.headers.get("Retry-After")
+                        if raw_ra:
+                            try:
+                                retry_after = float(raw_ra)
+                            except ValueError:
+                                retry_after = None
+                        raise ConnectorError(
+                            kind,
+                            f"HTTP error {response.status_code} while fetching URL.",
+                            source_id=source_id,
+                            status_code=response.status_code,
+                            retryable=retryable,
+                            retry_after_seconds=retry_after,
+                        )
 
                     content_length = response.headers.get("Content-Length")
                     if content_length:
                         try:
                             if int(content_length) > max_bytes:
-                                return None, f"Response Content-Length exceeds maximum allowed size ({max_bytes} bytes)."
+                                raise ConnectorError(
+                                    ConnectorErrorKind.MALFORMED_RESPONSE,
+                                    f"Response Content-Length exceeds maximum allowed size ({max_bytes} bytes).",
+                                    source_id=source_id,
+                                    retryable=False,
+                                )
                         except ValueError:
                             pass
 
@@ -411,34 +447,97 @@ def safe_stream_get(
                     if content_type and allowed_mime_prefixes and not any(
                         content_type.startswith(prefix) for prefix in allowed_mime_prefixes
                     ):
-                        return None, f"Unsupported MIME type '{content_type}'."
+                        raise ConnectorError(
+                            ConnectorErrorKind.MALFORMED_RESPONSE,
+                            f"Unsupported MIME type '{content_type}'.",
+                            source_id=source_id,
+                            retryable=False,
+                        )
 
                     chunks: list[bytes] = []
                     total_bytes = 0
                     for chunk in response.iter_bytes():
                         total_bytes += len(chunk)
                         if total_bytes > max_bytes:
-                            return None, f"Response body exceeds maximum allowed size ({max_bytes} bytes)."
+                            raise ConnectorError(
+                                ConnectorErrorKind.MALFORMED_RESPONSE,
+                                f"Response body exceeds maximum allowed size ({max_bytes} bytes).",
+                                source_id=source_id,
+                                retryable=False,
+                            )
                         chunks.append(chunk)
 
-                    return (
-                        SafeHttpResponse(
-                            status_code=response.status_code,
-                            final_url=validated.url,
-                            bound_ip=validated.bound_ip,
-                            content_type=content_type,
-                            body=b"".join(chunks),
-                        ),
-                        None,
+                    return SafeHttpResponse(
+                        status_code=response.status_code,
+                        final_url=validated.url,
+                        bound_ip=validated.bound_ip,
+                        content_type=content_type,
+                        body=b"".join(chunks),
                     )
             finally:
                 if owns_client:
                     http_client.close()
-        except httpx.HTTPStatusError as exc:
-            return None, f"HTTP error {exc.response.status_code} while fetching URL."
-        except httpx.TimeoutException:
-            return None, f"Request timed out after {timeout}s."
+        except ConnectorError:
+            raise
+        except httpx.TimeoutException as exc:
+            raise ConnectorError(
+                ConnectorErrorKind.TIMEOUT,
+                f"Request timed out after {timeout}s.",
+                source_id=source_id,
+                retryable=True,
+            ) from exc
+        except httpx.TransportError as exc:
+            raise ConnectorError(
+                ConnectorErrorKind.UPSTREAM_ERROR,
+                f"Transport error while fetching URL: {exc!s}",
+                source_id=source_id,
+                retryable=True,
+            ) from exc
         except Exception as exc:
-            return None, f"Failed to fetch listing from URL: {exc!s}"
+            raise ConnectorError(
+                ConnectorErrorKind.UPSTREAM_ERROR,
+                f"Failed to fetch listing from URL: {exc!s}",
+                source_id=source_id,
+                retryable=False,
+            ) from exc
 
-    return None, f"Exceeded maximum redirect limit ({max_redirects})."
+    raise ConnectorError(
+        ConnectorErrorKind.ACCESS_DENIED,
+        f"Exceeded maximum redirect limit ({max_redirects}).",
+        source_id=source_id,
+        retryable=False,
+    )
+
+
+def safe_stream_get(
+    url: str,
+    *,
+    client: httpx.Client | None = None,
+    allow_local_fixtures: bool = False,
+    approved_hosts: Iterable[str] | None = None,
+    resolve_fn: Callable[[str, int], list[Any]] | None = None,
+    timeout: float = 8.0,
+    max_bytes: int = MAX_STREAM_BYTES,
+    max_redirects: int = MAX_REDIRECT_HOPS,
+    headers: dict[str, str] | None = None,
+    allowed_mime_prefixes: tuple[str, ...] = DEFAULT_ALLOWED_MIME_PREFIXES,
+) -> tuple[SafeHttpResponse | None, str | None]:
+    """
+    Safe streaming HTTP GET returning (SafeHttpResponse, None) or (None, error_message).
+    """
+    try:
+        resp = safe_stream_get_typed(
+            url,
+            client=client,
+            allow_local_fixtures=allow_local_fixtures,
+            approved_hosts=approved_hosts,
+            resolve_fn=resolve_fn,
+            timeout=timeout,
+            max_bytes=max_bytes,
+            max_redirects=max_redirects,
+            headers=headers,
+            allowed_mime_prefixes=allowed_mime_prefixes,
+        )
+        return resp, None
+    except ConnectorError as exc:
+        return None, exc.message

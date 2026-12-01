@@ -359,3 +359,76 @@ def test_source_authorization_register_and_aicte_exclusion(monkeypatch):
     assert reg["lever"].configured_targets == ("netlify",)
     assert reg["greenhouse"].submission_endpoint_excluded is True
     assert reg["lever"].submission_endpoint_excluded is True
+
+
+def test_typed_connector_errors_and_bounded_retry():
+    import socket
+    from tools.fetchers import ConnectorErrorKind
+
+    def public_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("52.11.89.122", 443))]
+
+    # 1. Empty feed: HTTP 200 with empty jobs -> status='empty', kind='empty_feed', 1 attempt (not retried)
+    gh_calls = {"count": 0}
+    def empty_handler(_req):
+        gh_calls["count"] += 1
+        return httpx.Response(200, json={"jobs": []})
+
+    gh = GreenhouseConnector(max_retries=2, backoff_base=0.0)
+    res_empty = gh.fetch_board_result("corp", client=httpx.Client(transport=httpx.MockTransport(empty_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_empty.status == "empty"
+    assert res_empty.error_kind == ConnectorErrorKind.EMPTY_FEED
+    assert res_empty.attempts == 1
+    assert gh_calls["count"] == 1
+
+    # 2. Access denied (403): non-retryable, stops after 1 attempt
+    denied_calls = {"count": 0}
+    def denied_handler(_req):
+        denied_calls["count"] += 1
+        return httpx.Response(403, text="Forbidden")
+
+    res_denied = gh.fetch_board_result("corp", client=httpx.Client(transport=httpx.MockTransport(denied_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_denied.status == "error"
+    assert res_denied.error_kind == ConnectorErrorKind.ACCESS_DENIED
+    assert res_denied.retryable is False
+    assert res_denied.attempts == 1
+    assert denied_calls["count"] == 1
+
+    # 3. Malformed response (invalid JSON): non-retryable, stops after 1 attempt
+    malformed_calls = {"count": 0}
+    def malformed_handler(_req):
+        malformed_calls["count"] += 1
+        return httpx.Response(200, headers={"Content-Type": "application/json"}, text="{not-json")
+
+    res_malformed = gh.fetch_board_result("corp", client=httpx.Client(transport=httpx.MockTransport(malformed_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_malformed.status == "error"
+    assert res_malformed.error_kind == ConnectorErrorKind.MALFORMED_RESPONSE
+    assert res_malformed.retryable is False
+    assert res_malformed.attempts == 1
+
+    # 4. Rate limit (429): transient, retries with bounded recovery and succeeds on attempt 2
+    rate_calls = {"count": 0}
+    def rate_then_ok(_req):
+        rate_calls["count"] += 1
+        if rate_calls["count"] == 1:
+            return httpx.Response(429, headers={"Retry-After": "0"})
+        return httpx.Response(200, json=[{"id": "l1", "text": "Backend Intern", "descriptionPlain": "Remote"}])
+
+    lev = LeverConnector(max_retries=2, backoff_base=0.0)
+    res_rate = lev.fetch_site_result("techcorp", client=httpx.Client(transport=httpx.MockTransport(rate_then_ok)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_rate.status == "ok"
+    assert res_rate.attempts == 2
+    assert len(res_rate.listings) == 1
+
+    # 5. Timeout: transient, retries up to max_retries + 1 = 3 attempts and returns TIMEOUT error
+    timeout_calls = {"count": 0}
+    def timeout_handler(_req):
+        timeout_calls["count"] += 1
+        raise httpx.ReadTimeout("Timed out")
+
+    res_timeout = lev.fetch_site_result("techcorp", client=httpx.Client(transport=httpx.MockTransport(timeout_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_timeout.status == "error"
+    assert res_timeout.error_kind == ConnectorErrorKind.TIMEOUT
+    assert res_timeout.retryable is True
+    assert res_timeout.attempts == 3
+    assert timeout_calls["count"] == 3
