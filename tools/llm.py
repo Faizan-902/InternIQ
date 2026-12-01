@@ -29,6 +29,17 @@ class DraftOutput(BaseModel):
     cover_letter: str = Field(min_length=1, max_length=16000)
 
 
+class PlanOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    target_sources: list[Annotated[str, Field(min_length=1, max_length=64)]] = Field(
+        min_length=1, max_length=5
+    )
+    queries: list[Annotated[str, Field(min_length=1, max_length=160)]] = Field(
+        min_length=1, max_length=12
+    )
+    rationale: str = Field(min_length=1, max_length=2000)
+
+
 class ModelFailure(RuntimeError):
     """A classified error; messages contain no resume, prompt or provider body."""
 
@@ -159,6 +170,76 @@ def configured_draft_model():
         raise ModelFailure("unsupported_model_provider")
     try:
         return OllamaDraftModel(
+            model=os.getenv("LLM_MODEL", DEFAULT_MODEL),
+            digest=os.getenv("LLM_MODEL_DIGEST", DEFAULT_DIGEST),
+            timeout=float(os.getenv("LLM_TIMEOUT_SECONDS", "30")),
+            max_output_tokens=int(os.getenv("LLM_MAX_OUTPUT_TOKENS", "256")),
+        )
+    except ValueError:
+        raise ModelFailure("invalid_model_configuration") from None
+
+
+class OllamaPlannerModel(OllamaDraftModel):
+    """Local pinned Ollama adapter returning validated structured search plans."""
+
+    def __call__(self, prompt: str):
+        if len(prompt.encode("utf-8")) > 24_000:
+            raise ModelFailure("model_prompt_too_large")
+        schema = PlanOutput.model_json_schema()
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "format": schema,
+            "keep_alive": "5m",
+            "system": (
+                "You formulate structured internship search plans from verified candidate preferences. "
+                "Allowed target_sources are strictly: greenhouse, lever, manual_csv. "
+                "Preserve all hard constraints and return only JSON matching the schema."
+            ),
+            "prompt": prompt,
+            "options": {
+                "temperature": 0,
+                "seed": 7,
+                "num_predict": self.max_output_tokens,
+                "num_ctx": 4096,
+            },
+        }
+        owns_client = self.client is None
+        client = self.client or httpx.Client(trust_env=False)
+        try:
+            tags = bounded_json(client, "GET", "/api/tags", timeout=min(self.timeout, 5))
+            if not any(
+                m.get("name") == self.model
+                and m.get("digest") == self.digest
+                and not m.get("remote_host")
+                for m in tags.get("models", [])
+            ):
+                raise ModelFailure("local_model_digest_mismatch_or_unavailable")
+            self.metadata["model_calls"] += 1
+            data = bounded_json(client, "POST", "/api/generate", timeout=self.timeout, payload=payload)
+            if data.get("done") is not True or data.get("done_reason") == "length":
+                raise ModelFailure("model_generation_incomplete")
+            plan = PlanOutput.model_validate_json(data["response"])
+            self.metadata["input_tokens"] += int(data.get("prompt_eval_count", 0))
+            self.metadata["output_tokens"] += int(data.get("eval_count", 0))
+            return plan.model_dump()
+        except ModelFailure:
+            raise
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            raise ModelFailure("model_request_or_schema_failure") from None
+        finally:
+            if owns_client:
+                client.close()
+
+
+def configured_planner_model():
+    provider = os.getenv("LLM_PROVIDER", "deterministic").strip().lower()
+    if provider in {"deterministic", "mock", "none", ""}:
+        return None
+    if provider != "ollama":
+        raise ModelFailure("unsupported_model_provider")
+    try:
+        return OllamaPlannerModel(
             model=os.getenv("LLM_MODEL", DEFAULT_MODEL),
             digest=os.getenv("LLM_MODEL_DIGEST", DEFAULT_DIGEST),
             timeout=float(os.getenv("LLM_TIMEOUT_SECONDS", "30")),

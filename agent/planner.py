@@ -132,11 +132,33 @@ class ObservationEvaluation(BaseModel):
         return self.recommend_replan
 
 
+VALID_PLANNER_SOURCES = {"greenhouse", "lever", "manual_csv", "csv"}
+
+
 class SearchPlanner:
     """
     Formulates dynamic multi-source search plans and search query variations
     grounded in the student's confirmed profile and target preferences.
     """
+
+    @staticmethod
+    def _validate_proposed_sources(sources: Any) -> list[str] | None:
+        """Validates LLM-proposed source identifiers against approved connectors only."""
+        if not isinstance(sources, list) or not sources:
+            return None
+        normalized: list[str] = []
+        seen: set[str] = set()
+        for src in sources:
+            if not isinstance(src, str) or not src.strip():
+                return None
+            clean = src.strip().lower()
+            if clean not in VALID_PLANNER_SOURCES:
+                return None
+            mapped = "manual_csv" if clean == "csv" else clean
+            if mapped not in seen:
+                seen.add(mapped)
+                normalized.append(mapped)
+        return normalized or None
 
     def __init__(self, default_sources: list[str] | None = None):
         self.default_sources: list[str] = (
@@ -323,10 +345,11 @@ class SearchPlanner:
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
-        Formulates search plan using an LLM callable with validated schema,
-        falling back cleanly to deterministic create_plan if llm_callable is
-        None, unavailable, malformed, or violates hard constraints.
+        Formulates search plan using an LLM callable with validated schema and approved
+        source identifiers, falling back cleanly to deterministic create_plan if llm_callable
+        is None, unavailable, malformed, proposes unauthorized sources, or violates hard constraints.
         """
+        fallback_reason = "no_model_configured"
         if callable(llm_callable):
             try:
                 prof = profile if isinstance(profile, Profile) else (attempt if isinstance(attempt, Profile) else None)
@@ -340,8 +363,9 @@ class SearchPlanner:
                     f"Domains: {preference.domains}\n"
                     f"Min Stipend: {preference.min_stipend}\n"
                     f"Skills: {prof.skills if prof else []}\n"
+                    "Allowed target_sources: ['greenhouse', 'lever', 'manual_csv']\n"
                     "Return a JSON object with keys:\n"
-                    "- target_sources: list of sources (e.g. ['greenhouse', 'lever', 'manual_csv'])\n"
+                    "- target_sources: list of approved sources\n"
                     "- queries: list of non-empty search query strings\n"
                     "- rationale: brief string explaining goal interpretation\n"
                 )
@@ -350,23 +374,34 @@ class SearchPlanner:
                     output = json.loads(output)
                 if isinstance(output, dict):
                     queries = output.get("queries")
-                    sources = output.get("target_sources")
-                    if (
+                    validated_sources = self._validate_proposed_sources(output.get("target_sources"))
+                    if validated_sources is None:
+                        fallback_reason = "invalid_proposed_sources"
+                    elif (
                         isinstance(queries, list) and queries
                         and all(isinstance(q, str) and q.strip() for q in queries)
-                        and isinstance(sources, list) and sources
-                        and all(isinstance(s, str) and s.strip() for s in sources)
                     ):
                         plan = self.create_plan(preference, attempt=att, profile=prof, **kwargs)
-                        plan["search_queries"] = [q.strip() for q in queries]
-                        plan["target_sources"] = [s.strip() for s in sources]
+                        plan["search_queries"] = [q.strip() for q in queries[:12]]
+                        plan["target_sources"] = validated_sources
                         plan["rationale"] = str(output.get("rationale") or "LLM-formulated search plan")
                         plan["planner_type"] = "llm"
+                        plan["fallback_reason"] = None
+                        # Explicitly preserve hard constraints from preference
+                        if preference.min_stipend is not None:
+                            plan.setdefault("filters", {})["min_stipend"] = preference.min_stipend
                         return plan
+                    else:
+                        fallback_reason = "invalid_output_schema"
+                else:
+                    fallback_reason = "invalid_output_schema"
             except Exception:
-                pass  # Safe deterministic fallback
+                fallback_reason = "model_unavailable_or_malformed"
 
-        return self.create_plan(preference, attempt=attempt, profile=profile, **kwargs)
+        plan = self.create_plan(preference, attempt=attempt, profile=profile, **kwargs)
+        plan["planner_type"] = "deterministic_fallback"
+        plan["fallback_reason"] = fallback_reason
+        return plan
 
     def _normalize_listing(self, item: Any) -> dict[str, Any] | None:
         """
@@ -1046,10 +1081,10 @@ class SearchPlanner:
         **kwargs: Any,
     ) -> dict[str, Any] | None:
         """
-        Broadens search plan using an LLM callable with validated schema,
-        strictly preserving candidate hard constraints (such as min_stipend),
+        Broadens search plan using an LLM callable with validated schema and approved
+        source identifiers, strictly preserving candidate hard constraints (such as min_stipend),
         and safely falling back to deterministic replan if llm_callable is
-        None, unavailable, malformed, or violates hard constraints.
+        None, unavailable, malformed, or proposes invalid sources.
         """
         deterministic_plan = self.replan(
             current_plan=current_plan,
@@ -1061,6 +1096,7 @@ class SearchPlanner:
         if deterministic_plan is None:
             return None
 
+        fallback_reason = "no_model_configured"
         if callable(llm_callable):
             try:
                 attempt = deterministic_plan.get("attempt", 2)
@@ -1068,10 +1104,11 @@ class SearchPlanner:
                     "You are the InternIQ Bounded Re-planner. "
                     f"Observation evaluation diagnosed: {evaluation.diagnosis} (reasons: {evaluation.reasons}). "
                     f"This is Re-plan Attempt #{attempt}. "
-                    "Suggest broadened search queries and sources while strictly preserving candidate hard constraints:\n"
+                    "Suggest broadened search queries and approved sources while strictly preserving candidate hard constraints:\n"
                     f"Hard Minimum Stipend: {preference.min_stipend} (MUST BE PRESERVED)\n"
+                    "Allowed target_sources: ['greenhouse', 'lever', 'manual_csv']\n"
                     "Return a JSON object with keys:\n"
-                    "- target_sources: list of sources\n"
+                    "- target_sources: list of approved sources\n"
                     "- queries: list of broadened search query strings\n"
                     "- rationale: string explaining relaxation decisions\n"
                 )
@@ -1080,25 +1117,34 @@ class SearchPlanner:
                     output = json.loads(output)
                 if isinstance(output, dict):
                     queries = output.get("queries")
-                    sources = output.get("target_sources")
-                    if (
+                    validated_sources = self._validate_proposed_sources(output.get("target_sources"))
+                    if validated_sources is None:
+                        fallback_reason = "invalid_proposed_sources"
+                    elif (
                         isinstance(queries, list) and queries
                         and all(isinstance(q, str) and q.strip() for q in queries)
-                        and isinstance(sources, list) and sources
-                        and all(isinstance(s, str) and s.strip() for s in sources)
                     ):
                         llm_plan = dict(deterministic_plan)
-                        llm_plan["search_queries"] = [q.strip() for q in queries]
-                        llm_plan["target_sources"] = [s.strip() for s in sources]
+                        llm_plan["search_queries"] = [q.strip() for q in queries[:12]]
+                        llm_plan["target_sources"] = validated_sources
                         llm_plan["rationale"] = str(output.get("rationale") or "LLM-broadened replan")
                         llm_plan["planner_type"] = "llm"
-                        # Enforce hard constraints preservation
-                        if preference.min_stipend is not None and llm_plan.get("filters", {}).get("min_stipend") is None:
+                        llm_plan["fallback_reason"] = None
+                        # Enforce hard constraints preservation from deterministic plan & preference
+                        constraints = preference.constraints or {}
+                        stipend_flexible = bool(constraints.get("flexible_stipend") or constraints.get("allow_unpaid"))
+                        if preference.min_stipend is not None and not stipend_flexible:
                             llm_plan.setdefault("filters", {})["min_stipend"] = preference.min_stipend
                         return llm_plan
+                    else:
+                        fallback_reason = "invalid_output_schema"
+                else:
+                    fallback_reason = "invalid_output_schema"
             except Exception:
-                pass  # Safe deterministic fallback
+                fallback_reason = "model_unavailable_or_malformed"
 
+        deterministic_plan["planner_type"] = "deterministic_fallback"
+        deterministic_plan["fallback_reason"] = fallback_reason
         return deterministic_plan
 
     relax_plan = replan

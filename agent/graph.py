@@ -21,6 +21,7 @@ from agent.limits import ExecutionBudget
 from agent.planner import ObservationEvaluation, SearchPlan, SearchPlanner
 from tools.eligibility import check_eligibility
 from tools.fetchers import fetch_opportunities, normalize_dedupe
+from tools.llm import configured_planner_model
 from tools.ranker import rank_opportunities
 from tools.scam_check import check_scam_signals
 from tools.schemas import (
@@ -123,30 +124,76 @@ def route_after_perceive(state: InternIQAgentState) -> str:
     return "plan"
 
 
-def plan_node(state: InternIQAgentState) -> dict[str, Any]:
+def plan_node(state: InternIQAgentState, llm_callable: Any = None) -> dict[str, Any]:
     """
     Formulates the initial search plan (Attempt 1) or generates a progressively
     broadened search plan (Attempts 2, 3, 4) using SearchPlanner.
-    Increments ExecutionBudget.record_replan() exactly once per successful replan.
-    Accepts both SearchPlan model instances and dictionary representations.
+    Uses configured LLM planner when available, validates proposed sources,
+    preserves hard constraints, tracks token usage, and falls back deterministically
+    when unavailable or malformed.
     """
     planner = SearchPlanner()
     preference = state.preference
     profile = state.profile
-    budget = state.budget
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.start_timer()
+    errors = list(state.errors or [])
+
+    if new_budget.is_timed_out() or not new_budget.can_consume_tokens(1):
+        errors.append("Execution or token budget exhausted before planning stage.")
+        return {
+            "budget": new_budget,
+            "errors": errors,
+            "completion_status": "partial_budget_exhausted",
+        }
+
+    # Resolve configured LLM planner if not explicitly injected
+    model_fn = llm_callable
+    config_fallback_reason: str | None = None
+    if model_fn is None:
+        try:
+            model_fn = configured_planner_model()
+        except Exception:
+            model_fn = None
+            config_fallback_reason = "invalid_model_configuration"
+
+    def _consume_planner_tokens(fn: Any) -> bool:
+        meta = getattr(fn, "metadata", None) or {}
+        toks = int(meta.get("input_tokens", 0) or 0) + int(meta.get("output_tokens", 0) or 0)
+        if toks > 0:
+            return new_budget.try_consume_tokens(toks)
+        return True
 
     if state.current_plan is None:
         # Initial search plan generation (0 replans used)
-        plan = planner.create_plan(preference, attempt=1, profile=profile)
+        plan = planner.create_plan_llm(
+            preference,
+            attempt=1,
+            profile=profile,
+            llm_callable=model_fn,
+        )
+        if config_fallback_reason and plan.get("planner_type") == "deterministic_fallback":
+            plan["fallback_reason"] = config_fallback_reason
+        if not _consume_planner_tokens(model_fn):
+            errors.append("Token budget exceeded during initial planning.")
+            return {
+                "current_plan": plan,
+                "budget": new_budget,
+                "errors": errors,
+                "completion_status": "partial_budget_exhausted",
+            }
         return {
             "current_plan": plan,
             "iteration": 1,
+            "budget": new_budget,
+            "errors": errors,
             "completion_status": "planned",
         }
     else:
         # Re-planning round (Attempts 2, 3, 4)
-        if not budget.can_replan():
+        if not new_budget.can_replan():
             return {
+                "budget": new_budget,
                 "completion_status": "budget_exhausted",
             }
 
@@ -154,28 +201,41 @@ def plan_node(state: InternIQAgentState) -> dict[str, Any]:
         if evaluation is None:
             # Cannot replan without prior evaluation
             return {
+                "budget": new_budget,
                 "completion_status": "missing_evaluation",
             }
 
-        new_plan = planner.replan(
+        new_plan = planner.replan_llm(
             current_plan=state.current_plan,
             evaluation=evaluation,
             preference=preference,
             profile=profile,
+            llm_callable=model_fn,
         )
 
         if new_plan is not None:
-            new_budget = budget.model_copy(deep=True)
+            if config_fallback_reason and new_plan.get("planner_type") == "deterministic_fallback":
+                new_plan["fallback_reason"] = config_fallback_reason
             new_budget.record_replan()  # Exactly once per successful replan
+            if not _consume_planner_tokens(model_fn):
+                errors.append("Token budget exceeded during replanning.")
+                return {
+                    "current_plan": new_plan,
+                    "budget": new_budget,
+                    "errors": errors,
+                    "completion_status": "partial_budget_exhausted",
+                }
             attempt_num = _get_plan_field(new_plan, "attempt", state.iteration + 1)
             return {
                 "current_plan": new_plan,
                 "iteration": attempt_num,
                 "budget": new_budget,
+                "errors": errors,
                 "completion_status": "replanned",
             }
         else:
             return {
+                "budget": new_budget,
                 "completion_status": "replan_exhausted",
             }
 
@@ -521,19 +581,34 @@ def generate_node(state: InternIQAgentState) -> dict[str, Any]:
     """
     Generates role-specific application materials (tailored resume bullets and cover letter)
     for top-ranked eligible opportunities with automated claim verification.
+    Separates max_drafts (total drafts in run) from per-draft repair attempts and
+    tracks wall-clock timeout and token budget consumption.
     """
     errors = list(state.errors or [])
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.start_timer()
 
     if state.profile is None:
         errors.append("Draft generation skipped: Candidate profile is missing.")
         return {
+            "budget": new_budget,
             "drafts_map": {},
             "errors": errors,
             "completion_status": "generated",
         }
 
+    if new_budget.is_timed_out() or not new_budget.can_consume_tokens(1):
+        errors.append("Draft generation skipped: Execution or token budget exhausted.")
+        return {
+            "budget": new_budget,
+            "drafts_map": dict(state.drafts_map or {}),
+            "errors": errors,
+            "completion_status": "partial_budget_exhausted",
+        }
+
     if not state.ranked_listing_ids or not state.listings:
         return {
+            "budget": new_budget,
             "drafts_map": {},
             "errors": errors,
             "completion_status": "generated",
@@ -551,9 +626,14 @@ def generate_node(state: InternIQAgentState) -> dict[str, Any]:
 
     drafts_map = dict(state.drafts_map or {})
     count = 0
+    budget_exhausted = False
 
     for lid in state.ranked_listing_ids:
         if count >= max_drafts:
+            break
+        if new_budget.is_timed_out() or not new_budget.can_consume_tokens(1):
+            budget_exhausted = True
+            errors.append(f"Execution budget reached before generating draft for '{lid}'.")
             break
 
         listing = listings_by_id.get(lid)
@@ -569,23 +649,30 @@ def generate_node(state: InternIQAgentState) -> dict[str, Any]:
             continue
 
         try:
-            if state.budget.max_generation_attempts == 2:
+            if new_budget.max_generation_attempts == 2:
                 draft = generate_application_draft(listing=listing, profile=state.profile)
             else:
                 draft = generate_application_draft(
                     listing=listing,
                     profile=state.profile,
-                    max_regeneration_attempts=state.budget.max_generation_attempts,
+                    max_regeneration_attempts=new_budget.max_generation_attempts,
                 )
+            gen_meta = getattr(draft, "generation_metadata", {}) or {}
+            tokens_used = int(gen_meta.get("input_tokens", 0) or 0) + int(gen_meta.get("output_tokens", 0) or 0)
+            if tokens_used > 0 and not new_budget.try_consume_tokens(tokens_used):
+                budget_exhausted = True
+                errors.append(f"Token budget exceeded during draft generation for '{lid}'.")
+                break
             drafts_map[lid] = draft
             count += 1
         except Exception as exc:
             errors.append(f"Draft generation failed for listing '{lid}': {exc!s}")
 
     return {
+        "budget": new_budget,
         "drafts_map": drafts_map,
         "errors": errors,
-        "completion_status": "generated",
+        "completion_status": "partial_budget_exhausted" if budget_exhausted else "generated",
     }
 
 

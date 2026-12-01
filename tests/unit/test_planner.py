@@ -1231,5 +1231,23 @@ def test_replan_llm_preserves_hard_constraints(sample_preference, sample_profile
         plan_1, eval_insufficient, sample_preference, profile=sample_profile, llm_callable=lambda p: "{bad"
     )
     assert replan_fallback is not None
-    assert replan_fallback.get("planner_type") != "llm"
+    assert replan_fallback.get("planner_type") == "deterministic_fallback"
+    assert replan_fallback["fallback_reason"] == "model_unavailable_or_malformed"
     assert replan_fallback["attempt"] == 2
+
+
+def test_create_plan_llm_rejects_unauthorized_sources(sample_preference, sample_profile):
+    """Unauthorized or unknown sources from LLM trigger identified deterministic fallback."""
+    planner = SearchPlanner()
+
+    def mock_evil_sources(prompt: str) -> str:
+        return json.dumps({
+            "target_sources": ["https://evil.internal/jobs", "greenhouse"],
+            "queries": ["ML Intern"],
+            "rationale": "Try custom endpoint",
+        })
+
+    plan = planner.create_plan_llm(sample_preference, profile=sample_profile, llm_callable=mock_evil_sources)
+    assert plan["planner_type"] == "deterministic_fallback"
+    assert plan["fallback_reason"] == "invalid_proposed_sources"
+    assert set(plan["target_sources"]).issubset({"greenhouse", "lever", "manual_csv"})
