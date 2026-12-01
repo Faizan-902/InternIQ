@@ -4,16 +4,22 @@ import { test } from 'node:test';
 const origin = process.env.INTERNIQ_TEST_ORIGIN || 'http://127.0.0.1:5174';
 const pythonOrigin = process.env.INTERNIQ_BACKEND_URL || '';
 const serviceKey = process.env.INTERNIQ_BACKEND_API_KEY || '';
+let cookie = '';
+let revision = 0;
+let snapshot;
 
 async function postJson(path, payload) {
   return fetch(`${origin}/api/${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { origin, cookie, 'content-type': 'application/json' },
     body: JSON.stringify(payload),
   });
 }
 
 test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject, and approve resume', { skip: !pythonOrigin }, async () => {
+  const workspace = await fetch(`${origin}/api/workspace`, { method: 'POST', headers: { origin } });
+  assert.equal(workspace.status, 200);
+  cookie = workspace.headers.get('set-cookie').split(';')[0];
   // 1. Combined health check reaches Python backend
   const health = await fetch(`${origin}/api/health`);
   assert.equal(health.status, 200);
@@ -43,6 +49,19 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
   assert.equal(ingestRes.status, 200);
   const { sources } = await ingestRes.json();
   const csvSourceId = sources[0].id;
+
+  const initial = await (await fetch(`${origin}/api/opportunities`)).json();
+  snapshot = { profile: confirmedProfile, sources, opportunities: initial, selectedOpportunity: initial[0], packets: {}, trackerItems: [] };
+  const save = async () => {
+    const response = await fetch(`${origin}/api/workspace`, {
+      method: 'PUT',
+      headers: { origin, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ revision, snapshot }),
+    });
+    assert.equal(response.status, 200, await response.clone().text());
+    revision = (await response.json()).revision;
+  };
+  await save();
 
   // 3. Stream real LangGraph discovery run through Next.js -> Python
   const runRes = await postJson('agent/run', { profile: confirmedProfile, sources });
@@ -145,6 +164,8 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
     ...confirmedProfile,
     rolesPreference: ['Quantum Compiler Architect'],
   };
+  snapshot.profile = narrowProfile;
+  await save();
   const replanRun = await postJson('agent/run', { profile: narrowProfile, sources });
   assert.equal(replanRun.status, 200);
   const replanEvents = (await replanRun.text())
@@ -156,4 +177,6 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
   const observeEvents = replanEvents.filter((ev) => ev.node === 'observe');
   assert.ok(planEvents.length > 1, `Expected multiple plan iterations during replanning, got ${planEvents.length}`);
   assert.ok(observeEvents.length > 1, `Expected multiple observe evaluations during replanning, got ${observeEvents.length}`);
+  const removed = await fetch(`${origin}/api/workspace`, { method: 'DELETE', headers: { origin, cookie } });
+  assert.equal(removed.status, 200);
 });

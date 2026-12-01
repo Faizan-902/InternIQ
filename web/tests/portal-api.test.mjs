@@ -26,7 +26,11 @@ test('web uses Python ranker and verifier; authoritative approvals, isolation, r
       csv_text: 'title,company,url,required_skills,deadline,eligible_years\nPlatform Intern,Example,https://example.com/jobs/1,Python,2090-12-20,2027',
     });
     const { sources } = await ingest.json();
-    const stream = await request('agent/run', { profile, sources });
+    const initial = await (await request('opportunities', undefined, cookie, 'GET')).json();
+    let revision = await save(cookie, { profile, sources, opportunities: initial, selectedOpportunity: initial[0], packets: {}, trackerItems: [] }, 0);
+    assert.equal((await request('agent/run', { profile, sources })).status, 401);
+    assert.equal((await request('agent/run', { profile: { ...profile, name: 'Changed without saving' }, sources }, cookie)).status, 409);
+    const stream = await request('agent/run', { profile, sources }, cookie);
     const events = (await stream.text()).trim().split('\n\n').map(line => JSON.parse(line.slice(6)));
     assert.equal(events.length, 9, JSON.stringify(events));
     const opportunities = events.at(-1).opportunities;
@@ -44,13 +48,17 @@ test('web uses Python ranker and verifier; authoritative approvals, isolation, r
     assert.equal(selectedOpportunity.semanticBackend, 'TF-IDF fallback');
     assert.ok(opportunities.some(item => item.unknownSkills?.length));
     const snapshot = { profile, sources, opportunities, selectedOpportunity, packets: {}, trackerItems: [] };
-    let revision = await save(cookie, snapshot, 0);
+    revision = await save(cookie, snapshot, revision);
     const packetResponse = await request('drafts/generate', { profile, opportunityId: selectedOpportunity.id }, cookie);
     assert.equal(packetResponse.status, 200, await packetResponse.clone().text());
     const packet = await packetResponse.json();
     assert.equal(packet.profileFactsVerified, true);
     assert.ok(packet.verificationToken);
     assert.equal(packet.generationMetadata.backend, 'deterministic');
+    snapshot.packets = { [packet.opportunityId]: { ...packet, version: 1 } };
+    revision = await save(cookie, snapshot, revision);
+    const sealed = (await (await request('workspace', undefined, cookie, 'GET')).json()).snapshot.packets[packet.opportunityId];
+    assert.equal(sealed.profileFactsVerified, true);
     const edited = await request('drafts/verify', { profile, opportunityId: selectedOpportunity.id,
       tailoredBullets: ['I won an award and increased revenue by 90%.'], coverLetter: packet.coverLetter }, cookie);
     assert.equal((await edited.json()).profileFactsVerified, false);

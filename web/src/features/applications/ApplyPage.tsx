@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { recordDecision, requestPacket, submitRunDecision } from '../../lib/portalApi';
+import { recordDecision } from '../../lib/api/tracker';
+import { requestPacket, submitRunDecision } from '../../lib/api/packets';
 import { downloadResume, resumeIdentity, triggerTextDownload } from '../../lib/downloadResume';
 import { exportDeadlineIcs, exportPacketJson, exportPacketMarkdown } from '../../lib/reminders';
-import { Modal } from '../Modal';
+import { Modal } from '../../components/Modal';
 
-export function PortalApplyView() {
+export function ApplyPage() {
   const {
     selectedOpportunity: opportunity,
     packets,
     activeRunId,
     profile,
     updatePacket,
-    addTrackerItem,
     trackerItems,
     setEditorOpen,
     setView,
@@ -29,7 +29,7 @@ export function PortalApplyView() {
   const [recorded, setRecorded] = useState(false);
   const verified = !opportunity.scamSignal && Boolean(opportunity.applyUrl) && (opportunity.sourceChecked ?? opportunity.portalVerified);
   const eligible = opportunity.eligible === 'ELIGIBLE';
-  const confirmedProfile = Boolean(profile.profileConfirmed || profile.factsConfirmed);
+  const confirmedProfile = Boolean(profile.profileConfirmed ?? profile.factsConfirmed);
   const legitimacyLabel = opportunity.portalVerified
     ? 'Practice catalog · Illustrative'
     : verified
@@ -56,37 +56,24 @@ export function PortalApplyView() {
     setSubmitting(true);
     setMessage('');
     try {
-      if (runId) {
+      const audited = await requestPacket(opportunity.id, {
+        tailoredBullets: packet.tailoredBullets,
+        coverLetter: packet.coverLetter,
+      });
+      updatePacket(audited);
+      if (!audited.profileFactsVerified) throw Error('Unsupported claims block confirmation. Review the claim audit.');
+      if (audited.runId) {
         await submitRunDecision({
-          runId,
+          runId: audited.runId,
           opportunityId: opportunity.id,
           decision: 'approve',
           action: 'update_tracker',
-          packetVersion: packet.version,
+          packetVersion: audited.version,
         });
       }
-      if (packet.verificationToken) {
-        const record = await recordDecision(opportunity.id, 'Applied', packet);
-        if (record.packetSnapshot) updatePacket(record.packetSnapshot);
-      } else {
-        const timestamp = new Date().toISOString();
-        updatePacket({ ...packet, approved: true });
-        const previous = trackerItems.find((item) => item.opportunityId === opportunity.id);
-        addTrackerItem({
-          id: opportunity.id,
-          opportunityId: opportunity.id,
-          company: opportunity.company,
-          role: opportunity.role,
-          status: 'Applied',
-          timestamp,
-          confirmedAt: timestamp,
-          deadline: opportunity.deadline,
-          deadlineDate: opportunity.deadlineDate,
-          notes: previous?.notes,
-          packetSnapshot: { ...packet, approved: true },
-          resumeProfile: resumeIdentity(profile),
-        });
-      }
+      const record = await recordDecision(opportunity.id, 'Applied', audited);
+      if (record.packetSnapshot) updatePacket(record.packetSnapshot);
+
       setConfirm(false);
       setRecorded(true);
       setMessage('Application recorded after verification.');
@@ -119,6 +106,16 @@ export function PortalApplyView() {
       setSubmitting(false);
     }
   };
+
+  const deadlineIcs = exportDeadlineIcs([
+    {
+      id: opportunity.id,
+      company: opportunity.company,
+      role: opportunity.role,
+      deadlineDate: opportunity.deadlineDate,
+      applyUrl: opportunity.applyUrl,
+    },
+  ]);
 
   return (
     <div className="scene-copy scene-copy--apply">
@@ -248,30 +245,19 @@ export function PortalApplyView() {
             >
               Export packet (.json)
             </button>
-            {(() => {
-              const ics = exportDeadlineIcs([
-                {
-                  id: opportunity.id,
-                  company: opportunity.company,
-                  role: opportunity.role,
-                  deadlineDate: opportunity.deadlineDate,
-                  applyUrl: opportunity.applyUrl,
-                },
-              ]);
-              return ics ? (
-                <button
-                  type="button"
-                  className="pill"
-                  onClick={() => {
-                    const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
-                    triggerTextDownload(`${slug}-deadline.ics`, ics, 'text/calendar');
-                    setMessage('Deadline calendar reminder (.ics) downloaded.');
-                  }}
-                >
-                  Add deadline reminder (.ics)
-                </button>
-              ) : null;
-            })()}
+            {deadlineIcs && (
+              <button
+                type="button"
+                className="pill"
+                onClick={() => {
+                  const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
+                  triggerTextDownload(`${slug}-deadline.ics`, deadlineIcs, 'text/calendar');
+                  setMessage('Deadline calendar reminder (.ics) downloaded.');
+                }}
+              >
+                Add deadline reminder (.ics)
+              </button>
+            )}
           </div>
           <button
             className="text-action"

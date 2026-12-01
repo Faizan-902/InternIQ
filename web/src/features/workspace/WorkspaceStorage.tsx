@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { installWorkspaceFlush } from '../lib/workspaceSync';
-import { triggerTextDownload } from '../lib/downloadResume';
-import { buildWorkspaceExport } from '../lib/reminders';
-import { INITIAL_OPPORTUNITIES, INITIAL_PROFILE, useAppStore, workspaceSnapshot } from '../store/useAppStore';
+import { installWorkspaceFlush } from '../../lib/workspaceSync';
+import { triggerTextDownload } from '../../lib/downloadResume';
+import { buildWorkspaceExport } from '../../lib/reminders';
+import { INITIAL_OPPORTUNITIES, INITIAL_PROFILE, useAppStore, workspaceSnapshot } from '../../store/useAppStore';
 
 type StoredWorkspace = { snapshot: ReturnType<typeof workspaceSnapshot> | null; revision: number };
 async function checked(response: Response) {

@@ -1,0 +1,62 @@
+import { api } from './http';
+import { flushWorkspace } from '../workspaceSync';
+import { INITIAL_PROFILE, useAppStore } from '../../store/useAppStore';
+import type { AgentProgressEvent } from '../../types';
+
+export async function runDiscovery(preview = false) {
+  const {
+    profile,
+    sources,
+    setAgentRunning,
+    setActiveAgentStep,
+    setActiveRunId,
+    addAgentLog,
+    setOpportunities,
+    updatePacket,
+  } = useAppStore.getState();
+  if (!preview) await flushWorkspace();
+  setAgentRunning(true);
+  if (!preview) setActiveRunId(null);
+
+  try {
+    const response = await api(
+      'agent/run',
+      preview ? { profile: INITIAL_PROFILE, sources: [], preview: true } : { profile, sources },
+    );
+    if (!response.body) throw new Error('Discovery did not return a stream.');
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let pending = '';
+    let completed = false;
+    try {
+      while (true) {
+        const item = await reader.read();
+        if (item.done) break;
+        pending += item.value;
+        const records = pending.split('\n\n');
+        pending = records.pop() || '';
+        for (const record of records) {
+          if (!record.startsWith('data: ')) continue;
+          const event = JSON.parse(record.slice(6)) as AgentProgressEvent;
+          if (event.error) throw new Error(event.error);
+          if (!preview && event.runId) setActiveRunId(event.runId);
+          setActiveAgentStep(event.step);
+          addAgentLog(event);
+          if (!preview && event.packets) {
+            for (const pkt of Object.values(event.packets)) {
+              updatePacket(pkt);
+            }
+          }
+          if (event.opportunities) {
+            if (!preview) setOpportunities(event.opportunities);
+            completed = true;
+          }
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+    if (!completed) throw new Error('Discovery ended before results were ready.');
+  } finally {
+    setAgentRunning(false);
+  }
+}

@@ -2,7 +2,7 @@ import { validPacketSeal } from '../../../server/packetSeal';
 import { mergeListings } from '../../../server/portal';
 import { trackerRecords } from '../../../server/records';
 import { cookies } from 'next/headers';
-import { getPythonBackendUrl, getWorkspaceContext } from '../../../server/pythonBackend';
+import { getPythonBackendUrl, workspaceServiceHeaders } from '../../../server/workflow/client';
 import { COOKIE, database, saveSchema, SESSION_SECONDS, sessionToken, tokenHash, validToken } from '../../../server/workspace';
 
 export const runtime = 'nodejs';
@@ -105,13 +105,20 @@ export async function DELETE(request: Request) {
   try {
     const id = await identity();
     const pythonUrl = getPythonBackendUrl();
-    if (pythonUrl) {
-      const ctx = await getWorkspaceContext();
-      await fetch(`${pythonUrl}/api/workspaces/${encodeURIComponent(ctx.workspaceId)}`, {
+    if (pythonUrl && id) {
+      const cleanup = await fetch(`${pythonUrl}/api/workspaces/${encodeURIComponent(id.slice(0, 32))}`, {
         method: 'DELETE',
-        headers: ctx.headers,
+        headers: workspaceServiceHeaders(id),
+        redirect: 'error',
+        cache: 'no-store',
         signal: AbortSignal.timeout(8_000),
-      }).catch(() => {});
+      });
+      if (!cleanup.ok) {
+        return json(
+          { detail: 'Backend cleanup is incomplete. Your workspace access is retained so you can retry deletion.' },
+          503,
+        );
+      }
     }
     if (id) await database()`DELETE FROM interniq_workspaces WHERE session_hash = ${id}`;
     (await cookies()).delete(COOKIE);
