@@ -102,12 +102,14 @@ def perceive_node(state: InternIQAgentState) -> dict[str, Any]:
         errors.append("Validation error: Candidate preference is missing.")
         return {
             "budget": new_budget,
+            "iteration": state.iteration,
             "completion_status": "failed_validation",
             "errors": errors,
         }
 
     return {
         "budget": new_budget,
+        "iteration": state.iteration,
         "completion_status": "perceived",
         "errors": errors,
     }
