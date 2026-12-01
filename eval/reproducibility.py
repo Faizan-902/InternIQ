@@ -26,12 +26,12 @@ def file_hash(path):
 
 def runtime_manifest():
     source = {}
-    for directory in ["agent", "tools", "eval", "tests", "backend", "app"]:
+    for directory in ["agent", "tools", "eval", "tests", "backend", "app", "web/src", "web/tests", "web/migrations", "scripts"]:
         for path in sorted((ROOT / directory).rglob("*")):
             if (
                 path.is_file()
-                and path.suffix in {".py", ".csv", ".json"}
-                and "results" not in path.parts
+                and path.suffix in {".py", ".csv", ".json", ".ts", ".tsx", ".mjs", ".css", ".sql"}
+                and not any(part.endswith("results") for part in path.parts)
                 and "__pycache__" not in path.parts
             ):
                 source[str(path.relative_to(ROOT))] = file_hash(path)
@@ -39,6 +39,9 @@ def runtime_manifest():
         "pyproject.toml",
         "requirements.txt",
         "requirements.lock.txt",
+        "web/package.json",
+        "web/package-lock.json",
+        "web/next.config.mjs",
         "config.example.env",
         ".env.example",
     ]:

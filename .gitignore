@@ -56,3 +56,5 @@ models/
 # Application helpers must be versioned despite the Python lib directory rule.
 !web/src/lib/
 !web/src/lib/**
+
+.verification-deploy/
