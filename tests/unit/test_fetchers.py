@@ -13,7 +13,13 @@ from tools.fetchers.greenhouse import (
     strip_html_tags,
 )
 from tools.fetchers.lever import LeverConnector
-from tools.fetchers.url_safety import is_ip_blocked, validate_safe_url
+from tools.fetchers.url_import import import_url_opportunity
+from tools.fetchers.url_safety import (
+    build_pinned_request_args,
+    is_ip_blocked,
+    resolve_and_validate_url,
+    validate_safe_url,
+)
 from tools.schemas import Listing, WorkMode
 
 # =====================================================================
@@ -210,3 +216,106 @@ def test_csv_preserves_semicolon_academic_constraints():
     listings = import_csv("title,organization,description,eligible_years,eligible_branches\nIntern,Example,Build tools,2026;2027,Computer Science;AI")
     assert listings[0].eligible_years == [2026, 2027]
     assert listings[0].eligible_branches == ["Computer Science", "AI"]
+
+
+def test_url_safety_blocks_literal_ips_credentials_and_unapproved_hosts():
+    # Rejects public literal IP as well as private/metadata literal IPs
+    for bad_url in (
+        "https://8.8.8.8/jobs",
+        "https://2130706433/jobs",
+        "https://0x7f000001/jobs",
+        "https://[::1]/jobs",
+        "https://user:pass@careers.google.com/jobs",
+        "https://unapproved-random-host.example/jobs",
+    ):
+        safe, err = validate_safe_url(bad_url)
+        assert not safe, f"Expected {bad_url} to be rejected"
+        assert err
+
+    # IPv4-mapped IPv6 loopback/metadata blocked
+    assert is_ip_blocked("::ffff:127.0.0.1")
+    assert is_ip_blocked("::ffff:169.254.169.254")
+
+
+def test_url_safety_fail_closed_dns_and_connection_binding():
+    import socket
+
+    def failing_dns(_host, _port):
+        raise socket.gaierror("DNS lookup failed")
+
+    safe, err = validate_safe_url("https://careers.google.com/jobs", resolve_fn=failing_dns)
+    assert not safe
+    assert "failing closed" in err.lower()
+
+    # Rebinding to private IP rejected
+    def private_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.42", 443))]
+
+    safe_priv, err_priv = validate_safe_url("https://careers.google.com/jobs", resolve_fn=private_dns)
+    assert not safe_priv
+    assert "blocked ip" in err_priv.lower()
+
+    # Valid public IP binds connection directly to resolved IP with SNI + Host
+    def public_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("142.250.183.14", 443))]
+
+    target, err_ok = resolve_and_validate_url("https://careers.google.com/jobs/123", resolve_fn=public_dns)
+    assert err_ok is None and target is not None
+    bound_url, headers, extensions = build_pinned_request_args(target)
+    assert bound_url == "https://142.250.183.14:443/jobs/123"
+    assert headers["Host"] == "careers.google.com"
+    assert extensions["sni_hostname"] == "careers.google.com"
+
+
+def test_url_import_streaming_limit_and_redirect_validation():
+    import socket
+
+    def public_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+    # Oversized streamed response rejected before buffering full payload
+    def oversized_handler(_request):
+        return httpx.Response(200, headers={"Content-Type": "text/html"}, content=b"x" * 2048)
+
+    client_big = httpx.Client(transport=httpx.MockTransport(oversized_handler))
+    listing, err = import_url_opportunity(
+        "https://careers.google.com/jobs/1",
+        client=client_big,
+        resolve_fn=public_dns,
+        max_bytes=512,
+    )
+    assert listing is None
+    assert "exceeds maximum allowed size" in err.lower()
+
+    # Redirect to forbidden metadata IP rejected
+    def redirect_to_metadata(_request):
+        return httpx.Response(302, headers={"Location": "http://169.254.169.254/latest/meta-data/"})
+
+    client_redir = httpx.Client(transport=httpx.MockTransport(redirect_to_metadata))
+    listing2, err2 = import_url_opportunity(
+        "https://careers.google.com/jobs/1",
+        client=client_redir,
+        resolve_fn=public_dns,
+    )
+    assert listing2 is None
+    assert "redirect destination rejected" in err2.lower()
+
+    # Valid redirect to approved host succeeds and preserves canonical URL
+    def valid_redirect_handler(request):
+        if str(request.url).endswith("/old"):
+            return httpx.Response(302, headers={"Location": "/jobs/final"})
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/html"},
+            text="<html><head><title>ML Intern - Google</title></head><body>Remote internship</body></html>",
+        )
+
+    client_ok = httpx.Client(transport=httpx.MockTransport(valid_redirect_handler))
+    listing3, err3 = import_url_opportunity(
+        "https://careers.google.com/old",
+        client=client_ok,
+        resolve_fn=public_dns,
+    )
+    assert err3 is None and listing3 is not None
+    assert listing3.canonical_url == "https://careers.google.com/jobs/final"
+    assert listing3.title == "ML Intern"
