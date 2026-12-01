@@ -11,6 +11,10 @@
 
 ---
 
+## Hosted portal
+
+The [student portal](https://interniq-sigma.vercel.app) uses an authenticated Python service for canonical ranking, eligibility, risk checks and claim verification. Neon stores workspaces and server-validated tracker records. The hosted service explicitly reports TF-IDF semantic fallback and deterministic generation; it does not use the laptop's Ollama service. Full LangGraph orchestration remains available locally through Streamlit and the optional Python workflow API. See [integration evidence](docs/FAIZAN_WEB_INTEGRATION.md).
+
 ## 👥 Team HumanBot Responsibilities
 
 | Team Member | Domain & Modules | Key Ownership |

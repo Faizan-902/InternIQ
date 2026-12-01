@@ -1,0 +1,14 @@
+
+> interniq-web@1.0.0 test:api
+> node --test tests/*.test.mjs
+
+✔ web uses Python ranker and verifier; authoritative approvals, isolation, rejection and deletion (5785.23ms)
+✔ Neon session isolation, save/reload, optimistic concurrency and deletion (1443.199916ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5893.656625
