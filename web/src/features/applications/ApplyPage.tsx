@@ -3,17 +3,16 @@ import { Check } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { recordDecision } from '../../lib/api/tracker';
 import { requestPacket, submitRunDecision } from '../../lib/api/packets';
-import { downloadResume, resumeIdentity } from '../../lib/downloadResume';
+import { downloadResume } from '../../lib/downloadResume';
 import { Modal } from '../../components/Modal';
 
-export function PortalApplyView() {
+export function ApplyPage() {
   const {
     selectedOpportunity: opportunity,
     packets,
     activeRunId,
     profile,
     updatePacket,
-    addTrackerItem,
     trackerItems,
     setEditorOpen,
     setView,
@@ -29,7 +28,7 @@ export function PortalApplyView() {
   const [recorded, setRecorded] = useState(false);
   const verified = opportunity.portalVerified && !opportunity.scamSignal;
   const eligible = opportunity.eligible === 'ELIGIBLE';
-  const confirmedProfile = Boolean(profile.profileConfirmed || profile.factsConfirmed);
+  const confirmedProfile = Boolean(profile.profileConfirmed ?? profile.factsConfirmed);
 
   useEffect(() => {
     if (packet || !profile.resumeParsed || !confirmedProfile || opportunity.scamSignal || !eligible) return;
@@ -51,37 +50,21 @@ export function PortalApplyView() {
     setSubmitting(true);
     setMessage('');
     try {
-      if (runId) {
+      const audited = await requestPacket(opportunity.id, { tailoredBullets: packet.tailoredBullets, coverLetter: packet.coverLetter });
+      updatePacket(audited);
+      if (!audited.profileFactsVerified) throw Error('Unsupported claims block confirmation. Review the claim audit.');
+      if (audited.runId) {
         await submitRunDecision({
-          runId,
+          runId: audited.runId,
           opportunityId: opportunity.id,
           decision: 'approve',
           action: 'update_tracker',
-          packetVersion: packet.version,
+          packetVersion: audited.version,
         });
       }
-      if (packet.verificationToken) {
-        const record = await recordDecision(opportunity.id, 'Applied', packet);
-        if (record.packetSnapshot) updatePacket(record.packetSnapshot);
-      } else {
-        const timestamp = new Date().toISOString();
-        updatePacket({ ...packet, approved: true });
-        const previous = trackerItems.find((item) => item.opportunityId === opportunity.id);
-        addTrackerItem({
-          id: opportunity.id,
-          opportunityId: opportunity.id,
-          company: opportunity.company,
-          role: opportunity.role,
-          status: 'Applied',
-          timestamp,
-          confirmedAt: timestamp,
-          deadline: opportunity.deadline,
-          deadlineDate: opportunity.deadlineDate,
-          notes: previous?.notes,
-          packetSnapshot: { ...packet, approved: true },
-          resumeProfile: resumeIdentity(profile),
-        });
-      }
+      const record = await recordDecision(opportunity.id, 'Applied', audited);
+      if (record.packetSnapshot) updatePacket(record.packetSnapshot);
+
       setConfirm(false);
       setRecorded(true);
       setMessage('Application recorded after verification.');

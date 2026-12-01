@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAppStore } from '../../store/useAppStore';
-import { DiscoverView } from '../discovery/DiscoverPage';
-import { PortalApplyView } from '../applications/ApplyPage';
-import { PortalProfileView } from '../profile/ProfilePage';
-import { PortalStudioView } from '../packets/PacketEditor';
-import { PortalTrackerView } from '../tracker/TrackerPage';
+import { DiscoverPage } from '../discovery/DiscoverPage';
+import { ApplyPage } from '../applications/ApplyPage';
+import { ProfilePage } from '../profile/ProfilePage';
+import { PacketEditor } from '../packets/PacketEditor';
+import { TrackerPage } from '../tracker/TrackerPage';
 import type { InternshipOpportunity } from '../../types';
 import { WorkspaceStorage } from './WorkspaceStorage';
 
@@ -43,14 +43,14 @@ export function StudentWorkspace({pathname}: {pathname:string}) {
   return <>
     <WorkspaceStorage onReady={onStorageReady}/>
     {!hydrated ? <p role="status">Opening student workspace…</p> : <>
-      {view==='profile' && <PortalProfileView/>}
-      {view==='discover' && <DiscoverView portal/>}
-      {view==='tracker' && <PortalTrackerView/>}
+      {view==='profile' && <ProfilePage/>}
+      {view==='discover' && <DiscoverPage portal/>}
+      {view==='tracker' && <TrackerPage/>}
       {(view==='apply' || view==='studio') && (hasListing
-        ? (view==='apply' ? <PortalApplyView key={selectedOpportunity.id}/> : <PortalStudioView key={selectedOpportunity.id}/>)
+        ? (view==='apply' ? <ApplyPage key={selectedOpportunity.id}/> : <PacketEditor key={selectedOpportunity.id}/>)
         : <div className="scene-copy"><h1>Application packet</h1><p role="status">{opportunities.length || catalogError ? 'This listing is unavailable in your workspace.' : 'Loading the opportunity…'}</p><Link href="/app/discover" className="pill">Browse internships</Link></div>)}
     </>}
     {catalogError && !opportunities.length && <p className="upload-error" role="alert">The catalog could not load. Refresh the page to retry.</p>}
-    {editorOpen && <PortalStudioView key={selectedOpportunity.id} modal onClose={()=>setEditorOpen(false)}/>}
+    {editorOpen && <PacketEditor key={selectedOpportunity.id} modal onClose={()=>setEditorOpen(false)}/>}
   </>;
 }

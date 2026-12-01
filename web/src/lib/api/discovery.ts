@@ -21,7 +21,7 @@ export async function runDiscovery(preview = false) {
   try {
     const response = await api(
       'agent/run',
-      preview ? { profile: INITIAL_PROFILE, sources: [] } : { profile, sources },
+      preview ? { profile: INITIAL_PROFILE, sources: [], preview: true } : { profile, sources },
     );
     if (!response.body) throw new Error('Discovery did not return a stream.');
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

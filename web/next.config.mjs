@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url';
 
 /** @type {import('next').NextConfig} */
 const config = {
+  // Keep optional graph integration checks separate from the production build.
+  distDir: process.env.INTERNIQ_WEB_TEST_BUILD === '1' ? '.next-test' : '.next',
   outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
   serverExternalPackages: ['pdf-parse'],
   outputFileTracingIncludes: {

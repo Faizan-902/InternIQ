@@ -1,0 +1,154 @@
+import { useState } from 'react';
+import { useAppStore } from '../../store/useAppStore';
+
+export function PreferenceFields({ disabled }: { disabled: boolean }) {
+  const { profile, updateProfile } = useAppStore();
+  const [custom, setCustom] = useState('');
+  const [addingCustom, setAddingCustom] = useState(false);
+  const groups = [
+    { values: ['SDE Intern', 'AI / ML Intern'], field: 'rolesPreference' },
+    { values: ['Bengaluru', 'Remote'], field: 'locationsPreference' },
+    { values: ['Python', 'React'], field: 'skillsPreference' },
+    { values: profile.customPreferences ?? [], field: 'customPreferences' },
+  ] as const;
+
+  const workModes = ['remote', 'hybrid', 'onsite'] as const;
+
+  return (
+<fieldset className="profile-preferences" disabled={disabled}>
+        <legend>Career goals, preferences &amp; hard constraints</legend>
+        <div className="profile-preference-options">
+          {groups.flatMap(({ values, field }) =>
+            values.map((value) => {
+              const active = profile[field] ?? [];
+              return (
+                <button
+                  className="pill"
+                  key={`${field}-${value}`}
+                  type="button"
+                  aria-pressed={active.includes(value)}
+                  onClick={() =>
+                    updateProfile({
+                      [field]: active.includes(value)
+                        ? active.filter((item) => item !== value)
+                        : [...active, value],
+                    })
+                  }
+                >
+                  {value}
+                </button>
+              );
+            }),
+          )}
+          {workModes.map((mode) => {
+            const activeModes = profile.workModesPreference ?? ['remote', 'hybrid'];
+            const pressed = activeModes.includes(mode);
+            return (
+              <button
+                className="pill"
+                key={`mode-${mode}`}
+                type="button"
+                aria-pressed={pressed}
+                onClick={() =>
+                  updateProfile({
+                    workModesPreference: pressed
+                      ? activeModes.filter((m) => m !== mode)
+                      : [...activeModes, mode],
+                  })
+                }
+              >
+                Mode: {mode}
+              </button>
+            );
+          })}
+          <button className="pill" type="button" onClick={() => setAddingCustom(!addingCustom)}>
+            + Add custom
+          </button>
+        </div>
+
+        {addingCustom && (
+          <form
+            className="custom-preference"
+            style={{ marginTop: 8 }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const value = custom.trim();
+              if (value) {
+                updateProfile({
+                  customPreferences: [...new Set([...(profile.customPreferences ?? []), value])].slice(0, 20),
+                });
+              }
+              setCustom('');
+              setAddingCustom(false);
+            }}
+          >
+            <input
+              aria-label="Custom preference"
+              maxLength={60}
+              value={custom}
+              onChange={(event) => setCustom(event.target.value)}
+              autoFocus
+            />
+            <button className="pill" type="submit">
+              Add
+            </button>
+          </form>
+        )}
+
+        <div className="profile-grid" style={{ marginTop: 12 }}>
+          <label>
+            Minimum monthly stipend (INR)
+            <input
+              aria-label="Minimum monthly stipend"
+              type="number"
+              min={0}
+              max={1000000}
+              value={profile.minStipend ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                updateProfile({ minStipend: raw ? Number(raw) : null });
+              }}
+              placeholder="No minimum"
+            />
+          </label>
+          <label>
+            Max application packets per run (1–10)
+            <input
+              aria-label="Max application packets"
+              type="number"
+              min={1}
+              max={10}
+              value={profile.maxPackets ?? 5}
+              onChange={(e) => {
+                const val = Math.min(10, Math.max(1, Number(e.target.value) || 5));
+                updateProfile({ maxPackets: val });
+              }}
+            />
+          </label>
+        </div>
+
+        <label className="inline-check"><input type="checkbox" checked={profile.hardWorkMode === true} onChange={event => updateProfile({ hardWorkMode: event.target.checked })} />Require selected work modes (otherwise a preference)</label>
+        <label className="inline-check"><input type="checkbox" checked={profile.hardMinStipend === true} onChange={event => updateProfile({ hardMinStipend: event.target.checked })} />Require the stated minimum stipend (missing stipend needs review)</label>
+        <div className="portal-inline-actions" style={{ marginTop: 10 }}>
+          <label className="inline-check">
+            <input
+              type="checkbox"
+              checked={Boolean(profile.allowUnpaid)}
+              onChange={(e) => updateProfile({ allowUnpaid: e.target.checked })}
+            />
+            Allow unpaid / flexible stipend during re-planning
+          </label>
+          <label className="inline-check">
+            <input
+              type="checkbox"
+              checked={false}
+              disabled
+              aria-describedby="hosted-ranking-policy"
+            />
+            Feedback-adjusted weights (Python workflow only)
+          </label>
+        </div>
+        <p className="match-note" id="hosted-ranking-policy">The hosted portal uses the fixed documented ranking weights. Feedback-based adjustment and automated re-planning are not active in this interface.</p>
+      </fieldset>
+  );
+}

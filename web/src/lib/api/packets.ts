@@ -12,15 +12,18 @@ export async function requestPacket(
   const existing = packets[id];
   const runId = existing?.runId || activeRunId;
 
-  if (edits && runId) {
+  const run = runId ? await (await api(`agent/runs/${encodeURIComponent(runId)}`)).json() : null;
+  const reviewingRun = run?.status === 'awaiting_approval' ? runId : undefined;
+
+  if (edits && reviewingRun) {
     try {
-      const response = await api(`agent/runs/${encodeURIComponent(runId)}/edit`, {
+      const response = await api(`agent/runs/${encodeURIComponent(reviewingRun)}/edit`, {
         opportunityId: id,
         tailoredBullets: edits.tailoredBullets,
         coverLetter: edits.coverLetter,
         profile,
       });
-      const edited = (await response.json()) as {
+      const edited = (await response.json()) as TailoredPacket & {
         opportunityId: string;
         version: number;
         tailoredBullets: string[];
@@ -36,7 +39,10 @@ export async function requestPacket(
         profileFactsVerified: edited.profileFactsVerified,
         approved: false,
         version: edited.version,
-        runId,
+        runId: reviewingRun,
+        verificationToken: edited.verificationToken,
+        generationMetadata: edited.generationMetadata,
+        claims: edited.claims,
         audit: edited.audit,
       };
     } catch (err) {
@@ -57,7 +63,7 @@ export async function requestPacket(
   return {
     ...packet,
     version: edits ? (existing?.version ?? 1) + 1 : (existing?.version ?? 1),
-    ...(runId ? { runId } : {}),
+    ...(reviewingRun ? { runId: reviewingRun } : {}),
   };
 }
 

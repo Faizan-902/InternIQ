@@ -6,7 +6,7 @@ const filters = [
   ['all', 'All sources'], ['eligible', 'Eligible only'], ['location', 'Remote / Bengaluru'], ['scam', 'Scam flagged'],
 ] as const;
 
-export function DiscoverView({ portal = false }: { portal?: boolean }) {
+export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const {
     opportunities,
     selectedOpportunity,
@@ -115,7 +115,7 @@ export function DiscoverView({ portal = false }: { portal?: boolean }) {
         </div>}
       </section>}
       {portal && !!agentLog.length && <details className="match-details">
-        <summary>LangGraph execution trace ({agentLog.length} steps{activeRunId ? ` · Run ${activeRunId.slice(0, 8)}` : ''})</summary>
+        <summary>{agentLog.some(event => event.node && event.runId) ? 'LangGraph execution trace' : 'Discovery trace'} ({agentLog.length} steps{activeRunId ? ` · Run ${activeRunId.slice(0, 8)}` : ''})</summary>
         <ul>{agentLog.map((ev, idx) => <li key={`${ev.step}-${idx}`}><strong>{ev.step}</strong> ({ev.agent}): {ev.message}</li>)}</ul>
       </details>}
     </div>

@@ -1,5 +1,6 @@
 import { importSources, mergeListings } from '../portal';
 import { rankAuthoritative } from '../engine';
+import { sealPacket } from '../packetSeal';
 import { getWorkspaceContext } from './client';
 import { buildOpportunitiesFromState, buildPacketsMap, buildWorkflowPayload } from './mapping';
 import { createPortalProgressEvent } from './progress';
@@ -52,9 +53,18 @@ export async function streamPythonGraph(
 ) {
   const ctx = await getWorkspaceContext();
   const payload = buildWorkflowPayload(profile, mergeListings(sources), ctx.workspaceId);
+  const verifiedPackets = (rawPackets: Record<string, Record<string, unknown>>, runId: string, drafts: Record<string, Record<string, unknown>>) => {
+    const mapped = buildPacketsMap(rawPackets, runId, drafts);
+    for (const [id, packet] of Object.entries(mapped)) {
+      const listing = payload.sourceListings.find(item => item.id === id);
+      if (listing) mapped[id] = sealPacket(ctx.owner.id, profile, listing, packet);
+    }
+    return mapped;
+  };
   const upstream = await fetch(`${pythonUrl}/api/agent/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...ctx.headers },
+    cache: 'no-store', redirect: 'error',
     body: JSON.stringify({
       profile: payload.profile,
       preference: payload.preference,
@@ -129,7 +139,7 @@ export async function streamPythonGraph(
                 riskMap,
                 scoresMap,
               );
-              const packets = buildPacketsMap(rawPackets, lastRunId, draftsMap);
+              const packets = verifiedPackets(rawPackets, lastRunId, draftsMap);
               emittedOpportunities = true;
               const portalEvent = createPortalProgressEvent('approval_required', { ...raw, runId: lastRunId }, {
                 opportunities,
@@ -150,7 +160,7 @@ export async function streamPythonGraph(
               emittedOpportunities = true;
               const portalEvent = createPortalProgressEvent('record', { ...raw, runId: lastRunId }, {
                 opportunities,
-                packets: buildPacketsMap(packetsMap, lastRunId, draftsMap),
+                packets: verifiedPackets(packetsMap, lastRunId, draftsMap),
                 status: 'complete',
               });
               controller.enqueue(encoder.encode(`data: ${JSON.stringify(portalEvent)}\n\n`));

@@ -18,7 +18,7 @@ function TrackerNotes({ item }: { item: TrackerItem }) {
   </form>;
 }
 
-export function PortalTrackerView() {
+export function TrackerPage() {
   const { trackerItems, packets, profile, opportunities, selectOpportunity, setView } = useAppStore();
   const [filter, setFilter] = useState<ApplicationStatus | 'All'>('All');
   const [notice, setNotice] = useState('');

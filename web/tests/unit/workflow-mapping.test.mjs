@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import ts from 'typescript';
+
+// Compile the pure adapter with the repository's TypeScript dependency; no server or credentials.
+const source = await readFile(new URL('../../src/server/workflow/mapping.ts', import.meta.url), 'utf8');
+const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+const { buildWorkflowPayload, buildOpportunitiesFromState, buildPacketsMap, deriveProfileId } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const profile = { name: 'Test Student', email: '', degree: 'B.Tech', graduationYear: 2027, skills: ['Python'], absentSkills: ['Java'], projects: ['Built a planner.'], rolesPreference: [], locationsPreference: [], profileConfirmed: true, resumeParsed: true, hardWorkMode: true, hardMinStipend: true, minStipend: 10000, workModesPreference: ['remote'] };
+const listing = { id: 'role', company: 'Example', role: 'Intern', location: '', description: '', requiredSkills: ['Python', 'Java', 'Rust'], requiredSkillWeights: { Python: 2 }, eligibleYears: [2027], branches: [], deadlineDate: null, minGpa: 3, gpaScale: 4, stipend: 10000, workMode: 'remote', url: 'https://example.com/job', source: 'csv' };
+
+test('graph input retains explicit evidence and constraints without inventing project skills', () => {
+  const payload = buildWorkflowPayload(profile, [listing], 'workspace');
+  assert.deepEqual(payload.profile.absent_skills, ['Java']);
+  assert.deepEqual(payload.profile.projects[0].skills_used, []);
+  assert.equal(payload.preference.constraints.hard_work_mode, true);
+  assert.equal(payload.preference.constraints.hard_min_stipend, true);
+  assert.deepEqual(payload.listings[0].required_skill_weights, { Python: 2 });
+  assert.equal(payload.listings[0].min_gpa_scale, 4);
+  assert.equal(payload.listings[0].stipend, 10000);
+  assert.equal(payload.listings[0].work_mode, 'remote');
+});
+
+test('explicitly unconfirmed profile overrides the legacy confirmation field', () => {
+  const payload = buildWorkflowPayload({ ...profile, profileConfirmed: false, factsConfirmed: true }, [listing], 'workspace');
+  assert.deepEqual(payload.profile.skills, []);
+  assert.deepEqual(payload.profile.absent_skills, []);
+  assert.deepEqual(payload.profile.education, []);
+  assert.deepEqual(payload.profile.projects, []);
+});
+
+test('changed profile facts bind a run to a different profile revision', () => {
+  assert.notEqual(deriveProfileId(profile, 'workspace'), deriveProfileId({ ...profile, skills: ['Rust'] }, 'workspace'));
+  assert.notEqual(deriveProfileId(profile, 'workspace'), deriveProfileId(profile, 'other-workspace'));
+});
+
+test('graph output preserves score factors, unknown evidence, coverage and provenance', () => {
+  const score = { total_score: 0.8, factor_scores: { skills: 1, semantic_fit: 0.5, preference_fit: null, deadline: null }, weights_used: { skills: 0.5, semantic_fit: 0.5 }, weights_version: 'ranker_v2', matched_skills: ['Python'], missing_skills: ['Java'], unknown_skills: ['Rust'], evidence_coverage: 0.5, semantic_backend: 'TF-IDF fallback', embedding_revision: null };
+  const [result] = buildOpportunitiesFromState([listing], { role: { verdict: 'eligible', reasons: [] } }, {}, { role: score });
+  assert.equal(result.scoreAvailable, true);
+  assert.deepEqual(result.unknownSkills, ['Rust']);
+  assert.deepEqual(result.weightsUsed, score.weights_used);
+  assert.deepEqual(result.factorScores, score.factor_scores);
+  assert.equal(result.evidenceCoverage, 0.5);
+  assert.equal(result.semanticBackend, 'TF-IDF fallback');
+  assert.equal(result.portalVerified, true); // CSV source links are usable after URL/risk checks too.
+});
+
+test('review-only and risky results never display a ranked score', () => {
+  for (const verdict of ['unknown', 'ineligible']) {
+    const [result] = buildOpportunitiesFromState([listing], { role: { verdict } }, {}, { role: { total_score: 0.9 } });
+    assert.equal(result.scoreAvailable, false);
+    assert.equal(result.matchScore, 0);
+  }
+  const [result] = buildOpportunitiesFromState([listing], { role: { verdict: 'eligible' } }, { role: [{ code: 'fee', explanation: 'Fee request', evidence_snippet: 'Pay a fee', severity: 'high' }] }, { role: { total_score: 0.9 } });
+  assert.equal(result.scoreAvailable, false);
+  assert.equal(result.applyUrl, '');
+  assert.equal(result.riskEvidence[0].evidence_snippet, 'Pay a fee');
+});
+
+test('packet mapping keeps generation provenance and unsupported-claim explanations', () => {
+  const result = buildPacketsMap({ role: { tailored_resume_bullets: [], cover_letter: 'Unproven award.', generation_metadata: { backend: 'deterministic' }, claims_audit_summary: { is_fully_grounded: false, audited_claims: [{ claim_text: 'Unproven award.', status: 'unsupported', supporting_facts: [] }] } } }, 'run');
+  assert.equal(result.role.generationMetadata.backend, 'deterministic');
+  assert.deepEqual(result.role.audit, ['Unproven award.']);
+  assert.equal(result.role.claims[0].status, 'unsupported');
+  assert.equal(result.role.profileFactsVerified, false);
+});

@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '../../components/Modal';
-import { resumeIdentity } from '../../lib/downloadResume';
 import { recordDecision } from '../../lib/api/tracker';
 import { requestPacket, submitRunDecision } from '../../lib/api/packets';
 import { useAppStore } from '../../store/useAppStore';
 
-export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; onClose?: () => void }) {
+export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onClose?: () => void }) {
   const {
     selectedOpportunity: opportunity,
     profile,
     packets,
     activeRunId,
     updatePacket,
-    addTrackerItem,
-    trackerItems,
     setView,
   } = useAppStore();
   const existing = packets[opportunity.id];
   const [bullets, setBullets] = useState(existing?.tailoredBullets.join('\n') ?? '');
   const [letter, setLetter] = useState(existing?.coverLetter ?? '');
-  const confirmedProfile = Boolean(profile.profileConfirmed || profile.factsConfirmed);
+  const confirmedProfile = Boolean(profile.profileConfirmed ?? profile.factsConfirmed);
   const [working, setWorking] = useState(!existing && profile.resumeParsed && confirmedProfile);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -32,6 +29,7 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
         if (!mounted) return;
         setBullets(packet.tailoredBullets.join('\n'));
         setLetter(packet.coverLetter);
+        setWorking(false);
         updatePacket(packet);
       })
       .catch((err: Error) => {
@@ -71,9 +69,9 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
         return;
       }
 
-      if (runId) {
+      if (packet.runId) {
         await submitRunDecision({
-          runId,
+          runId: packet.runId,
           opportunityId: opportunity.id,
           decision: 'approve',
           action: 'save_draft',
@@ -81,28 +79,8 @@ export function PortalStudioView({ modal = false, onClose }: { modal?: boolean; 
         });
       }
 
-      if (packet.verificationToken) {
-        const record = await recordDecision(opportunity.id, 'Packet Approved', packet);
-        if (record.packetSnapshot) updatePacket(record.packetSnapshot);
-      } else {
-        updatePacket({ ...packet, approved: true });
-        if (!trackerItems.some((item) => item.opportunityId === opportunity.id)) {
-          const timestamp = new Date().toISOString();
-          addTrackerItem({
-            id: opportunity.id,
-            opportunityId: opportunity.id,
-            company: opportunity.company,
-            role: opportunity.role,
-            status: 'Packet Approved',
-            timestamp,
-            confirmedAt: timestamp,
-            deadline: opportunity.deadline,
-            deadlineDate: opportunity.deadlineDate,
-            packetSnapshot: { ...packet, approved: true },
-            resumeProfile: resumeIdentity(profile),
-          });
-        }
-      }
+      const record = await recordDecision(opportunity.id, 'Packet Approved', packet);
+      if (record.packetSnapshot) updatePacket(record.packetSnapshot);
 
       onClose?.();
       setView('app-apply');

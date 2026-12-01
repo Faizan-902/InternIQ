@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { mergeListings, runSchema } from '../../../../server/portal';
 import { draftAuthoritative, rankAuthoritative } from '../../../../server/engine';
 import { ownedWorkspace, sameOrigin, trackerRecords, readJson, RequestInputError } from '../../../../server/records';
-import { fingerprint } from '../../../../server/packetSeal';
+import { fingerprint, sealPacket } from '../../../../server/packetSeal';
 import { database } from '../../../../server/workspace';
 import type { TrackerItem } from '../../../../types';
 export const runtime = 'nodejs';
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       if (checked.eligible !== 'ELIGIBLE' || checked.scamSignal) return json({ detail: 'Current eligibility or safety checks block this action.' }, 409);
       verifiedPacket = await draftAuthoritative(context.profile, listing, value.packet);
       if (!verifiedPacket.profileFactsVerified) return json({ detail: 'Unsupported claims block approval.', audit: verifiedPacket.audit }, 409);
-      verifiedPacket = { ...verifiedPacket, approved: true };
+      verifiedPacket = sealPacket(owner.id, context.profile, listing, { ...verifiedPacket, approved: true });
     }
     if (['Shortlisted', 'Interview', 'Rejected'].includes(value.status) && !current?.appliedConfirmedAt) {
       return json({ detail: 'Confirm the application before recording a later application stage.' }, 409);

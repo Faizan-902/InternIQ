@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { InternshipOpportunity, ListingSource, StudentProfile, TailoredPacket } from '../../types';
 
 export function deriveProfileId(profile: StudentProfile, workspaceId: string): string {
-  const basis = `${workspaceId}:${profile.email || profile.name || 'student'}`;
+  const basis = JSON.stringify([workspaceId, profile]);
   return `stu_${createHash('sha256').update(basis).digest('hex').slice(0, 16)}`;
 }
 
@@ -14,49 +14,23 @@ export function buildWorkflowPayload(
   const profileId = deriveProfileId(profile, workspaceId);
   const listings = sources;
 
-  const projects = (profile.projects ?? []).map((text, idx) => {
-    const colon = text.indexOf(':');
-    if (colon > 0 && colon < 80) {
-      return {
-        title: text.slice(0, colon).trim(),
-        description: text.slice(colon + 1).trim() || text.trim(),
-        skills_used: profile.skills,
-      };
-    }
-    return {
-      title: `Project ${idx + 1}`,
-      description: text.trim(),
-      skills_used: profile.skills,
-    };
-  });
-
-  const confirmedFacts = [
-    ...profile.skills.map((skill, idx) => ({
-      fact_id: `skill_${idx}`,
-      fact_type: 'skill',
-      text: skill,
-      source_doc: 'user_profile',
-      confirmed_by_user: Boolean(profile.profileConfirmed),
-    })),
-    ...projects.map((proj, idx) => ({
-      fact_id: `proj_${idx}`,
-      fact_type: 'project_achievement',
-      text: `${proj.title}: ${proj.description}`,
-      source_doc: 'user_profile',
-      confirmed_by_user: Boolean(profile.profileConfirmed),
-    })),
-  ];
+  const confirmed = profile.profileConfirmed ?? profile.factsConfirmed ?? false;
+  const projects = (confirmed ? profile.projects ?? [] : []).filter(text => text.trim()).map((text, idx) => ({
+    title: `Resume project ${idx + 1}`,
+    description: text.trim(),
+    skills_used: [],
+  }));
 
   const pyProfile = {
     profile_id: profileId,
     full_name: profile.name || 'Student',
     email: profile.email || '',
-    education: profile.graduationYear
+    education: confirmed && profile.graduationYear
       ? [
           {
-            degree: profile.degree || 'B.Tech',
+            degree: profile.degree,
             branch: profile.branch || undefined,
-            institution: profile.institution || 'University',
+            institution: profile.institution || '',
             graduation_year: profile.graduationYear,
             cgpa: profile.gpa,
             max_cgpa: profile.gpaScale ?? 10.0,
@@ -64,24 +38,27 @@ export function buildWorkflowPayload(
           },
         ]
       : [],
-    skills: profile.skills,
+    skills: confirmed ? profile.skills : [],
+    absent_skills: confirmed ? profile.absentSkills ?? [] : [],
     projects,
-    confirmed_facts: confirmedFacts,
+    confirmed_facts: [],
   };
 
-  const mappedWorkModes = (profile.workModesPreference ?? ['remote', 'hybrid']).map((mode) =>
+  const mappedWorkModes = (profile.workModesPreference ?? []).map((mode) =>
     mode === 'onsite' ? 'on_site' : mode,
   );
 
   const pyPreference = {
     profile_id: profileId,
     target_roles: profile.rolesPreference,
-    domains: profile.branch ? [profile.branch] : [],
+    domains: profile.customPreferences ?? [],
     locations: profile.locationsPreference,
     work_modes: mappedWorkModes,
     min_stipend: profile.minStipend ?? undefined,
     constraints: {
       flexible_stipend: Boolean(profile.allowUnpaid),
+      hard_work_mode: Boolean(profile.hardWorkMode),
+      hard_min_stipend: Boolean(profile.hardMinStipend),
       allow_unpaid: Boolean(profile.allowUnpaid),
       use_feedback_weights: Boolean(profile.useFeedbackWeights),
     },
@@ -91,17 +68,20 @@ export function buildWorkflowPayload(
     listing_id: item.id,
     source_id: item.source === 'catalog' ? 'manual_csv' : item.source,
     source_record_id: item.id,
-    canonical_url: item.url || `https://example.com/opportunities/${encodeURIComponent(item.id)}`,
+    canonical_url: item.url,
     title: item.role,
     organization: item.company || 'Unverified employer',
     description: item.description,
     locations: item.location ? item.location.split('/').map((part) => part.trim()).filter(Boolean) : [],
-    work_mode: /remote/i.test(item.location) ? 'remote' : /hybrid/i.test(item.location) ? 'hybrid' : 'on_site',
+    work_mode: item.workMode ?? (/remote/i.test(item.location) ? 'remote' : /hybrid/i.test(item.location) ? 'hybrid' : 'unknown'),
     deadline: item.deadlineDate,
     min_gpa: item.minGpa,
+    min_gpa_scale: item.gpaScale ?? null,
+    stipend: item.stipend,
     eligible_branches: item.branches,
     eligible_years: item.eligibleYears,
     required_skills: item.requiredSkills,
+    required_skill_weights: item.requiredSkillWeights ?? {},
   }));
 
   return {
@@ -122,7 +102,6 @@ export function buildOpportunitiesFromState(
   riskMap: Record<string, RawRecord[]>,
   scoresMap: Record<string, RawRecord>,
 ): InternshipOpportunity[] {
-  const sourceById = new Map(sourceListings.map((s) => [s.id, s]));
   return sourceListings.map((src) => {
     const elig = eligibilityMap[src.id];
     const verdictRaw = typeof elig?.verdict === 'string' ? elig.verdict.toUpperCase() : 'UNKNOWN';
@@ -136,7 +115,7 @@ export function buildOpportunitiesFromState(
     const flags = riskMap[src.id] ?? [];
     const scamSignal = flags.length > 0;
     const scamReason = scamSignal
-      ? flags.map((f) => String(f.message || f.code || 'Risk signal flagged')).join('; ')
+      ? flags.map((f) => String(f.explanation || f.code || 'Risk signal flagged')).join('; ')
       : undefined;
 
     const sb = scoresMap[src.id];
@@ -145,15 +124,28 @@ export function buildOpportunitiesFromState(
     const explanations = Array.isArray(sb?.explanations) ? sb.explanations.map(String) : [];
     const matchedSkills = Array.isArray(sb?.matched_skills) ? sb.matched_skills.map(String) : [];
     const missingSkills = Array.isArray(sb?.missing_skills) ? sb.missing_skills.map(String) : [];
-    const known = sourceById.get(src.id);
-    const verified = src.source === 'catalog' && !scamSignal && Boolean(src.url);
+    let verified = false;
+    try {
+      const url = new URL(src.url);
+      verified = url.protocol === 'https:' && !url.username && !url.password && !scamSignal;
+    } catch { /* Keep malformed links unavailable. */ }
+    const scoreAvailable = total !== null && Number.isFinite(total) && eligible === 'ELIGIBLE' && !scamSignal;
 
     return {
       id: src.id,
       company: src.company || 'Unverified employer',
       role: src.role,
       location: src.location || 'Unspecified',
-      matchScore: total !== null ? Math.round(total * 100) : 0,
+      matchScore: scoreAvailable ? Math.round(total! * 100) : 0,
+      scoreAvailable,
+      factorScores: factors,
+      weightsUsed: (sb?.weights_used as Record<string, number> | undefined) ?? {},
+      weightsVersion: typeof sb?.weights_version === 'string' ? sb.weights_version : undefined,
+      semanticBackend: typeof sb?.semantic_backend === 'string' ? sb.semantic_backend : null,
+      embeddingRevision: typeof sb?.embedding_revision === 'string' ? sb.embedding_revision : null,
+      unknownSkills: Array.isArray(sb?.unknown_skills) ? sb.unknown_skills.map(String) : [],
+      evidenceCoverage: typeof sb?.evidence_coverage === 'number' ? sb.evidence_coverage : null,
+      riskEvidence: flags.map(f => ({ code: String(f.code ?? ''), severity: String(f.severity ?? ''), explanation: String(f.explanation ?? ''), evidence_snippet: String(f.evidence_snippet ?? '') })),
       eligible,
       eligibilityReasons: eligReasons,
       scamSignal,
@@ -165,7 +157,7 @@ export function buildOpportunitiesFromState(
       },
       matchedSkills,
       missingSkills,
-      deadline: known?.deadlineDate ? known.deadlineDate : 'Deadline unverified',
+      deadline: src.deadlineDate || 'Deadline unverified',
       deadlineDate: src.deadlineDate,
       applyUrl: verified ? src.url : '',
       portalVerified: verified,
@@ -195,6 +187,12 @@ export function buildPacketsMap(
       approved: Boolean(draft.approved_at),
       version: typeof draft.version === 'number' ? draft.version : 1,
       runId,
+      generationMetadata: (pkt.generation_metadata ?? draft.generation_metadata) as Record<string, unknown> | undefined,
+      claims: Array.isArray(auditSummary.audited_claims) ? auditSummary.audited_claims.map(raw => {
+        const claim = raw as RawRecord;
+        return { claim_text: String(claim.claim_text ?? ''), status: String(claim.status ?? 'unsupported'), supporting_fact_ids: Array.isArray(claim.supporting_facts) ? claim.supporting_facts.map(String) : [] };
+      }) : [],
+      audit: Array.isArray(auditSummary.audited_claims) ? auditSummary.audited_claims.filter(raw => (raw as RawRecord).status !== 'supported').map(raw => String((raw as RawRecord).claim_text ?? 'Unsupported claim')) : [],
     };
   }
   return result;
