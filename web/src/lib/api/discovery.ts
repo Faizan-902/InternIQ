@@ -12,6 +12,7 @@ export async function runDiscovery(preview = false) {
     setActiveRunId,
     addAgentLog,
     setOpportunities,
+    selectOpportunity,
     updatePacket,
   } = useAppStore.getState();
   if (!preview) await flushWorkspace();
@@ -47,7 +48,10 @@ export async function runDiscovery(preview = false) {
             }
           }
           if (event.opportunities) {
-            if (!preview) setOpportunities(event.opportunities);
+            if (!preview) {
+              setOpportunities(event.opportunities);
+              if (event.opportunities[0]) selectOpportunity(event.opportunities[0]);
+            }
             completed = true;
           }
         }

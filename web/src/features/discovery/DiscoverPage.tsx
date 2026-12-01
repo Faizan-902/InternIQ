@@ -202,6 +202,21 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
                   {details.embeddingRevision && ` · model revision ${details.embeddingRevision}`}
                 </p>
               )}
+              {(details.eligible === 'UNKNOWN' || details.eligible === 'INELIGIBLE') && details.eligibilityReasons.length > 0 && (
+                <div
+                  className={details.eligible === 'INELIGIBLE' ? 'match-unknown-notice match-ineligible-notice' : 'match-unknown-notice'}
+                  role="status"
+                >
+                  <p>
+                    <strong>Why this is {details.eligible}:</strong> {details.eligibilityReasons.slice(0, 2).join(' · ')}
+                  </p>
+                  {portal && (
+                    <button type="button" className="text-action" onClick={() => setView('app-profile')}>
+                      Review education / graduation year on Profile →
+                    </button>
+                  )}
+                </div>
+              )}
               <details key={details.id}>
                 <summary>Eligibility and scoring details</summary>
                 {details.weightsUsed && (
@@ -256,7 +271,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
         </section>
       )}
       {portal && !!agentLog.length && (
-        <details className="match-details">
+        <details className="match-details match-trace">
           <summary>
             {agentLog.some((event) => event.node && event.runId) ? 'LangGraph execution trace' : 'Discovery trace'} (
             {agentLog.length} steps{activeRunId ? ` · Run ${activeRunId.slice(0, 8)}` : ''})

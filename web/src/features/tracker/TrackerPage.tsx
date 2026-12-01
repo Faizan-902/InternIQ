@@ -14,6 +14,7 @@ function TrackerNotes({ item }: { item: TrackerItem }) {
   const [error, setError] = useState('');
   return (
     <form
+      className="tracker-notes-form"
       onSubmit={(event) => {
         event.preventDefault();
         void saveTrackerNotes(item.opportunityId, notes.trim()).catch((err) => setError((err as Error).message));
@@ -21,11 +22,13 @@ function TrackerNotes({ item }: { item: TrackerItem }) {
     >
       <textarea
         aria-label={`Notes for ${item.company}`}
+        rows={3}
+        placeholder="Add follow-up notes or dates…"
         value={notes}
         maxLength={1000}
         onChange={(event) => setNotes(event.target.value)}
       />
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="upload-error" role="alert">{error}</p>}
       <button className="text-action" disabled={notes.trim() === (item.notes ?? '')}>
         Save notes
       </button>
@@ -56,7 +59,7 @@ export function TrackerPage() {
       <h1>
         Application <em>tracker.</em>
       </h1>
-      <div className="portal-inline-actions">
+      <div className="portal-inline-actions tracker-toolbar">
         {(['All', ...statuses] as const).map((status) => (
           <button key={status} className="pill" aria-pressed={filter === status} onClick={() => setFilter(status)}>
             {status}
@@ -65,7 +68,7 @@ export function TrackerPage() {
         {icsAll && (
           <button
             type="button"
-            className="pill"
+            className="pill tracker-export-btn"
             onClick={() => {
               triggerTextDownload('interniq-deadlines.ics', icsAll, 'text/calendar');
               setNotice('Calendar deadline reminders (.ics) exported.');
@@ -148,7 +151,7 @@ export function TrackerPage() {
         </table>
         {!items.length && <p className="listing-empty">No applications to show.</p>}
       </div>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p className="portal-toast" role="status">{notice}</p>}
       {pending && (
         <Modal title={pending.status ? 'Confirm status change' : 'Delete tracker entry'} onClose={() => setPending(null)}>
           <p>

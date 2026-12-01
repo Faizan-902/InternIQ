@@ -147,7 +147,7 @@ export function ProfileFields({ disabled }: { disabled: boolean }) {
         Verified projects (one per line)
         <textarea
           aria-label="Verified projects"
-          rows={4}
+          rows={6}
           value={(profile.projects ?? []).join('\n')}
           onChange={(e) =>
             updateProfile({
@@ -161,7 +161,7 @@ export function ProfileFields({ disabled }: { disabled: boolean }) {
           placeholder="Built a Python and SQL course planner..."
         />
       </label>
-      <label>
+      <label className="profile-subsection">
         Skills explicitly absent (optional)
         <input
           aria-label="Skills explicitly absent"
@@ -169,9 +169,10 @@ export function ProfileFields({ disabled }: { disabled: boolean }) {
           onChange={(event) =>
             updateProfile({ absentSkills: event.target.value.split(',').map((skill) => skill.trim()) })
           }
+          placeholder="e.g. Go, Rust (leave empty if unknown)"
         />
       </label>
-      <p>Unlisted skills remain unknown; only list a skill as absent when you explicitly confirm that.</p>
+      <p className="match-note">Unlisted skills remain unknown; only list a skill as absent when you explicitly confirm that.</p>
     </fieldset>
   );
 }
