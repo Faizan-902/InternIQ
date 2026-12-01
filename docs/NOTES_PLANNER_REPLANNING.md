@@ -2,8 +2,8 @@
 
 **Author:** Samriddhi Raj
 **Role:** Agent Core & Interface Engineer (Team HumanBot)
-**Date:** November 2026
-**Status:** Work Items 1, 2, and 3 Completed, Tested (`36/36 PASSED`), Full Suite Clean (`87/87 PASSED`)
+**Date:** December 2026
+**Status:** Implemented & Wired into `plan_node` (`39/39` Planner Unit Tests PASSED, `297/297` Full Suite PASSED)
 
 ---
 
@@ -218,7 +218,7 @@ print(plan_5)                          # None
 | **Observation Evaluation** | **Implemented (Work Item 2)** | Evaluates listing count, role/domain/location relevance, and unusable listings. |
 | **Insufficiency Diagnosis** | **Implemented (Work Item 2)** | Identifies specific failure reasons and recommends re-planning within bounds. |
 | **Progressive Constraint Relaxation** | **Implemented (Work Item 3)** | Stepwise 3-round relaxation (broadening locations, expanding domains, relaxing stipend). |
-| **LangGraph Node Wiring** | *Pending (Milestone 3)* | Integrating `plan_node` and conditional re-planning edges into `agent/graph.py`. |
+| **LangGraph Node Wiring & LLM Integration** | **Implemented** | `plan_node` invokes `configured_planner_model()`, `create_plan_llm`, and `replan_llm`, validates `VALID_PLANNER_SOURCES`, tracks tokens, preserves `min_stipend`, and falls back deterministically when offline or on malformed output. |
 
 ---
 
@@ -226,56 +226,14 @@ print(plan_5)                          # None
 
 ### Planner Unit Tests (`tests/unit/test_planner.py`):
 ```bash
-.venv/bin/pytest tests/unit/test_planner.py -v
+.venv/bin/pytest tests/unit/test_planner.py -q
+# Result: 39 passed
 ```
 
-```text
-============================= test session starts ==============================
-collected 36 items
+Includes coverage for `create_plan`, `evaluate_observations`, `replan` 4-attempt progression, hard-constraint preservation, `create_plan_llm` / `replan_llm` structured output validation, unsupported-source rejection, token accounting, and malformed-output deterministic fallback (`planner_type="deterministic_fallback"`, `fallback_reason`).
 
-tests/unit/test_planner.py::test_role_based_query_generation PASSED      [  2%]
-tests/unit/test_planner.py::test_domain_specialized_queries PASSED       [  5%]
-tests/unit/test_planner.py::test_skill_based_queries_and_tool_filtering PASSED [  8%]
-tests/unit/test_planner.py::test_duplicate_removal PASSED                [ 11%]
-tests/unit/test_planner.py::test_missing_or_empty_profile_data PASSED    [ 13%]
-tests/unit/test_planner.py::test_missing_or_empty_preferences PASSED     [ 16%]
-tests/unit/test_planner.py::test_filter_extraction PASSED                [ 19%]
-tests/unit/test_planner.py::test_attempt_boundaries PASSED               [ 22%]
-tests/unit/test_planner.py::test_backward_compatibility_api PASSED       [ 25%]
-tests/unit/test_planner.py::test_type_validation_errors PASSED           [ 27%]
-tests/unit/test_planner.py::test_evaluation_sufficient_results PASSED    [ 30%]
-tests/unit/test_planner.py::test_evaluation_no_search_results PASSED     [ 33%]
-tests/unit/test_planner.py::test_evaluation_too_few_results PASSED       [ 36%]
-tests/unit/test_planner.py::test_evaluation_role_mismatches PASSED       [ 38%]
-tests/unit/test_planner.py::test_evaluation_domain_mismatches PASSED     [ 41%]
-tests/unit/test_planner.py::test_evaluation_location_mismatches PASSED   [ 44%]
-tests/unit/test_planner.py::test_evaluation_missing_or_incomplete_listing_fields PASSED [ 47%]
-tests/unit/test_planner.py::test_evaluation_diagnosis_and_replanning_recommendation_bounds PASSED [ 50%]
-tests/unit/test_planner.py::test_evaluation_with_dict_and_model_listings PASSED [ 52%]
-tests/unit/test_planner.py::test_evaluation_type_validation_errors PASSED [ 55%]
-tests/unit/test_planner.py::test_replan_four_attempt_progression PASSED  [ 58%]
-tests/unit/test_planner.py::test_replan_stipend_preserved_by_default PASSED [ 61%]
-tests/unit/test_planner.py::test_replan_stipend_preserved_when_opt_in_false PASSED [ 63%]
-tests/unit/test_planner.py::test_replan_stipend_relaxed_when_flexible_stipend_true PASSED [ 66%]
-tests/unit/test_planner.py::test_replan_stipend_relaxed_when_allow_unpaid_true PASSED [ 69%]
-tests/unit/test_planner.py::test_replan_location_relaxation_attempt_2 PASSED [ 72%]
-tests/unit/test_planner.py::test_replan_domain_relaxation_attempt_3 PASSED [ 75%]
-tests/unit/test_planner.py::test_replan_no_relaxation_when_results_sufficient PASSED [ 77%]
-tests/unit/test_planner.py::test_replan_no_relaxation_after_maximum_attempt PASSED [ 80%]
-tests/unit/test_planner.py::test_replan_preserves_target_roles PASSED    [ 83%]
-tests/unit/test_planner.py::test_replan_no_mutation_of_inputs PASSED     [ 86%]
-tests/unit/test_planner.py::test_replan_relaxation_notes_accuracy PASSED [ 88%]
-tests/unit/test_planner.py::test_replan_relaxed_mode_flag_behavior PASSED [ 91%]
-tests/unit/test_planner.py::test_replan_no_duplicate_plans_when_relaxation_impossible PASSED [ 94%]
-tests/unit/test_planner.py::test_replan_with_search_plan_instance_and_alias PASSED [ 97%]
-tests/unit/test_planner.py::test_replan_type_validation_errors PASSED    [100%]
-
-======================= 36 passed, 36 warnings in 0.08s ========================
-VERDICT: PASS
-```
-
-### Full Unit Test Suite (87 Tests, Zero Regressions):
+### Full Suite (`tests/`):
 ```bash
-.venv/bin/pytest tests/unit/ -v
-# Result: 87 passed, 124 warnings in 0.81s
+.venv/bin/pytest tests/ -q
+# Result: 297 passed
 ```

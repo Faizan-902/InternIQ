@@ -19,13 +19,19 @@ export async function readKnownJob(url: URL) {
   const [tenant, slug, id] = path;
   if (!tenant || !/^[a-zA-Z0-9_-]{1,80}$/.test(tenant)) return undefined;
   let api: URL;
+  let provider: 'greenhouse' | 'lever';
+  let recordId: string;
   if (['boards.greenhouse.io', 'job-boards.greenhouse.io'].includes(url.hostname)
     && slug === 'jobs' && id && /^\d{1,20}$/.test(id)) {
     api = new URL(`https://boards-api.greenhouse.io/v1/boards/${tenant}/jobs/${id}`);
+    provider = 'greenhouse';
+    recordId = id;
   } else if (['jobs.lever.co', 'jobs.eu.lever.co'].includes(url.hostname) && slug && /^[a-f\d-]{36}$/i.test(slug)) {
     const host = url.hostname === 'jobs.eu.lever.co' ? 'api.eu.lever.co' : 'api.lever.co';
     api = new URL(`https://${host}/v0/postings/${tenant}/${slug}`);
     api.searchParams.set('mode', 'json');
+    provider = 'lever';
+    recordId = slug;
   } else return undefined;
 
   try {
@@ -50,6 +56,10 @@ export async function readKnownJob(url: URL) {
       if (!parsed.success) return undefined;
       const job = parsed.data;
       return {
+        source: provider,
+        sourceRecordId: recordId,
+        canonicalUrl: url.href,
+        retrievedAt: new Date().toISOString(),
         role: plainText(job.title ?? job.text ?? '').slice(0, 160),
         company: tenant,
         location: plainText(job.location?.name ?? job.categories?.location ?? '').slice(0, 160),

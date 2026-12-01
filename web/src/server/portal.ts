@@ -32,7 +32,9 @@ const sourceSchema = z.object({
   requiredSkillWeights: z.record(z.string().max(160), z.number().positive().finite()).optional(),
   minGpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(10).optional(),
   stipend: z.number().nonnegative().optional(), workMode: z.enum(['remote', 'hybrid', 'on_site', 'unknown']).optional(),
-  url: safeText, source: z.enum(['catalog', 'csv', 'url']),
+  url: safeText, source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever']),
+  sourceRecordId: word.optional(), canonicalUrl: safeText.optional(), retrievedAt: word.optional(),
+  sourceEvidence: z.array(safeText).max(20).optional(),
 });
 export const runSchema = z.object({ profile: profileSchema, sources: z.array(sourceSchema).max(120).default([]) });
 export const packetSchema = z.object({
@@ -58,17 +60,35 @@ export function parsePublicUrl(value: string) {
 }
 
 function createSource(fields: Omit<ListingSource, 'id'>): ListingSource {
-  return { ...fields, id: `import-${createHash('sha256').update(fields.url || JSON.stringify(fields)).digest('hex').slice(0, 18)}` };
+  const canonical = fields.canonicalUrl || fields.url;
+  const id = `import-${createHash('sha256').update(canonical || JSON.stringify(fields)).digest('hex').slice(0, 18)}`;
+  return {
+    ...fields,
+    id,
+    sourceRecordId: fields.sourceRecordId || id.slice(7, 19),
+    canonicalUrl: canonical,
+    retrievedAt: fields.retrievedAt || new Date().toISOString(),
+  };
 }
 
 export async function importSources(input: { url?: string; csv_text?: string; description?: string }): Promise<ListingSource[]> {
   if (input.url) {
     const url = parsePublicUrl(input.url);
     const job = await readKnownJob(url);
+    const sourceKind: ListingSource['source'] = job?.source ?? 'url';
+    const retrievedAt = job?.retrievedAt ?? new Date().toISOString();
     return [createSource({
       company: job?.company || url.hostname, role: job?.role || 'Imported opportunity', location: job?.location || '',
       description: [input.description, job?.description].filter(Boolean).join(' ').slice(0, 4000),
-      requiredSkills: [], eligibleYears: [], branches: [], deadlineDate: null, url: url.href, source: 'url',
+      requiredSkills: [], eligibleYears: [], branches: [], deadlineDate: null,
+      url: url.href, canonicalUrl: job?.canonicalUrl ?? url.href,
+      source: sourceKind,
+      sourceRecordId: job?.sourceRecordId ?? createHash('sha256').update(url.href).digest('hex').slice(0, 12),
+      retrievedAt,
+      sourceEvidence: [
+        `Source checked (${sourceKind}) at ${retrievedAt}.`,
+        'HTTPS URL syntax and risk heuristics checked; employer legitimacy is not guaranteed.',
+      ],
     })];
   }
   if (!input.csv_text?.trim()) throw new Error('Choose a CSV file or enter a public job URL.');
@@ -78,6 +98,7 @@ export async function importSources(input: { url?: string; csv_text?: string; de
     skip_empty_lines: true, trim: true, max_record_size: 16000,
   }) as Record<string, string>[];
   if (rows.length > 100) throw new Error('Import at most 100 listings per CSV.');
+  const retrievedAt = new Date().toISOString();
   const sourced = rows.map((row, index) => {
     const title = (row.title || row.role || '').trim();
     if (!title) throw new Error(`CSV row ${index + 2} needs a title or role.`);
@@ -89,13 +110,20 @@ export async function importSources(input: { url?: string; csv_text?: string; de
       throw new Error(`CSV row ${index + 2} has an invalid GPA requirement or scale.`);
     }
     const split = (text?: string) => (text || '').split(/[,;]/).map((item) => item.trim()).filter(Boolean).slice(0, 30);
+    const canonicalUrl = url ? parsePublicUrl(url).href : '';
+    const recordId = (row.source_record_id || row.listing_id || `csv-row-${index + 1}`).trim().slice(0, 160);
     return createSource({
       stipend: row.stipend?.trim() && Number.isFinite(Number(row.stipend)) && Number(row.stipend) >= 0 ? Number(row.stipend) : undefined,
       workMode: ['remote', 'hybrid', 'on_site', 'unknown'].includes(row.work_mode) ? row.work_mode as ListingSource['workMode'] : undefined,
       company: (row.company || row.organization || '').slice(0, 160), role: title.slice(0, 160),
       location: (row.location || row.locations || '').slice(0, 160), description: (row.description || '').slice(0, 4000),
       deadlineDate: row.deadline && dateMs(row.deadline) !== null ? row.deadline : null,
-      url: url ? parsePublicUrl(url).href : '', source: 'csv', requiredSkills: split(row.required_skills),
+      url: canonicalUrl, canonicalUrl, source: 'csv', sourceRecordId: recordId, retrievedAt,
+      sourceEvidence: [
+        `Source checked (CSV import, record ${recordId}) at ${retrievedAt}.`,
+        'CSV syntax and risk heuristics checked; employer legitimacy is not guaranteed.',
+      ],
+      requiredSkills: split(row.required_skills),
       branches: split(row.eligible_branches), minGpa, gpaScale,
       eligibleYears: split(row.eligible_years).map(Number).filter((year) => Number.isInteger(year) && year >= 1900 && year < 2200),
     });

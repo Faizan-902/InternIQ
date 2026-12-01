@@ -99,6 +99,6 @@ The optional graph test skips when `INTERNIQ_BACKEND_URL` is absent. Run it sepa
 
 ## What remains outside this frontend change
 
-Production deployment of the optional persistent graph backend; two verified authorized live feeds; Python fetcher security/retry work; reminder/calendar functionality; real participant measurements and independently reviewed relevance labels. Earlier benchmark artifacts describe their recorded source versions, not this refactor automatically.
+Production deployment of the optional persistent graph backend, live-feed acceptance evidence, real participant measurements and independently reviewed relevance labels remain separate readiness checks. The merged team changes also provide source hardening, provenance, calendar reminders and data exports; these appear in discovery/tracker feature screens. Earlier benchmark artifacts describe their recorded source versions, not this refactor automatically.
 
 Implementation conventions: [Next.js 15 route handlers](https://nextjs.org/docs/15/app/getting-started/route-handlers-and-middleware), [React effect cleanup](https://react.dev/reference/react/useEffect).

@@ -61,16 +61,20 @@ export async function GET(request: Request, { params }: Context) {
   const runMatch = path.match(/^agent\/runs\/([^/]+)$/);
   if (runMatch && pythonUrl) {
     try {
-    const ctx = await getWorkspaceContext();
-    const res = await fetch(`${pythonUrl}/api/agent/runs/${encodeURIComponent(runMatch[1])}`, {
-      headers: ctx.headers,
-      cache: 'no-store', redirect: 'error',
+      const ctx = await getWorkspaceContext();
+      const res = await fetch(`${pythonUrl}/api/agent/runs/${encodeURIComponent(runMatch[1])}`, {
+        headers: ctx.headers,
+        cache: 'no-store',
+        redirect: 'error',
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(8_000)]),
-    });
-    const body = await res.json().catch(() => ({ detail: 'Run check failed.' }));
-    return Response.json(body, { status: res.status, headers: { 'Cache-Control': 'private, no-store' } });
+      });
+      const body = await res.json().catch(() => ({ detail: 'Run check failed.' }));
+      return Response.json(body, { status: res.status, headers: { 'Cache-Control': 'private, no-store' } });
     } catch (error) {
-      return Response.json({ detail: error instanceof RequestInputError ? error.message : 'Run check unavailable.' }, { status: error instanceof RequestInputError ? error.status : 503 });
+      return Response.json(
+        { detail: error instanceof RequestInputError ? error.message : 'Run check unavailable.' },
+        { status: error instanceof RequestInputError ? error.status : 503 },
+      );
     }
   }
   return Response.json({ detail: 'Endpoint not found.' }, { status: 404 });
@@ -88,22 +92,30 @@ export async function POST(request: Request, { params }: Context) {
     }
     if (path === 'profile/sample') return Response.json(await extractResume(await sampleResume()));
     if (path === 'sources/ingest') {
-      const input = z.object({
-        url: z.string().max(4000).optional(),
-        csv_text: z.string().max(512_000).optional(),
-        description: z.string().max(4000).optional(),
-      }).parse(await readJson(request, 600_000));
+      const input = z
+        .object({
+          url: z.string().max(4000).optional(),
+          csv_text: z.string().max(512_000).optional(),
+          description: z.string().max(4000).optional(),
+        })
+        .parse(await readJson(request, 600_000));
       return Response.json({ sources: await importSources(input) });
     }
     if (path === 'agent/run') {
       if (!sameOrigin(request)) throw new RequestInputError('Same-origin request required.', 403);
-      const { profile, sources, preview } = runSchema.extend({ preview: z.boolean().optional() }).parse(await readJson(request, 1_000_000));
+      const { profile, sources, preview } = runSchema
+        .extend({ preview: z.boolean().optional() })
+        .parse(await readJson(request, 1_000_000));
       if (preview) return streamVerificationDiscovery(emptyProfile, [], request.signal);
       const owner = await ownedWorkspace();
       if (!owner?.snapshot) throw new RequestInputError('Open and save your private workspace first.', 401);
       const saved = runSchema.parse(owner.snapshot);
-      if (fingerprint(saved) !== fingerprint({ profile, sources })) throw new RequestInputError('Save your current profile and sources before discovery.', 409);
-      if (!(profile.profileConfirmed ?? profile.factsConfirmed)) throw new RequestInputError('Confirm your profile and constraints before discovery.', 409);
+      if (fingerprint(saved) !== fingerprint({ profile, sources })) {
+        throw new RequestInputError('Save your current profile and sources before discovery.', 409);
+      }
+      if (!(profile.profileConfirmed ?? profile.factsConfirmed)) {
+        throw new RequestInputError('Confirm your profile and constraints before discovery.', 409);
+      }
       if (pythonUrl) {
         return await streamPythonGraph(pythonUrl, profile, sources, request.signal);
       }
@@ -125,8 +137,8 @@ export async function POST(request: Request, { params }: Context) {
       }
       const selected = mergeListings(stored.sources).find((source) => source.id === opportunityId);
       if (!selected) return Response.json({ detail: 'Listing unavailable.' }, { status: 404 });
-      const edits = path === 'drafts/verify'
-        ? { tailoredBullets: tailoredBullets ?? [], coverLetter: coverLetter ?? '' } : undefined;
+      const edits =
+        path === 'drafts/verify' ? { tailoredBullets: tailoredBullets ?? [], coverLetter: coverLetter ?? '' } : undefined;
       if (edits && !edits.coverLetter.trim()) throw new Error('The cover letter is empty.');
       return Response.json(sealPacket(owner.id, profile, selected, await draftAuthoritative(profile, selected, edits)));
     }
@@ -134,6 +146,9 @@ export async function POST(request: Request, { params }: Context) {
   } catch (error) {
     const detail = error instanceof z.ZodError ? 'The submitted data is incomplete or invalid.'
       : error instanceof Error ? error.message : 'The request could not be processed.';
-    return Response.json({ detail: error instanceof RequestInputError ? error.message : error instanceof z.ZodError ? detail : 'The request could not be completed.' }, { status: error instanceof RequestInputError ? error.status : error instanceof z.ZodError ? 422 : 503 });
+    return Response.json(
+      { detail: error instanceof RequestInputError ? error.message : error instanceof z.ZodError ? detail : 'The request could not be completed.' },
+      { status: error instanceof RequestInputError ? error.status : error instanceof z.ZodError ? 422 : 503 },
+    );
   }
 }

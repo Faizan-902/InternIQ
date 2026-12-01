@@ -284,28 +284,35 @@ class AgentMemoryManager:
     # Layer 1: Profile Memory
     # =========================================================================
 
-    def load_profile(self, profile_id: str) -> Profile | None:
+    def load_profile(
+        self, profile_id: str, workspace_id: str | None = None
+    ) -> Profile | None:
         """
-        Loads a candidate profile from the SQLite persistent database by profile_id.
+        Loads a candidate profile from persistent storage by profile_id (and workspace_id).
         Updates the in-memory cache and returns the reconstructed Profile.
         """
         if not profile_id or not isinstance(profile_id, str):
             return None
-        profile = self.tracker.get_profile(profile_id)
+        profile = self.tracker.get_profile(profile_id, workspace_id=workspace_id)
         if profile is not None:
             self.profile_memory = profile
         return profile
 
-    def set_profile(self, profile: Profile, persist: bool = True) -> None:
+    def set_profile(
+        self,
+        profile: Profile,
+        persist: bool = True,
+        workspace_id: str | None = None,
+    ) -> None:
         """
-        Sets the in-memory profile and optionally persists it to the SQLite database.
+        Sets the in-memory profile and optionally persists it under workspace_id.
         Preserves backward compatibility with existing set_profile(profile) calls.
         """
         if not isinstance(profile, Profile):
             raise TypeError(f"Expected instance of Profile schema, got {type(profile).__name__}")
         self.profile_memory = profile
         if persist and self.tracker is not None:
-            self.tracker.save_profile(profile)
+            self.tracker.save_profile(profile, workspace_id=workspace_id)
 
     def get_profile(self) -> Profile | None:
         """Returns the currently active candidate profile from memory."""
@@ -328,21 +335,29 @@ class AgentMemoryManager:
     # =========================================================================
 
     def record_feedback(
-        self, opportunity_id: str, label: str, reason: str | None = None
+        self,
+        opportunity_id: str,
+        label: str,
+        reason: str | None = None,
+        workspace_id: str | None = None,
     ) -> str:
         """
         Stores candidate ranking feedback (e.g., 'good_match', 'irrelevant')
-        in SQLite persistence and appends it to episodic history.
+        in persistence under workspace_id and appends it to episodic history.
         """
         if not opportunity_id or not label:
             raise ValueError("opportunity_id and label are required to record feedback.")
 
         feedback_id = self.tracker.save_feedback(
-            opportunity_id=opportunity_id, label=label, reason=reason
+            opportunity_id=opportunity_id,
+            label=label,
+            reason=reason,
+            workspace_id=workspace_id,
         )
         self.episodic_history.append(
             {
                 "type": "feedback",
+                "workspace_id": workspace_id or self.tracker.workspace_id,
                 "feedback_id": feedback_id,
                 "opportunity_id": opportunity_id,
                 "label": label,
@@ -351,12 +366,12 @@ class AgentMemoryManager:
         )
         return feedback_id
 
-    def get_past_application_ids(self) -> list[str]:
+    def get_past_application_ids(self, workspace_id: str | None = None) -> list[str]:
         """
         Retrieves the unique opportunity IDs for which the student has recorded
-        an 'applied' lifecycle event, preventing redundant recommendations.
+        an 'applied' lifecycle event in the target workspace.
         """
-        events = self.tracker.get_events()
+        events = self.tracker.get_events(workspace_id=workspace_id)
         applied_ids: list[str] = []
         seen = set()
 
@@ -408,19 +423,36 @@ class AgentMemoryManager:
     # Privacy & DPDP Compliance
     # =========================================================================
 
-    def purge_all_data(self) -> int:
+    def purge_all_data(
+        self,
+        checkpointer: Any = None,
+        thread_ids: list[str] | None = None,
+        workspace_id: str | None = None,
+    ) -> int:
         """
         Full DPDP / GDPR local data erasure.
-        Wipes all in-memory profile, preference, episodic, scratchpad, and vector index data,
-        and delegates to ApplicationTracker.delete_all_user_data() to wipe SQLite.
+        Wipes in-memory state, scoped FAISS vectors, optional LangGraph checkpointer threads,
+        and delegates to ApplicationTracker to wipe managed database tables for the workspace.
         Returns the count of erased tracker events.
         """
-        self.profile_memory = None
-        self.preference_memory = None
-        self.episodic_history.clear()
-        self.run_scratchpad.clear()
-        self.vector_index.clear()
-        return self.tracker.delete_all_user_data()
+        if workspace_id is None:
+            self.profile_memory = None
+            self.preference_memory = None
+            self.episodic_history.clear()
+            self.run_scratchpad.clear()
+            self.vector_index.clear()
+        else:
+            self.episodic_history = [
+                ep
+                for ep in self.episodic_history
+                if not isinstance(ep, dict) or ep.get("workspace_id") != workspace_id
+            ]
+            self.delete_vector_scope(workspace_id)
+        if checkpointer is not None:
+            for tid in thread_ids or []:
+                if hasattr(checkpointer, "delete_thread"):
+                    checkpointer.delete_thread(tid)
+        return self.tracker.delete_all_user_data(workspace_id=workspace_id)
 
     # =========================================================================
     # Vector Memory Index Delegation
@@ -509,9 +541,22 @@ class AgentMemoryManager:
         query_vec = compute_text_embedding(" ".join(parts))
         return self.vector_index.search(query_vec, top_k=top_k, user_scope=user_scope)
 
-    def load_feedback(self) -> list[dict[str, Any]]:
-        """Loads persisted feedback records from SQLite tracker into episodic history."""
-        persisted = self.tracker.get_feedback()
+    def load_feedback(self, workspace_id: str | None = None) -> list[dict[str, Any]]:
+        """Loads persisted feedback records from the tracker scoped by workspace_id."""
+        persisted = self.tracker.get_feedback(workspace_id=workspace_id)
+        if workspace_id is not None:
+            # Never mix another workspace's cached episodic feedback into this workspace.
+            return [
+                {
+                    "type": "feedback",
+                    "workspace_id": workspace_id,
+                    "feedback_id": row.get("feedback_id"),
+                    "opportunity_id": row.get("opportunity_id"),
+                    "label": row.get("label"),
+                    "reason": row.get("reason"),
+                }
+                for row in persisted
+            ]
         known_ids = {
             ep.get("feedback_id")
             for ep in self.episodic_history
@@ -522,6 +567,7 @@ class AgentMemoryManager:
             if fb_id not in known_ids:
                 self.episodic_history.append({
                     "type": "feedback",
+                    "workspace_id": self.tracker.workspace_id,
                     "feedback_id": fb_id,
                     "opportunity_id": row.get("opportunity_id"),
                     "label": row.get("label"),
@@ -540,16 +586,18 @@ class AgentMemoryManager:
     def compute_feedback_weights(
         self,
         base_weights: dict[str, float] | None = None,
+        *,
+        workspace_id: str | None = None,
     ) -> tuple[dict[str, float], str]:
         """
         Computes auditable, versioned ranking weights adjusted based on recorded student feedback.
         Only modifies factor weights if explicit feedback indicates preference shifts.
         Returns (normalized_weights, version_string).
         """
-        default_base = {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.15, "deadline": 0.15}
+        default_base = {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.20, "deadline": 0.10}
         weights = dict(base_weights or default_base)
 
-        feedback_records = self.load_feedback()
+        feedback_records = self.load_feedback(workspace_id=workspace_id)
         if not feedback_records:
             return weights, "v1.0-default"
 
@@ -585,16 +633,22 @@ class AgentMemoryManager:
     # Pipeline Run Lifecycle Integration
     # =========================================================================
 
-    def prepare_run(self, profile: Profile, preference: Preference, run_id: str) -> set[str]:
+    def prepare_run(
+        self,
+        profile: Profile,
+        preference: Preference,
+        run_id: str,
+        workspace_id: str | None = None,
+    ) -> set[str]:
         """
         Hydrates Layer 1 (Profile/Preference), resets Layer 3 (Run Working State),
-        and queries Layer 2 (Episodic Memory) for already-applied opportunity IDs.
+        and queries Layer 2 (Episodic Memory) for already-applied opportunity IDs in workspace_id.
         """
-        self.set_profile(profile, persist=True)
+        self.set_profile(profile, persist=True, workspace_id=workspace_id)
         self.set_preference(preference)
         self.clear_run_state()
         self.update_run_state("run_id", run_id)
-        applied_ids = set(self.get_past_application_ids())
+        applied_ids = set(self.get_past_application_ids(workspace_id=workspace_id))
         self.update_run_state("excluded_applied_ids", sorted(applied_ids))
         return applied_ids
 

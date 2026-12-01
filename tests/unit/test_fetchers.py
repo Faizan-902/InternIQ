@@ -13,7 +13,13 @@ from tools.fetchers.greenhouse import (
     strip_html_tags,
 )
 from tools.fetchers.lever import LeverConnector
-from tools.fetchers.url_safety import is_ip_blocked, validate_safe_url
+from tools.fetchers.url_import import import_url_opportunity
+from tools.fetchers.url_safety import (
+    build_pinned_request_args,
+    is_ip_blocked,
+    resolve_and_validate_url,
+    validate_safe_url,
+)
 from tools.schemas import Listing, WorkMode
 
 # =====================================================================
@@ -210,3 +216,219 @@ def test_csv_preserves_semicolon_academic_constraints():
     listings = import_csv("title,organization,description,eligible_years,eligible_branches\nIntern,Example,Build tools,2026;2027,Computer Science;AI")
     assert listings[0].eligible_years == [2026, 2027]
     assert listings[0].eligible_branches == ["Computer Science", "AI"]
+
+
+def test_url_safety_blocks_literal_ips_credentials_and_unapproved_hosts():
+    # Rejects public literal IP as well as private/metadata literal IPs
+    for bad_url in (
+        "https://8.8.8.8/jobs",
+        "https://2130706433/jobs",
+        "https://0x7f000001/jobs",
+        "https://[::1]/jobs",
+        "https://user:pass@careers.google.com/jobs",
+        "https://unapproved-random-host.example/jobs",
+    ):
+        safe, err = validate_safe_url(bad_url)
+        assert not safe, f"Expected {bad_url} to be rejected"
+        assert err
+
+    # IPv4-mapped IPv6 loopback/metadata blocked
+    assert is_ip_blocked("::ffff:127.0.0.1")
+    assert is_ip_blocked("::ffff:169.254.169.254")
+
+
+def test_url_safety_fail_closed_dns_and_connection_binding():
+    import socket
+
+    def failing_dns(_host, _port):
+        raise socket.gaierror("DNS lookup failed")
+
+    safe, err = validate_safe_url("https://careers.google.com/jobs", resolve_fn=failing_dns)
+    assert not safe
+    assert "failing closed" in err.lower()
+
+    # Rebinding to private IP rejected
+    def private_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.42", 443))]
+
+    safe_priv, err_priv = validate_safe_url("https://careers.google.com/jobs", resolve_fn=private_dns)
+    assert not safe_priv
+    assert "blocked ip" in err_priv.lower()
+
+    # Valid public IP binds connection directly to resolved IP with SNI + Host
+    def public_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("142.250.183.14", 443))]
+
+    target, err_ok = resolve_and_validate_url("https://careers.google.com/jobs/123", resolve_fn=public_dns)
+    assert err_ok is None and target is not None
+    bound_url, headers, extensions = build_pinned_request_args(target)
+    assert bound_url == "https://142.250.183.14:443/jobs/123"
+    assert headers["Host"] == "careers.google.com"
+    assert extensions["sni_hostname"] == "careers.google.com"
+
+
+def test_url_import_streaming_limit_and_redirect_validation():
+    import socket
+
+    def public_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+    # Oversized streamed response rejected before buffering full payload
+    def oversized_handler(_request):
+        return httpx.Response(200, headers={"Content-Type": "text/html"}, content=b"x" * 2048)
+
+    client_big = httpx.Client(transport=httpx.MockTransport(oversized_handler))
+    listing, err = import_url_opportunity(
+        "https://careers.google.com/jobs/1",
+        client=client_big,
+        resolve_fn=public_dns,
+        max_bytes=512,
+    )
+    assert listing is None
+    assert "exceeds maximum allowed size" in err.lower()
+
+    # Redirect to forbidden metadata IP rejected
+    def redirect_to_metadata(_request):
+        return httpx.Response(302, headers={"Location": "http://169.254.169.254/latest/meta-data/"})
+
+    client_redir = httpx.Client(transport=httpx.MockTransport(redirect_to_metadata))
+    listing2, err2 = import_url_opportunity(
+        "https://careers.google.com/jobs/1",
+        client=client_redir,
+        resolve_fn=public_dns,
+    )
+    assert listing2 is None
+    assert "redirect destination rejected" in err2.lower()
+
+    # Valid redirect to approved host succeeds and preserves canonical URL
+    def valid_redirect_handler(request):
+        if str(request.url).endswith("/old"):
+            return httpx.Response(302, headers={"Location": "/jobs/final"})
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/html"},
+            text="<html><head><title>ML Intern - Google</title></head><body>Remote internship</body></html>",
+        )
+
+    client_ok = httpx.Client(transport=httpx.MockTransport(valid_redirect_handler))
+    listing3, err3 = import_url_opportunity(
+        "https://careers.google.com/old",
+        client=client_ok,
+        resolve_fn=public_dns,
+    )
+    assert err3 is None and listing3 is not None
+    assert listing3.canonical_url == "https://careers.google.com/jobs/final"
+    assert listing3.title == "ML Intern"
+
+
+def test_source_authorization_register_and_aicte_exclusion(monkeypatch):
+    from tools.fetchers import (
+        fetch_opportunities,
+        get_source_readiness_summary,
+        get_source_register,
+        is_target_permitted,
+    )
+
+    monkeypatch.delenv("INTERNIQ_GREENHOUSE_BOARDS", raising=False)
+    monkeypatch.delenv("INTERNIQ_LEVER_SITES", raising=False)
+
+    summary_pending = get_source_readiness_summary()
+    assert summary_pending["live_source_status"] == "pending_configuration"
+    assert summary_pending["csv_fallback_active"] is True
+    assert summary_pending["aicte_assumed"] is False
+    assert summary_pending["aicte_permitted"] is False
+
+    # AICTE is explicitly denied
+    ok_aicte, msg_aicte = is_target_permitted("aicte", "any-board")
+    assert not ok_aicte
+    assert "aicte" in msg_aicte.lower()
+    assert fetch_opportunities("aicte", "any-board") == []
+
+    # Invalid/injection slug rejected
+    ok_slug, _ = is_target_permitted("greenhouse", "../etc/passwd")
+    assert not ok_slug
+
+    # Configuring both permitted live sources marks live readiness met
+    monkeypatch.setenv("INTERNIQ_GREENHOUSE_BOARDS", "figma,stripe")
+    monkeypatch.setenv("INTERNIQ_LEVER_SITES", "netlify")
+    summary_ready = get_source_readiness_summary()
+    assert summary_ready["live_source_requirement_met"] is True
+    assert summary_ready["live_source_status"] == "ready"
+    reg = get_source_register()
+    assert reg["greenhouse"].configured_targets == ("figma", "stripe")
+    assert reg["lever"].configured_targets == ("netlify",)
+    assert reg["greenhouse"].submission_endpoint_excluded is True
+    assert reg["lever"].submission_endpoint_excluded is True
+
+
+def test_typed_connector_errors_and_bounded_retry():
+    import socket
+    from tools.fetchers import ConnectorErrorKind
+
+    def public_dns(_host, _port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("52.11.89.122", 443))]
+
+    # 1. Empty feed: HTTP 200 with empty jobs -> status='empty', kind='empty_feed', 1 attempt (not retried)
+    gh_calls = {"count": 0}
+    def empty_handler(_req):
+        gh_calls["count"] += 1
+        return httpx.Response(200, json={"jobs": []})
+
+    gh = GreenhouseConnector(max_retries=2, backoff_base=0.0)
+    res_empty = gh.fetch_board_result("corp", client=httpx.Client(transport=httpx.MockTransport(empty_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_empty.status == "empty"
+    assert res_empty.error_kind == ConnectorErrorKind.EMPTY_FEED
+    assert res_empty.attempts == 1
+    assert gh_calls["count"] == 1
+
+    # 2. Access denied (403): non-retryable, stops after 1 attempt
+    denied_calls = {"count": 0}
+    def denied_handler(_req):
+        denied_calls["count"] += 1
+        return httpx.Response(403, text="Forbidden")
+
+    res_denied = gh.fetch_board_result("corp", client=httpx.Client(transport=httpx.MockTransport(denied_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_denied.status == "error"
+    assert res_denied.error_kind == ConnectorErrorKind.ACCESS_DENIED
+    assert res_denied.retryable is False
+    assert res_denied.attempts == 1
+    assert denied_calls["count"] == 1
+
+    # 3. Malformed response (invalid JSON): non-retryable, stops after 1 attempt
+    malformed_calls = {"count": 0}
+    def malformed_handler(_req):
+        malformed_calls["count"] += 1
+        return httpx.Response(200, headers={"Content-Type": "application/json"}, text="{not-json")
+
+    res_malformed = gh.fetch_board_result("corp", client=httpx.Client(transport=httpx.MockTransport(malformed_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_malformed.status == "error"
+    assert res_malformed.error_kind == ConnectorErrorKind.MALFORMED_RESPONSE
+    assert res_malformed.retryable is False
+    assert res_malformed.attempts == 1
+
+    # 4. Rate limit (429): transient, retries with bounded recovery and succeeds on attempt 2
+    rate_calls = {"count": 0}
+    def rate_then_ok(_req):
+        rate_calls["count"] += 1
+        if rate_calls["count"] == 1:
+            return httpx.Response(429, headers={"Retry-After": "0"})
+        return httpx.Response(200, json=[{"id": "l1", "text": "Backend Intern", "descriptionPlain": "Remote"}])
+
+    lev = LeverConnector(max_retries=2, backoff_base=0.0)
+    res_rate = lev.fetch_site_result("techcorp", client=httpx.Client(transport=httpx.MockTransport(rate_then_ok)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_rate.status == "ok"
+    assert res_rate.attempts == 2
+    assert len(res_rate.listings) == 1
+
+    # 5. Timeout: transient, retries up to max_retries + 1 = 3 attempts and returns TIMEOUT error
+    timeout_calls = {"count": 0}
+    def timeout_handler(_req):
+        timeout_calls["count"] += 1
+        raise httpx.ReadTimeout("Timed out")
+
+    res_timeout = lev.fetch_site_result("techcorp", client=httpx.Client(transport=httpx.MockTransport(timeout_handler)), resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert res_timeout.status == "error"
+    assert res_timeout.error_kind == ConnectorErrorKind.TIMEOUT
+    assert res_timeout.retryable is True
+    assert res_timeout.attempts == 3
+    assert timeout_calls["count"] == 3

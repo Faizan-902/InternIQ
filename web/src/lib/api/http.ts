@@ -1,4 +1,3 @@
-
 export async function api(path: string, body?: unknown): Promise<Response> {
   const response = await fetch(`/api/${path}`, {
     method: body === undefined ? 'GET' : 'POST',

@@ -5,12 +5,17 @@ Specification: Technical Report Section 3.1, FR-09, Section 4.2
 """
 
 import json
+from datetime import date
 
 from tools.packet import (
     build_application_packet,
+    build_deadline_reminder,
+    export_deadline_ics,
+    export_packet_ics,
     export_packet_json,
     export_packet_markdown,
     export_packet_text,
+    generate_deadline_reminders,
 )
 from tools.schemas import (
     ApplicationDraft,
@@ -116,3 +121,55 @@ def test_build_application_packet():
     txt_output = export_packet_text(packet)
     assert "INTERNSHIP APPLICATION PACKET" in txt_output
     assert "https://boards.greenhouse.io/corp/jobs/100" in txt_output
+
+    # Test single-packet ICS deadline reminder export
+    ics_output = export_packet_ics(packet)
+    assert ics_output is not None
+    assert "BEGIN:VCALENDAR" in ics_output
+    assert "BEGIN:VEVENT" in ics_output
+    assert "DTSTART;VALUE=DATE:20261201" in ics_output
+    assert "BEGIN:VALARM" in ics_output
+    assert "TRIGGER:-P3D" in ics_output
+
+
+def test_deadline_reminders_and_missing_deadline():
+    rem_valid = build_deadline_reminder(
+        opportunity_id="opp_1",
+        title="ML Intern",
+        organization="Acme, Inc.",
+        deadline="2026-12-03",
+        canonical_url="https://example.com/jobs/1",
+        reference_date=date(2026, 12, 1),
+        lead_days=3,
+    )
+    assert rem_valid is not None
+    assert rem_valid["urgency"] == "due_soon"
+    assert rem_valid["days_remaining"] == 2
+    assert rem_valid["remind_on"] == "2026-11-30"
+
+    # Unspecified / invalid deadlines never fabricate reminders
+    assert build_deadline_reminder(
+        opportunity_id="opp_2",
+        title="No Deadline Role",
+        organization="Corp",
+        deadline=None,
+    ) is None
+    assert export_deadline_ics([{"opportunity_id": "opp_2", "title": "X", "organization": "Y", "deadline": "Not specified"}]) is None
+
+    reminders = generate_deadline_reminders(
+        [
+            {"opportunity_id": "opp_b", "title": "Later", "organization": "B", "deadline": "2026-12-20"},
+            {"opportunity_id": "opp_a", "title": "Soon", "organization": "A", "deadline": "2026-12-02"},
+            {"opportunity_id": "opp_c", "title": "None", "organization": "C", "deadline": None},
+        ],
+        reference_date=date(2026, 12, 1),
+    )
+    assert [r["opportunity_id"] for r in reminders] == ["opp_a", "opp_b"]
+    ics = export_deadline_ics(reminders)
+    assert ics is not None
+    assert ics.count("BEGIN:VEVENT") == 2
+    assert r"Acme\, Inc." not in ics  # Escaping sanity check for comma if present
+    ics_escaped = export_deadline_ics([
+        {"opportunity_id": "opp_esc", "title": "ML, Intern", "organization": "Acme; Corp", "deadline": "2026-12-10"}
+    ])
+    assert r"ML\, Intern" in ics_escaped and r"Acme\; Corp" in ics_escaped

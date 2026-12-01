@@ -15,29 +15,32 @@ export function buildWorkflowPayload(
   const listings = sources;
 
   const confirmed = profile.profileConfirmed ?? profile.factsConfirmed ?? false;
-  const projects = (confirmed ? profile.projects ?? [] : []).filter(text => text.trim()).map((text, idx) => ({
-    title: `Resume project ${idx + 1}`,
-    description: text.trim(),
-    skills_used: [],
-  }));
+  const projects = (confirmed ? profile.projects ?? [] : [])
+    .filter((text) => text.trim())
+    .map((text, idx) => ({
+      title: `Resume project ${idx + 1}`,
+      description: text.trim(),
+      skills_used: [],
+    }));
 
   const pyProfile = {
     profile_id: profileId,
     full_name: profile.name || 'Student',
     email: profile.email || '',
-    education: confirmed && profile.graduationYear
-      ? [
-          {
-            degree: profile.degree,
-            branch: profile.branch || undefined,
-            institution: profile.institution || '',
-            graduation_year: profile.graduationYear,
-            cgpa: profile.gpa,
-            max_cgpa: profile.gpaScale ?? 10.0,
-            is_verified: true,
-          },
-        ]
-      : [],
+    education:
+      confirmed && profile.graduationYear
+        ? [
+            {
+              degree: profile.degree,
+              branch: profile.branch || undefined,
+              institution: profile.institution || '',
+              graduation_year: profile.graduationYear,
+              cgpa: profile.gpa,
+              max_cgpa: profile.gpaScale ?? 10.0,
+              is_verified: true,
+            },
+          ]
+        : [],
     skills: confirmed ? profile.skills : [],
     absent_skills: confirmed ? profile.absentSkills ?? [] : [],
     projects,
@@ -67,13 +70,15 @@ export function buildWorkflowPayload(
   const pyListings = listings.map((item) => ({
     listing_id: item.id,
     source_id: item.source === 'catalog' ? 'manual_csv' : item.source,
-    source_record_id: item.id,
-    canonical_url: item.url,
+    source_record_id: item.sourceRecordId || item.id,
+    canonical_url: item.canonicalUrl || item.url,
     title: item.role,
     organization: item.company || 'Unverified employer',
     description: item.description,
     locations: item.location ? item.location.split('/').map((part) => part.trim()).filter(Boolean) : [],
-    work_mode: item.workMode ?? (/remote/i.test(item.location) ? 'remote' : /hybrid/i.test(item.location) ? 'hybrid' : 'unknown'),
+    work_mode:
+      item.workMode ??
+      (/remote/i.test(item.location) ? 'remote' : /hybrid/i.test(item.location) ? 'hybrid' : 'unknown'),
     deadline: item.deadlineDate,
     min_gpa: item.minGpa,
     min_gpa_scale: item.gpaScale ?? null,
@@ -102,70 +107,94 @@ export function buildOpportunitiesFromState(
   riskMap: Record<string, RawRecord[]>,
   scoresMap: Record<string, RawRecord>,
 ): InternshipOpportunity[] {
-  return sourceListings.map((src) => {
-    const elig = eligibilityMap[src.id];
-    const verdictRaw = typeof elig?.verdict === 'string' ? elig.verdict.toUpperCase() : 'UNKNOWN';
-    const eligible = (['ELIGIBLE', 'INELIGIBLE', 'UNKNOWN'].includes(verdictRaw)
-      ? verdictRaw
-      : 'UNKNOWN') as InternshipOpportunity['eligible'];
-    const eligReasons = Array.isArray(elig?.reasons)
-      ? elig.reasons.map(String)
-      : [];
+  return sourceListings
+    .map((src) => {
+      const elig = eligibilityMap[src.id];
+      const verdictRaw = typeof elig?.verdict === 'string' ? elig.verdict.toUpperCase() : 'UNKNOWN';
+      const eligible = (['ELIGIBLE', 'INELIGIBLE', 'UNKNOWN'].includes(verdictRaw)
+        ? verdictRaw
+        : 'UNKNOWN') as InternshipOpportunity['eligible'];
+      const eligReasons = Array.isArray(elig?.reasons) ? elig.reasons.map(String) : [];
 
-    const flags = riskMap[src.id] ?? [];
-    const scamSignal = flags.length > 0;
-    const scamReason = scamSignal
-      ? flags.map((f) => String(f.explanation || f.code || 'Risk signal flagged')).join('; ')
-      : undefined;
+      const flags = riskMap[src.id] ?? [];
+      const scamSignal = flags.length > 0;
+      const scamReason = scamSignal
+        ? flags.map((f) => String(f.explanation || f.code || 'Risk signal flagged')).join('; ')
+        : undefined;
 
-    const sb = scoresMap[src.id];
-    const total = typeof sb?.total_score === 'number' ? sb.total_score : null;
-    const factors = (sb?.factor_scores as Record<string, number | null> | undefined) ?? {};
-    const explanations = Array.isArray(sb?.explanations) ? sb.explanations.map(String) : [];
-    const matchedSkills = Array.isArray(sb?.matched_skills) ? sb.matched_skills.map(String) : [];
-    const missingSkills = Array.isArray(sb?.missing_skills) ? sb.missing_skills.map(String) : [];
-    let verified = false;
-    try {
-      const url = new URL(src.url);
-      verified = url.protocol === 'https:' && !url.username && !url.password && !scamSignal;
-    } catch { /* Keep malformed links unavailable. */ }
-    const scoreAvailable = total !== null && Number.isFinite(total) && eligible === 'ELIGIBLE' && !scamSignal;
+      const sb = scoresMap[src.id];
+      const total = typeof sb?.total_score === 'number' ? sb.total_score : null;
+      const factors = (sb?.factor_scores as Record<string, number | null> | undefined) ?? {};
+      const explanations = Array.isArray(sb?.explanations) ? sb.explanations.map(String) : [];
+      const matchedSkills = Array.isArray(sb?.matched_skills) ? sb.matched_skills.map(String) : [];
+      const missingSkills = Array.isArray(sb?.missing_skills) ? sb.missing_skills.map(String) : [];
+      const canonical = src.canonicalUrl || src.url;
+      let verified = false;
+      try {
+        const url = new URL(canonical);
+        verified = url.protocol === 'https:' && !url.username && !url.password && !scamSignal;
+      } catch {
+        /* Keep malformed links unavailable. */
+      }
+      const scoreAvailable = total !== null && Number.isFinite(total) && eligible === 'ELIGIBLE' && !scamSignal;
 
-    return {
-      id: src.id,
-      company: src.company || 'Unverified employer',
-      role: src.role,
-      location: src.location || 'Unspecified',
-      matchScore: scoreAvailable ? Math.round(total! * 100) : 0,
-      scoreAvailable,
-      factorScores: factors,
-      weightsUsed: (sb?.weights_used as Record<string, number> | undefined) ?? {},
-      weightsVersion: typeof sb?.weights_version === 'string' ? sb.weights_version : undefined,
-      semanticBackend: typeof sb?.semantic_backend === 'string' ? sb.semantic_backend : null,
-      embeddingRevision: typeof sb?.embedding_revision === 'string' ? sb.embedding_revision : null,
-      unknownSkills: Array.isArray(sb?.unknown_skills) ? sb.unknown_skills.map(String) : [],
-      evidenceCoverage: typeof sb?.evidence_coverage === 'number' ? sb.evidence_coverage : null,
-      riskEvidence: flags.map(f => ({ code: String(f.code ?? ''), severity: String(f.severity ?? ''), explanation: String(f.explanation ?? ''), evidence_snippet: String(f.evidence_snippet ?? '') })),
-      eligible,
-      eligibilityReasons: eligReasons,
-      scamSignal,
-      scamReason,
-      breakdown: {
-        technical: Math.round(((factors.skills ?? 0) as number) * 100),
-        experience: Math.round(((factors.semantic_fit ?? 0) as number) * 100),
-        location: Math.round(((factors.preference_fit ?? 0) as number) * 100),
-      },
-      matchedSkills,
-      missingSkills,
-      deadline: src.deadlineDate || 'Deadline unverified',
-      deadlineDate: src.deadlineDate,
-      applyUrl: verified ? src.url : '',
-      portalVerified: verified,
-      description: src.description,
-      source: src.source,
-      evidence: explanations,
-    };
-  }).sort((a, b) => Number(a.scamSignal) - Number(b.scamSignal) || Number(a.eligible !== 'ELIGIBLE') - Number(b.eligible !== 'ELIGIBLE') || b.matchScore - a.matchScore);
+      return {
+        id: src.id,
+        company: src.company || 'Unverified employer',
+        role: src.role,
+        location: src.location || 'Unspecified',
+        matchScore: scoreAvailable ? Math.round(total! * 100) : 0,
+        scoreAvailable,
+        factorScores: factors,
+        weightsUsed: (sb?.weights_used as Record<string, number> | undefined) ?? {},
+        weightsVersion: typeof sb?.weights_version === 'string' ? sb.weights_version : undefined,
+        semanticBackend: typeof sb?.semantic_backend === 'string' ? sb.semantic_backend : null,
+        embeddingRevision: typeof sb?.embedding_revision === 'string' ? sb.embedding_revision : null,
+        unknownSkills: Array.isArray(sb?.unknown_skills) ? sb.unknown_skills.map(String) : [],
+        evidenceCoverage: typeof sb?.evidence_coverage === 'number' ? sb.evidence_coverage : null,
+        riskEvidence: flags.map((f) => ({
+          code: String(f.code ?? ''),
+          severity: String(f.severity ?? ''),
+          explanation: String(f.explanation ?? ''),
+          evidence_snippet: String(f.evidence_snippet ?? ''),
+        })),
+        eligible,
+        eligibilityReasons: eligReasons,
+        scamSignal,
+        scamReason,
+        breakdown: {
+          technical: Math.round(((factors.skills ?? 0) as number) * 100),
+          experience: Math.round(((factors.semantic_fit ?? 0) as number) * 100),
+          location: Math.round(((factors.preference_fit ?? 0) as number) * 100),
+        },
+        matchedSkills,
+        missingSkills,
+        deadline: src.deadlineDate || 'Deadline unverified',
+        deadlineDate: src.deadlineDate,
+        applyUrl: verified ? canonical : '',
+        portalVerified: verified && src.source === 'catalog',
+        sourceChecked: verified,
+        employerLegitimacyGuaranteed: false,
+        description: src.description,
+        source: src.source,
+        sourceRecordId: src.sourceRecordId || src.id,
+        canonicalUrl: canonical,
+        retrievedAt: src.retrievedAt,
+        evidence: [
+          ...explanations,
+          ...(src.sourceEvidence ?? []),
+          ...(verified && src.source !== 'catalog'
+            ? ['Source checked; employer legitimacy is not guaranteed — verify on the official portal.']
+            : []),
+        ],
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.scamSignal) - Number(b.scamSignal) ||
+        Number(a.eligible !== 'ELIGIBLE') - Number(b.eligible !== 'ELIGIBLE') ||
+        b.matchScore - a.matchScore,
+    );
 }
 
 export function buildPacketsMap(
@@ -188,11 +217,21 @@ export function buildPacketsMap(
       version: typeof draft.version === 'number' ? draft.version : 1,
       runId,
       generationMetadata: (pkt.generation_metadata ?? draft.generation_metadata) as Record<string, unknown> | undefined,
-      claims: Array.isArray(auditSummary.audited_claims) ? auditSummary.audited_claims.map(raw => {
-        const claim = raw as RawRecord;
-        return { claim_text: String(claim.claim_text ?? ''), status: String(claim.status ?? 'unsupported'), supporting_fact_ids: Array.isArray(claim.supporting_facts) ? claim.supporting_facts.map(String) : [] };
-      }) : [],
-      audit: Array.isArray(auditSummary.audited_claims) ? auditSummary.audited_claims.filter(raw => (raw as RawRecord).status !== 'supported').map(raw => String((raw as RawRecord).claim_text ?? 'Unsupported claim')) : [],
+      claims: Array.isArray(auditSummary.audited_claims)
+        ? auditSummary.audited_claims.map((raw) => {
+            const claim = raw as RawRecord;
+            return {
+              claim_text: String(claim.claim_text ?? ''),
+              status: String(claim.status ?? 'unsupported'),
+              supporting_fact_ids: Array.isArray(claim.supporting_facts) ? claim.supporting_facts.map(String) : [],
+            };
+          })
+        : [],
+      audit: Array.isArray(auditSummary.audited_claims)
+        ? auditSummary.audited_claims
+            .filter((raw) => (raw as RawRecord).status !== 'supported')
+            .map((raw) => String((raw as RawRecord).claim_text ?? 'Unsupported claim'))
+        : [],
     };
   }
   return result;

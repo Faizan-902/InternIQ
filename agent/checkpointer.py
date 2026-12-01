@@ -2,7 +2,7 @@
 
 Supports both synchronous (`graph.invoke`) and asynchronous (`graph.astream`)
 LangGraph execution against the same SQLite database file, plus workspace-level
-run registry and verified checkpoint deletion for DPDP/GDPR compliance.
+run registry and verified checkpoint deletion for workspace teardown.
 """
 
 from __future__ import annotations
@@ -39,6 +39,44 @@ class HybridSqliteCheckpointer(BaseCheckpointSaver):
         self._sync_saver.setup()
         self._init_registry_table()
         self._async_savers: dict[int, tuple[aiosqlite.Connection, AsyncSqliteSaver]] = {}
+        self._closed = False
+
+    def close(self) -> None:
+        """Close sync and async SQLite connections cleanly."""
+        if self._closed:
+            return
+        self._closed = True
+        for conn, _saver in list(self._async_savers.values()):
+            try:
+                conn.stop()
+            except Exception:
+                pass
+        self._async_savers.clear()
+        with self._lock:
+            try:
+                self._sync_conn.close()
+            except Exception:
+                pass
+
+    async def aclose(self) -> None:
+        """Asynchronously close all SQLite connections held by this checkpointer."""
+        if self._closed:
+            return
+        self._closed = True
+        for conn, _saver in list(self._async_savers.values()):
+            try:
+                await conn.close()
+            except Exception:
+                try:
+                    conn.stop()
+                except Exception:
+                    pass
+        self._async_savers.clear()
+        with self._lock:
+            try:
+                self._sync_conn.close()
+            except Exception:
+                pass
 
     def _init_registry_table(self) -> None:
         with self._lock:
@@ -67,7 +105,11 @@ class HybridSqliteCheckpointer(BaseCheckpointSaver):
             conn, saver = entry
             if getattr(conn, "_running", True):
                 return saver
-        conn = await aiosqlite.connect(self.db_path, timeout=30.0)
+        conn = aiosqlite.connect(self.db_path, timeout=30.0)
+        worker_thread = getattr(conn, "_thread", None)
+        if worker_thread is not None and not worker_thread.is_alive():
+            worker_thread.daemon = True
+        await conn
         if self.db_path != ":memory:":
             await conn.execute("PRAGMA journal_mode=WAL")
             await conn.execute("PRAGMA synchronous=NORMAL")

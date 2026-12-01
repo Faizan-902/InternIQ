@@ -26,6 +26,7 @@ from tools.tracker import ApplicationTracker
 
 
 class ApplicationState(InternIQAgentState):
+    workspace_id: str = "default"
     reference_date: date | None = None
     max_packets: int = Field(5, ge=1, le=10)
     packets: dict[str, dict[str, Any]] = Field(default_factory=dict)
@@ -137,7 +138,11 @@ def rank_node(
 
     opted_in_feedback = bool(state.use_feedback_weights or constraints.get("use_feedback_weights"))
     if not custom_weights and opted_in_feedback and memory_manager is not None:
-        fb_weights, fb_version = memory_manager.compute_feedback_weights()
+        ws_id = getattr(state, "workspace_id", None) or "default"
+        try:
+            fb_weights, fb_version = memory_manager.compute_feedback_weights(workspace_id=ws_id)
+        except TypeError:
+            fb_weights, fb_version = memory_manager.compute_feedback_weights()
         if fb_version != "v1.0-default":
             custom_weights = fb_weights
             weights_version = fb_version
@@ -146,7 +151,7 @@ def rank_node(
         candidates, state.profile, state.preference, current_date=state.reference_date, custom_weights=custom_weights,
     )
     recorded_weights = dict(
-        custom_weights or DEFAULT_WEIGHTS
+        custom_weights or {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.20, "deadline": 0.10}
     )
     return {
         "budget": new_budget,
@@ -263,7 +268,13 @@ def build_application_graph(
         update = validate_run(state)
         if update.get("completion_status") == "failed_validation":
             return update
-        applied_ids = memory.prepare_run(state.profile, state.preference, state.run_id)
+        ws_id = getattr(state, "workspace_id", None) or "default"
+        try:
+            applied_ids = memory.prepare_run(
+                state.profile, state.preference, state.run_id, workspace_id=ws_id
+            )
+        except TypeError:
+            applied_ids = memory.prepare_run(state.profile, state.preference, state.run_id)
         update["applied_listing_ids"] = sorted(applied_ids)
         return update
 
@@ -285,10 +296,14 @@ def build_application_graph(
             user_confirmed=True, idempotency_key=event_key,
             notes=f"Student confirmed {approval.action} for run {state.run_id}.",
         )
+        ws_id = state.workspace_id or "default"
         draft.approved_at = approval.decided_at
+        tracker.save_approval(approval, workspace_id=ws_id)
         for success in (
-            tracker.save_profile(state.profile), tracker.save_opportunity(listing),
-            tracker.save_draft(draft), tracker.record_event(event),
+            tracker.save_profile(state.profile, workspace_id=ws_id),
+            tracker.save_opportunity(listing, workspace_id=ws_id),
+            tracker.save_draft(draft, workspace_id=ws_id),
+            tracker.record_event(event, workspace_id=ws_id),
         ):
             if not success:
                 raise RuntimeError("Application record could not be persisted")

@@ -149,11 +149,15 @@ def test_durable_checkpoint_restart_recovery_and_workspace_purge(tmp_path):
     )
     assert resumed.status_code == 200
     assert '"recorded"' in resumed.text
-    assert len(tracker2.get_events()) == 1
+    assert len(tracker2.get_events(workspace_id="ws_alice")) == 1
 
-    # Now purge workspace and verify old run checkpoints cannot be read or resumed
+    # Now purge workspace and verify old run checkpoints AND FAISS vectors cannot be read or resumed
     import asyncio
+    dim = service2.memory_manager.vector_index.dimension or 128
+    assert len(service2.memory_manager.vector_index.search([1.0] * dim, top_k=5, user_scope="p_alice")) <= 1
+    assert service2.memory_manager.vector_index.count() >= 1
     asyncio.run(service2.purge_workspace("ws_alice"))
+    assert service2.memory_manager.vector_index.count() == 0
     assert client2.get(f"/api/agent/runs/{run_id}", headers={"X-InternIQ-Workspace": "ws_alice"}).status_code == 404
     assert (
         client2.post(
@@ -199,4 +203,63 @@ def test_rejection_resumes_graph_without_tracker_event(tmp_path):
     )
     assert reject_res.status_code == 200
     assert '"review_closed"' in reject_res.text
-    assert len(tracker.get_events()) == 0
+    assert len(tracker.get_events(workspace_id="ws_rej")) == 0
+
+
+def test_workflow_survives_backend_restart_and_isolates_workspaces(tmp_path):
+    db_file = str(tmp_path / "durable_ws.db")
+    tracker1 = ApplicationTracker(db_file)
+    service1 = WorkflowService(tracker1)
+    app1 = FastAPI()
+    app1.include_router(service1.router)
+    client1 = TestClient(app1)
+
+    listing = dict(
+        listing_id="job_durable",
+        source_id="csv",
+        source_record_id="1",
+        canonical_url="https://example.com/job",
+        title="Python Intern",
+        organization="Example",
+        description="Build Python tools",
+        deadline=(datetime.utcnow().date() + timedelta(days=10)).isoformat(),
+        required_skills=["Python"],
+    )
+    run_res = client1.post(
+        "/api/agent/run",
+        headers={"X-Workspace-Id": "ws_student_1"},
+        json={
+            "profile": {"profile_id": "p1", "full_name": "Student One", "email": "", "skills": ["Python"]},
+            "preference": {"profile_id": "p1"},
+            "listings": [listing],
+        },
+    )
+    assert run_res.status_code == 200
+    events = [json.loads(line[6:]) for line in run_res.text.splitlines() if line.startswith("data: ")]
+    run_id = events[-1]["runId"]
+
+    # Simulate complete backend restart (fresh Tracker + fresh WorkflowService with empty in-memory dict)
+    tracker2 = ApplicationTracker(db_file)
+    service2 = WorkflowService(tracker2)
+    app2 = FastAPI()
+    app2.include_router(service2.router)
+    client2 = TestClient(app2)
+
+    # Another workspace cannot hijack or resume student 1's run
+    wrong_ws = client2.post(
+        f"/api/agent/runs/{run_id}/resume",
+        headers={"X-Workspace-Id": "ws_student_2"},
+        json={"run_id": run_id, "opportunity_id": "job_durable", "user_decision": "approve", "action": "update_tracker"},
+    )
+    assert wrong_ws.status_code == 404
+
+    # Student 1 resumes cleanly after backend restart and persists event to student 1's workspace
+    resumed = client2.post(
+        f"/api/agent/runs/{run_id}/resume",
+        headers={"X-Workspace-Id": "ws_student_1"},
+        json={"run_id": run_id, "opportunity_id": "job_durable", "user_decision": "approve", "action": "update_tracker"},
+    )
+    assert resumed.status_code == 200
+    assert '"recorded"' in resumed.text
+    assert len(tracker2.get_events(workspace_id="ws_student_1")) == 1
+    assert len(tracker2.get_events(workspace_id="ws_student_2")) == 0

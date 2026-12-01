@@ -48,6 +48,19 @@ InternIQ/
 │   ├── fetchers/           # Authorized feed connectors & CSV importer
 │   ├── packet.py           # Field-by-field student review packet builder
 │   └── tracker.py          # SQLite local persistence & audit logging
+├── backend/
+│   ├── main.py             # FastAPI service for LangGraph runs & workspace API
+│   ├── portal_engine.py    # Stateless canonical ranker & claim-verifier adapter
+│   └── workflows.py        # Durable checkpoint & stream orchestration
+├── web/                    # Next.js 15 student portal & API routes (Vercel)
+│   └── src/
+│       ├── app/            # App Router pages & HTTP API routes
+│       ├── features/       # Student workflow screens (profile, discovery, packets, apply, tracker, workspace)
+│       ├── components/     # Shared layout shell, landing page & UI primitives
+│       ├── lib/            # Domain API clients, PDF/ICS exports & sync helpers
+│       ├── server/         # Server validation, Neon persistence & workflow adapters
+│       ├── store/          # Zustand client state
+│       └── types/          # Shared TypeScript domain models
 ├── eval/
 │   ├── labelled_listings.csv   # Benchmark dataset (40+ labelled opportunities)
 │   ├── run_eval.py             # Evaluation harness (Precision@10, Confusion Matrix)

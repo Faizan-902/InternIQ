@@ -6,7 +6,11 @@ import { buildOpportunitiesFromState, buildPacketsMap, buildWorkflowPayload } fr
 import { createPortalProgressEvent } from './progress';
 import type { AgentProgressEvent, AgentStep, ListingSource, StudentProfile } from '../../types';
 
-export function streamVerificationDiscovery(profile: StudentProfile, sources: Awaited<ReturnType<typeof importSources>>, signal: AbortSignal) {
+export function streamVerificationDiscovery(
+  profile: StudentProfile,
+  sources: Awaited<ReturnType<typeof importSources>>,
+  signal: AbortSignal,
+) {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -17,7 +21,11 @@ export function streamVerificationDiscovery(profile: StudentProfile, sources: Aw
         await new Promise((resolve) => setTimeout(resolve, 125));
       };
       try {
-        await record('01 PERCEIVE', 'Planner', `Read ${profile.skills.length} profile skills and ${profile.rolesPreference.length} role preferences.`);
+        await record(
+          '01 PERCEIVE',
+          'Planner',
+          `Read ${profile.skills.length} profile skills and ${profile.rolesPreference.length} role preferences.`,
+        );
         await record('02 PLAN', 'Planner', 'Prepared the curated catalog and imported sources for evaluation.');
         const listings = mergeListings(sources);
         await record('03 ACT', 'Fetcher', `Loaded ${listings.length} opportunities from the selected sources.`);
@@ -25,14 +33,24 @@ export function streamVerificationDiscovery(profile: StudentProfile, sources: Aw
         const opportunities = await rankAuthoritative(profile, listings);
         const flagged = opportunities.filter((item) => item.scamSignal).length;
         await record('05 VET', 'Verification', `Flagged ${flagged} records for manual review.`);
-        await record('06 RANK', 'Ranking', `Scored ${opportunities.length} opportunities using available profile evidence.`);
+        await record(
+          '06 RANK',
+          'Ranking',
+          `Scored ${opportunities.length} opportunities using available profile evidence.`,
+        );
         await record('07 GENERATE', 'Document', 'Select an eligible result to prepare a Python-verified packet.');
         await record('08 APPROVE', 'Human approval', 'Waiting for the student to review and approve an application packet.');
-        await record('09 RECORD', 'Tracker', 'Discovery complete. Application records require explicit confirmation.', { opportunities });
+        await record('09 RECORD', 'Tracker', 'Discovery complete. Application records require explicit confirmation.', {
+          opportunities,
+        });
       } catch {
         if (!signal.aborted) controller.enqueue(encoder.encode('data: {"error":"Discovery could not finish."}\n\n'));
       } finally {
-        try { controller.close(); } catch { /* The client disconnected. */ }
+        try {
+          controller.close();
+        } catch {
+          /* The client disconnected. */
+        }
       }
     },
   });
@@ -64,7 +82,6 @@ export async function streamPythonGraph(
   const upstream = await fetch(`${pythonUrl}/api/agent/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...ctx.headers },
-    cache: 'no-store', redirect: 'error',
     body: JSON.stringify({
       profile: payload.profile,
       preference: payload.preference,
@@ -141,11 +158,15 @@ export async function streamPythonGraph(
               );
               const packets = verifiedPackets(rawPackets, lastRunId, draftsMap);
               emittedOpportunities = true;
-              const portalEvent = createPortalProgressEvent('approval_required', { ...raw, runId: lastRunId }, {
-                opportunities,
-                packets,
-                status: 'awaiting_approval',
-              });
+              const portalEvent = createPortalProgressEvent(
+                'approval_required',
+                { ...raw, runId: lastRunId },
+                {
+                  opportunities,
+                  packets,
+                  status: 'awaiting_approval',
+                },
+              );
               controller.enqueue(encoder.encode(`data: ${JSON.stringify(portalEvent)}\n\n`));
               continue;
             }
@@ -158,11 +179,15 @@ export async function streamPythonGraph(
                 scoresMap,
               );
               emittedOpportunities = true;
-              const portalEvent = createPortalProgressEvent('record', { ...raw, runId: lastRunId }, {
-                opportunities,
-                packets: verifiedPackets(packetsMap, lastRunId, draftsMap),
-                status: 'complete',
-              });
+              const portalEvent = createPortalProgressEvent(
+                'record',
+                { ...raw, runId: lastRunId },
+                {
+                  opportunities,
+                  packets: verifiedPackets(packetsMap, lastRunId, draftsMap),
+                  status: 'complete',
+                },
+              );
               controller.enqueue(encoder.encode(`data: ${JSON.stringify(portalEvent)}\n\n`));
             }
           }
@@ -173,7 +198,11 @@ export async function streamPythonGraph(
         }
       } finally {
         await reader.cancel().catch(() => {});
-        try { controller.close(); } catch { /* Client closed */ }
+        try {
+          controller.close();
+        } catch {
+          /* Client closed */
+        }
       }
     },
   });

@@ -69,18 +69,22 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
         return;
       }
 
+      let syncedRecord = null;
       if (packet.runId) {
-        await submitRunDecision({
+        const decisionResult = await submitRunDecision({
           runId: packet.runId,
           opportunityId: opportunity.id,
           decision: 'approve',
           action: 'save_draft',
           packetVersion: packet.version,
         });
+        syncedRecord = decisionResult.trackerRecord ?? null;
       }
 
-      const record = await recordDecision(opportunity.id, 'Packet Approved', packet);
-      if (record.packetSnapshot) updatePacket(record.packetSnapshot);
+      const record = syncedRecord ?? (await recordDecision(opportunity.id, 'Packet Approved', packet));
+      if (record.packetSnapshot) {
+        updatePacket({ ...record.packetSnapshot, runId: undefined });
+      }
 
       onClose?.();
       setView('app-apply');

@@ -34,8 +34,13 @@ export interface InternshipOpportunity {
   deadline: string;
   applyUrl: string;
   portalVerified: boolean;
+  sourceChecked?: boolean;
+  employerLegitimacyGuaranteed?: boolean;
   description?: string;
   source?: ListingSource['source'];
+  sourceRecordId?: string;
+  canonicalUrl?: string;
+  retrievedAt?: string;
   deadlineDate?: string | null;
   matchedSkills?: string[];
   evidence?: string[];
@@ -147,5 +152,9 @@ export interface ListingSource {
   minGpa?: number;
   gpaScale?: number;
   url: string;
-  source: 'catalog' | 'csv' | 'url';
+  source: 'catalog' | 'csv' | 'url' | 'greenhouse' | 'lever';
+  sourceRecordId?: string;
+  canonicalUrl?: string;
+  retrievedAt?: string;
+  sourceEvidence?: string[];
 }

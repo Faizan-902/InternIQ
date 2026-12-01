@@ -64,11 +64,11 @@ class TrackerEventType(str, Enum):
 
 
 class Education(BaseModel):
-    degree: str = Field(..., description="Degree name, e.g. B.Tech Computer Science")
-    institution: str = Field(..., description="College / University name")
+    degree: str = Field("", description="Degree name, e.g. B.Tech Computer Science")
+    institution: str = Field("", description="College / University name")
     branch: str | None = Field(None, description="Department or Branch of study")
-    graduation_year: int = Field(
-        ..., description="Expected or completed graduation year"
+    graduation_year: int | None = Field(
+        None, description="Expected or completed graduation year"
     )
     cgpa: float | None = Field(
         None, ge=0.0, le=10.0, description="CGPA out of 10 or scale"

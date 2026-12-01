@@ -5,7 +5,11 @@ export function getPythonBackendUrl(): string | null {
   const configured = process.env.INTERNIQ_BACKEND_URL?.trim();
   if (!configured) return null;
   let url: URL;
-  try { url = new URL(configured); } catch { throw new RequestInputError('Workflow service is not configured securely.', 503); }
+  try {
+    url = new URL(configured);
+  } catch {
+    throw new RequestInputError('Workflow service is not configured securely.', 503);
+  }
   const local = process.env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(url.hostname);
   if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) {
     throw new RequestInputError('Workflow service is not configured securely.', 503);

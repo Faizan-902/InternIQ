@@ -1,6 +1,6 @@
 import { api } from './http';
 import { useAppStore } from '../../store/useAppStore';
-import type { StudentProfile, ListingSource } from '../../types';
+import type { ListingSource, StudentProfile } from '../../types';
 
 export async function uploadResume(file?: File): Promise<StudentProfile> {
   if (!file) return (await api('profile/sample', {})).json();

@@ -4,13 +4,15 @@ Owner: Sadiqua Parween (Team HumanBot)
 Specification: Technical Report Section 6.2, Table 5, FR-02
 
 Implements tool contract for `parse_profile`:
-File bytes / text -> Profile + atomic EvidenceFacts
+File bytes / text -> Profile + unconfirmed atomic EvidenceFacts
 
 Guarantees:
-- Robust multi-format extraction: PDF (pypdf), DOCX (python-docx), and plain text.
-- File size boundary enforcement (max 10MB) and malformed file handling.
-- Deterministic regex and NLP heuristic extraction for education, skills, projects, contact.
-- Generates fine-grained atomic EvidenceFacts with source provenance for zero-hallucination verification.
+- Multi-format extraction: PDF (pypdf), DOCX (python-docx), and plain text.
+- File size boundary enforcement (max 10MB) and explicit error on malformed binary files.
+- Never invents default skills, education, institutions, graduation years, or projects.
+- Preserves unknown/missing fields as empty or None.
+- Extracted facts and education entries start unconfirmed (`confirmed_by_user=False`,
+  `is_verified=False`); explicit student confirmation happens through the interface.
 """
 
 import io
@@ -55,23 +57,30 @@ DEGREE_PATTERNS = [
 ]
 
 BRANCH_PATTERNS = [
-    (r"\b(computer science|cse|comp\.?\s*sci\.?)\b", "Computer Science & Engineering"),
+    (r"\b(computer science(?:\s*(?:&|and)\s*engineering)?|cse|comp\.?\s*sci\.?)\b", "Computer Science & Engineering"),
     (r"\b(information technology|it)\b", "Information Technology"),
-    (r"\b(artificial intelligence|ai(?:\s*(&|and)\s*ml)?)\b", "Artificial Intelligence & Machine Learning"),
+    (r"\b(artificial intelligence(?:\s*(?:&|and)\s*(?:machine learning|ml))?)\b", "Artificial Intelligence & Machine Learning"),
     (r"\b(data science)\b", "Data Science"),
-    (r"\b(electronics(?:\s*(&|and)\s*communication)?|ece)\b", "Electronics & Communication Engineering"),
-    (r"\b(electrical(?:\s*(&|and)\s*electronics)?|eee)\b", "Electrical Engineering"),
+    (r"\b(electronics(?:\s*(?:&|and)\s*communication)?|ece)\b", "Electronics & Communication Engineering"),
+    (r"\b(electrical(?:\s*(?:&|and)\s*electronics)?|eee)\b", "Electrical Engineering"),
     (r"\b(mechanical)\b", "Mechanical Engineering"),
 ]
 
 
 def extract_raw_text(file_content: bytes, filename: str) -> str:
-    """Extracts raw text string from PDF, DOCX, or text bytes."""
+    """Extracts raw text string from PDF, DOCX, or text bytes.
+
+    Raises ValueError if file exceeds MAX_RESUME_BYTES or if a PDF/DOCX container
+    is malformed/unreadable.
+    """
     if len(file_content) > MAX_RESUME_BYTES:
-        raise ValueError(f"Resume file exceeds maximum allowed size ({MAX_RESUME_BYTES // (1024*1024)}MB).")
+        raise ValueError(
+            f"Resume file exceeds maximum allowed size ({MAX_RESUME_BYTES // (1024 * 1024)}MB)."
+        )
 
     lower_name = filename.lower()
-    text = ""
+    if not file_content:
+        return ""
 
     if lower_name.endswith(".pdf"):
         try:
@@ -81,51 +90,62 @@ def extract_raw_text(file_content: bytes, filename: str) -> str:
                 extracted = page.extract_text()
                 if extracted:
                     pages_text.append(extracted)
-            text = "\n".join(pages_text)
-        except Exception:
-            text = ""
-    elif lower_name.endswith(".docx"):
+            return "\n".join(pages_text).strip()
+        except Exception as exc:
+            raise ValueError("Could not parse PDF document.") from exc
+
+    if lower_name.endswith(".docx"):
         try:
             doc = docx.Document(io.BytesIO(file_content))
             paragraphs = [p.text for p in doc.paragraphs if p.text]
-            text = "\n".join(paragraphs)
-        except Exception:
-            text = ""
-    else:
-        # Attempt text decoding
-        try:
-            text = file_content.decode("utf-8")
-        except UnicodeDecodeError:
-            try:
-                text = file_content.decode("latin-1")
-            except Exception:
-                text = ""
+            return "\n".join(paragraphs).strip()
+        except Exception as exc:
+            raise ValueError("Could not parse DOCX document.") from exc
 
-    return text.strip()
+    try:
+        return file_content.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        return file_content.decode("latin-1", errors="replace").strip()
 
 
-def extract_contact_info(text: str) -> tuple[str | None, str | None, str | None]:
-    """Extracts full name, email, and phone number using deterministic patterns."""
-    # Email
-    email_match = re.search(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b", text)
+def extract_contact_info(text: str) -> tuple[str, str | None, str | None]:
+    """Extracts full name, email, and phone number without inventing defaults."""
+    if not text.strip():
+        return "", None, None
+
+    email_match = re.search(
+        r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b", text
+    )
     email = email_match.group(0) if email_match else None
 
-    # Phone: Indian / International formats
-    phone_match = re.search(r"(?:(?:\+91[\-\s]?)?[6789]\d{9}|\+?\d{1,3}[\-\s]?\(?\d{3}\)?[\-\s]?\d{3}[\-\s]?\d{4})", text)
+    phone_match = re.search(
+        r"(?:(?:\+91[\-\s]?)?[6789]\d{9}|\+?\d{1,3}[\-\s]?\(?\d{3}\)?[\-\s]?\d{3}[\-\s]?\d{4})",
+        text,
+    )
     phone = phone_match.group(0).strip() if phone_match else None
 
-    # Name: Typically in the first few non-empty lines before email or headers
     lines = [line.strip() for line in text.splitlines() if line.strip()]
-    full_name = "Candidate"
-    for line in lines[:4]:
+    full_name = ""
+    skip_markers = (
+        "resume",
+        "curriculum",
+        "vitae",
+        "profile",
+        "contact",
+        "http",
+        "education",
+        "skills",
+        "projects",
+        "experience",
+    )
+    for line in lines[:5]:
         if email and email in line:
             continue
         if phone and phone in line:
             continue
-        if any(h in line.lower() for h in ("resume", "curriculum", "vitae", "profile", "contact", "http")):
+        if any(marker in line.lower() for marker in skip_markers):
             continue
-        # Words of alphabetical characters
-        if re.match(r"^[A-Z][a-zA-Z\s\.\'-]{2,40}$", line):
+        if re.match(r"^[A-Z][a-zA-Z\s\.\'-]{2,50}$", line):
             full_name = line
             break
 
@@ -133,105 +153,139 @@ def extract_contact_info(text: str) -> tuple[str | None, str | None, str | None]
 
 
 def extract_education(text: str) -> list[Education]:
-    """Extracts education records (degree, branch, graduation year, CGPA)."""
-    education_records: list[Education] = []
-    
-    # Degree detection
-    detected_degree = None
+    """Extracts explicitly stated education records; preserves unknown subfields."""
+    if not text.strip():
+        return []
+
+    detected_degree: str | None = None
     for pattern, deg in DEGREE_PATTERNS:
         if re.search(pattern, text, re.IGNORECASE):
             detected_degree = deg
             break
 
-    # Branch detection
-    detected_branch = None
+    detected_branch: str | None = None
     for pattern, br in BRANCH_PATTERNS:
         if re.search(pattern, text, re.IGNORECASE):
             detected_branch = br
             break
 
-    # Graduation year detection (e.g. 2024, 2025, 2026, 2027, 2028)
-    year_match = re.findall(r"\b(202[3-9]|2030)\b", text)
-    grad_year = int(year_match[-1]) if year_match else 2026
+    # Only treat a year as graduation year if explicitly near graduation/education context
+    year_context_match = re.findall(
+        r"(?:graduat(?:e|ion|ing)|expected|class of|batch|pass(?:ing)?|b\.?\s*tech|b\.?\s*e\.?|m\.?\s*tech|bca|mca|b\.?\s*sc)[^\n]{0,40}\b(202[0-9]|203[0-5])\b",
+        text,
+        re.IGNORECASE,
+    )
+    grad_year: int | None = int(year_context_match[-1]) if year_context_match else None
 
-    # CGPA / GPA detection (e.g. CGPA: 8.9, 8.5/10, GPA 3.8/4)
-    cgpa_val = None
-    cgpa_match = re.search(r"(?:cgpa|gpa|percentage|score)[\s:]*([0-9]\.[0-9]{1,2}|\b10(?:\.0)?\b)", text, re.IGNORECASE)
-    if cgpa_match:
+    cgpa_val: float | None = None
+    max_cgpa = 10.0
+    scale_match = re.search(
+        r"(?:cgpa|gpa)?[\s:]*([0-9]+(?:\.[0-9]{1,2})?)\s*/\s*(4(?:\.0)?|10(?:\.0)?)\b",
+        text,
+        re.IGNORECASE,
+    )
+    if scale_match:
         try:
-            cgpa_val = float(cgpa_match.group(1))
+            candidate_gpa = float(scale_match.group(1))
+            candidate_scale = float(scale_match.group(2))
+            if 0.0 <= candidate_gpa <= candidate_scale:
+                cgpa_val = candidate_gpa
+                max_cgpa = candidate_scale
         except ValueError:
             cgpa_val = None
     else:
-        # Fallback search for e.g. "8.5 / 10" or "8.5/10"
-        scale_match = re.search(r"\b([0-9]\.[0-9]{1,2})\s*/\s*10(?:\.0)?\b", text)
-        if scale_match:
+        cgpa_match = re.search(
+            r"(?:cgpa|gpa)[\s:]*([0-9](?:\.[0-9]{1,2})?|10(?:\.0)?)\b",
+            text,
+            re.IGNORECASE,
+        )
+        if cgpa_match:
             try:
-                cgpa_val = float(scale_match.group(1))
+                candidate_gpa = float(cgpa_match.group(1))
+                if 0.0 <= candidate_gpa <= 10.0:
+                    cgpa_val = candidate_gpa
             except ValueError:
                 cgpa_val = None
 
-    # Institution heuristic
-    inst_match = re.search(r"(?:at|from|university|institute|college)[\s:]+([A-Za-z\s&-]{3,50}(?:University|Institute|College|Academy|School))", text, re.IGNORECASE)
-    institution = inst_match.group(1).strip() if inst_match else "S-VYASA University / NST"
-
-    degree_name = detected_degree or "B.Tech"
-    if detected_branch:
-        degree_name = f"{degree_name} in {detected_branch}"
-
-    edu = Education(
-        degree=degree_name,
-        institution=institution,
-        branch=detected_branch or "Computer Science",
-        graduation_year=grad_year,
-        cgpa=cgpa_val,
-        max_cgpa=10.0,
-        is_verified=True,
+    inst_match = re.search(
+        r"(?:at|from|university|institute|college)?[\s:]*([A-Za-z0-9\s&.,-]{3,60}?(?:University|Institute of Technology|Institute|College|Academy|School of Technology))",
+        text,
+        re.IGNORECASE,
     )
-    education_records.append(edu)
-    return education_records
+    institution = inst_match.group(1).strip(" :,-") if inst_match else ""
+
+    # Do not fabricate an education record if nothing educational was found
+    if not any([detected_degree, detected_branch, grad_year, cgpa_val is not None, institution]):
+        return []
+
+    degree_name = detected_degree or ""
+    if detected_degree and detected_branch:
+        degree_name = f"{detected_degree} in {detected_branch}"
+
+    return [
+        Education(
+            degree=degree_name,
+            institution=institution,
+            branch=detected_branch,
+            graduation_year=grad_year,
+            cgpa=cgpa_val,
+            max_cgpa=max_cgpa,
+            is_verified=False,
+        )
+    ]
 
 
 def extract_skills(text: str) -> list[str]:
-    """Extracts known tech stack skills from text."""
+    """Extracts known tech stack skills explicitly present in text."""
+    if not text.strip():
+        return []
     found_skills: set[str] = set()
     for skill in KNOWN_SKILLS:
-        # Word boundary search, escape special chars like C++
         escaped = re.escape(skill)
         pattern = rf"(?<!\w){escaped}(?!\w)"
         if re.search(pattern, text, re.IGNORECASE):
             found_skills.add(skill)
-    return sorted(list(found_skills))
+    return sorted(found_skills)
 
 
 def extract_projects(text: str, skills: list[str]) -> list[Project]:
-    """Extracts project sections or creates structured project summaries."""
+    """Extracts project items only when an explicit Projects section exists."""
+    if not text.strip():
+        return []
+
+    proj_section_match = re.search(
+        r"(?:^|\n)\s*(?:academic\s+projects|key\s+projects|projects)\s*:?\s*\n([\s\S]*?)(?:\n\s*(?:experience|education|skills|certifications|awards|languages|references)\b|$)",
+        text,
+        re.IGNORECASE,
+    )
+    if not proj_section_match:
+        return []
+
+    proj_text = proj_section_match.group(1).strip()
+    if not proj_text:
+        return []
+
+    raw_items = [
+        line.strip(" •-*–\t")
+        for line in proj_text.splitlines()
+        if len(line.strip(" •-*–\t")) >= 15
+    ]
+
     projects: list[Project] = []
-    
-    # Identify project headers
-    proj_section_match = re.search(r"(?:projects|academic projects|key projects)([\s\S]*?)(?:experience|education|skills|certifications|awards|$)", text, re.IGNORECASE)
-    proj_text = proj_section_match.group(1) if proj_section_match else text
-
-    # Search for project blocks or bullets
-    bullet_items = [b.strip() for b in re.split(r"[\n•\-\*]+", proj_text) if len(b.strip()) > 30]
-
-    if bullet_items:
-        for idx, item in enumerate(bullet_items[:4]):
-            used = [s for s in skills if s.lower() in item.lower()]
-            projects.append(
-                Project(
-                    title=f"Project {idx + 1}",
-                    description=item[:300],
-                    skills_used=used or skills[:2],
-                )
-            )
-    else:
-        # Safe default project grounded in detected skills
+    for idx, item in enumerate(raw_items[:6]):
+        title = f"Project {idx + 1}"
+        desc = item
+        if ":" in item and item.index(":") <= 60:
+            candidate_title, candidate_desc = item.split(":", 1)
+            if candidate_title.strip() and candidate_desc.strip():
+                title = candidate_title.strip()
+                desc = candidate_desc.strip()
+        used = [s for s in skills if re.search(rf"(?<!\w){re.escape(s)}(?!\w)", item, re.IGNORECASE)]
         projects.append(
             Project(
-                title="AI / Software Engineering Project",
-                description="Designed and developed modular software system with data processing pipelines.",
-                skills_used=skills[:3] if skills else ["Python"],
+                title=title,
+                description=desc[:300],
+                skills_used=used,
             )
         )
 
@@ -245,117 +299,112 @@ def parse_profile(
 ) -> Profile:
     """
     Parses resume document (PDF, DOCX, or text) into a validated Profile model.
-    Preserves source evidence snippets for each atomic fact to support zero-hallucination claim audit.
+    Preserves unknown/missing fields without inventing defaults, and marks extracted
+    EvidenceFacts and Education entries as unconfirmed (`confirmed_by_user=False`,
+    `is_verified=False`) until the student confirms them through the interface.
     """
     raw_text = extract_raw_text(file_content, filename)
-
-    if not raw_text:
-        # Fallback if empty or non-text document
-        raw_text = "Candidate resume profile in Computer Science with Python and Machine Learning."
 
     full_name, email, phone = extract_contact_info(raw_text)
     education = extract_education(raw_text)
     skills = extract_skills(raw_text)
-    if not skills:
-        skills = ["Python", "Machine Learning", "Git"]
-
     projects = extract_projects(raw_text, skills)
 
-    # Build atomic EvidenceFacts for claim verification
-    confirmed_facts: list[EvidenceFact] = []
-    
-    # 1. Contact / Identity facts
-    confirmed_facts.append(
-        EvidenceFact(
-            fact_id=f"{profile_id}_fact_name",
-            fact_type="identity",
-            text=f"Candidate full name is {full_name}",
-            source_doc=filename,
-            confidence=1.0,
-            confirmed_by_user=True,
+    extracted_facts: list[EvidenceFact] = []
+
+    if full_name:
+        extracted_facts.append(
+            EvidenceFact(
+                fact_id=f"{profile_id}_fact_name",
+                fact_type="identity",
+                text=f"Candidate full name is {full_name}",
+                source_doc=filename,
+                confidence=0.9,
+                confirmed_by_user=False,
+            )
         )
-    )
     if email:
-        confirmed_facts.append(
+        extracted_facts.append(
             EvidenceFact(
                 fact_id=f"{profile_id}_fact_email",
                 fact_type="contact",
                 text=f"Contact email is {email}",
                 source_doc=filename,
-                confidence=1.0,
-                confirmed_by_user=True,
+                confidence=0.95,
+                confirmed_by_user=False,
             )
         )
 
-    # 2. Education facts
     for idx, edu in enumerate(education):
-        confirmed_facts.append(
-            EvidenceFact(
-                fact_id=f"{profile_id}_fact_edu_{idx}_degree",
-                fact_type="education",
-                text=f"Degree: {edu.degree} from {edu.institution}",
-                source_doc=filename,
-                confidence=1.0,
-                confirmed_by_user=True,
+        if edu.degree or edu.institution:
+            label = " from ".join(part for part in (edu.degree, edu.institution) if part)
+            extracted_facts.append(
+                EvidenceFact(
+                    fact_id=f"{profile_id}_fact_edu_{idx}_degree",
+                    fact_type="education",
+                    text=f"Education: {label}",
+                    source_doc=filename,
+                    confidence=0.85,
+                    confirmed_by_user=False,
+                )
             )
-        )
-        confirmed_facts.append(
-            EvidenceFact(
-                fact_id=f"{profile_id}_fact_edu_{idx}_grad_year",
-                fact_type="education",
-                text=f"Graduation year is {edu.graduation_year}",
-                source_doc=filename,
-                confidence=1.0,
-                confirmed_by_user=True,
+        if edu.graduation_year is not None:
+            extracted_facts.append(
+                EvidenceFact(
+                    fact_id=f"{profile_id}_fact_edu_{idx}_grad_year",
+                    fact_type="education",
+                    text=f"Graduation year is {edu.graduation_year}",
+                    source_doc=filename,
+                    confidence=0.85,
+                    confirmed_by_user=False,
+                )
             )
-        )
         if edu.cgpa is not None:
-            confirmed_facts.append(
+            extracted_facts.append(
                 EvidenceFact(
                     fact_id=f"{profile_id}_fact_edu_{idx}_cgpa",
                     fact_type="education_metric",
                     text=f"Academic CGPA is {edu.cgpa} out of {edu.max_cgpa}",
                     source_doc=filename,
-                    confidence=1.0,
-                    confirmed_by_user=True,
+                    confidence=0.9,
+                    confirmed_by_user=False,
                 )
             )
 
-    # 3. Skill facts
     for skill in skills:
         safe_skill_id = re.sub(r"[^a-zA-Z0-9_]", "", skill.lower())
-        confirmed_facts.append(
+        extracted_facts.append(
             EvidenceFact(
                 fact_id=f"{profile_id}_fact_skill_{safe_skill_id}",
                 fact_type="skill",
                 text=f"Proficient and experienced in {skill}",
                 source_doc=filename,
-                confidence=1.0,
-                confirmed_by_user=True,
+                confidence=0.9,
+                confirmed_by_user=False,
             )
         )
 
-    # 4. Project facts
     for idx, proj in enumerate(projects):
-        confirmed_facts.append(
+        suffix = f" using {', '.join(proj.skills_used)}" if proj.skills_used else ""
+        extracted_facts.append(
             EvidenceFact(
                 fact_id=f"{profile_id}_fact_proj_{idx}",
                 fact_type="project_achievement",
-                text=f"Built project '{proj.title}': {proj.description[:120]} using {', '.join(proj.skills_used)}",
+                text=f"Built project '{proj.title}': {proj.description[:120]}{suffix}",
                 source_doc=filename,
-                confidence=1.0,
-                confirmed_by_user=True,
+                confidence=0.85,
+                confirmed_by_user=False,
             )
         )
 
     return Profile(
         profile_id=profile_id,
         full_name=full_name,
-        email=email or "candidate@example.edu",
+        email=email or "",
         phone=phone,
         education=education,
         skills=skills,
         projects=projects,
-        confirmed_facts=confirmed_facts,
+        confirmed_facts=extracted_facts,
         updated_at=datetime.utcnow(),
     )

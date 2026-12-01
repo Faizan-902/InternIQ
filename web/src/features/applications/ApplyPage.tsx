@@ -3,7 +3,8 @@ import { Check } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { recordDecision } from '../../lib/api/tracker';
 import { requestPacket, submitRunDecision } from '../../lib/api/packets';
-import { downloadResume } from '../../lib/downloadResume';
+import { downloadResume, resumeIdentity, triggerTextDownload } from '../../lib/downloadResume';
+import { exportDeadlineIcs, exportPacketJson, exportPacketMarkdown } from '../../lib/reminders';
 import { Modal } from '../../components/Modal';
 
 export function ApplyPage() {
@@ -26,9 +27,14 @@ export function ApplyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [recorded, setRecorded] = useState(false);
-  const verified = opportunity.portalVerified && !opportunity.scamSignal;
+  const verified = !opportunity.scamSignal && Boolean(opportunity.applyUrl) && (opportunity.sourceChecked ?? opportunity.portalVerified);
   const eligible = opportunity.eligible === 'ELIGIBLE';
   const confirmedProfile = Boolean(profile.profileConfirmed ?? profile.factsConfirmed);
+  const legitimacyLabel = opportunity.portalVerified
+    ? 'Practice catalog · Illustrative'
+    : verified
+      ? 'Source checked · Employer legitimacy not guaranteed'
+      : 'Unverified source';
 
   useEffect(() => {
     if (packet || !profile.resumeParsed || !confirmedProfile || opportunity.scamSignal || !eligible) return;
@@ -50,20 +56,27 @@ export function ApplyPage() {
     setSubmitting(true);
     setMessage('');
     try {
-      const audited = await requestPacket(opportunity.id, { tailoredBullets: packet.tailoredBullets, coverLetter: packet.coverLetter });
+      const audited = await requestPacket(opportunity.id, {
+        tailoredBullets: packet.tailoredBullets,
+        coverLetter: packet.coverLetter,
+      });
       updatePacket(audited);
       if (!audited.profileFactsVerified) throw Error('Unsupported claims block confirmation. Review the claim audit.');
+      let syncedRecord = null;
       if (audited.runId) {
-        await submitRunDecision({
+        const decisionResult = await submitRunDecision({
           runId: audited.runId,
           opportunityId: opportunity.id,
           decision: 'approve',
           action: 'update_tracker',
           packetVersion: audited.version,
         });
+        syncedRecord = decisionResult.trackerRecord ?? null;
       }
-      const record = await recordDecision(opportunity.id, 'Applied', audited);
-      if (record.packetSnapshot) updatePacket(record.packetSnapshot);
+      const record = syncedRecord ?? (await recordDecision(opportunity.id, 'Applied', audited));
+      if (record.packetSnapshot) {
+        updatePacket({ ...record.packetSnapshot, runId: undefined });
+      }
 
       setConfirm(false);
       setRecorded(true);
@@ -98,6 +111,16 @@ export function ApplyPage() {
     }
   };
 
+  const deadlineIcs = exportDeadlineIcs([
+    {
+      id: opportunity.id,
+      company: opportunity.company,
+      role: opportunity.role,
+      deadlineDate: opportunity.deadlineDate,
+      applyUrl: opportunity.applyUrl,
+    },
+  ]);
+
   return (
     <div className="scene-copy scene-copy--apply">
       <div className="scene-index">02 // Guided Apply &amp; Packet</div>
@@ -108,8 +131,7 @@ export function ApplyPage() {
       </h1>
       <div className="apply-badges">
         <span className="apply-badge" data-color={eligible && verified ? 'green' : 'amber'}>
-          {opportunity.eligible}
-          {verified && ' · Source link checked'}
+          {opportunity.eligible} · {legitimacyLabel}
         </span>
         <span className="apply-badge" data-color="blue">
           {opportunity.scoreAvailable === false ? 'Needs review' : `${opportunity.matchScore}% match`}
@@ -120,6 +142,14 @@ export function ApplyPage() {
           </span>
         )}
       </div>
+      {(opportunity.source || opportunity.sourceRecordId || opportunity.retrievedAt) && (
+        <p className="match-note">
+          Provenance: source {opportunity.source || 'catalog'}
+          {opportunity.sourceRecordId ? ` · record ${opportunity.sourceRecordId}` : ''}
+          {opportunity.retrievedAt ? ` · retrieved ${opportunity.retrievedAt}` : ''}
+          {!opportunity.employerLegitimacyGuaranteed && ' · Verify employer legitimacy directly on the official portal.'}
+        </p>
+      )}
       <div className="apply-details">
         <section>
           <h2>01 Verified eligibility</h2>
@@ -187,6 +217,51 @@ export function ApplyPage() {
             >
               Copy cover letter
             </button>
+            <button
+              type="button"
+              className="pill"
+              disabled={!packet?.profileFactsVerified || !confirmedProfile}
+              onClick={() => {
+                if (!packet) return;
+                const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
+                triggerTextDownload(
+                  `${slug}-packet.md`,
+                  exportPacketMarkdown(resumeIdentity(profile), packet, opportunity),
+                  'text/markdown',
+                );
+              }}
+            >
+              Export packet (.md)
+            </button>
+            <button
+              type="button"
+              className="pill"
+              disabled={!packet?.profileFactsVerified || !confirmedProfile}
+              onClick={() => {
+                if (!packet) return;
+                const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
+                triggerTextDownload(
+                  `${slug}-packet.json`,
+                  exportPacketJson(resumeIdentity(profile), packet, opportunity),
+                  'application/json',
+                );
+              }}
+            >
+              Export packet (.json)
+            </button>
+            {deadlineIcs && (
+              <button
+                type="button"
+                className="pill"
+                onClick={() => {
+                  const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
+                  triggerTextDownload(`${slug}-deadline.ics`, deadlineIcs, 'text/calendar');
+                  setMessage('Deadline calendar reminder (.ics) downloaded.');
+                }}
+              >
+                Add deadline reminder (.ics)
+              </button>
+            )}
           </div>
           <button
             className="text-action"

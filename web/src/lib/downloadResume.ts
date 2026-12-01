@@ -19,6 +19,16 @@ export function resumeIdentity(profile: StudentProfile): ResumeIdentity {
   return { name, email, degree, branch, graduationYear, skills: [...skills] };
 }
 
+export function triggerTextDownload(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function deadlineLabel(date?: string | null) {
   if (!date) return 'Deadline unverified';
   const today = new Date().toISOString().slice(0, 10);

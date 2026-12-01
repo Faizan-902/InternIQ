@@ -103,7 +103,6 @@ export function ProfilePage() {
     }
   };
 
-
   return (
     <div className="scene-copy scene-copy--profile">
       <div className="scene-index">01 // Student Profile &amp; Data</div>
