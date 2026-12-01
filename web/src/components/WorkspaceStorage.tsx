@@ -67,7 +67,7 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
     void openWorkspace().then(stored => {
       if (disposed) return;
       revision = stored.revision;
-      if (stored.snapshot) useAppStore.setState(stored.snapshot);
+      if (stored.snapshot) useAppStore.setState({ ...stored.snapshot, opportunities: [] });
       // Remove legacy browser copies; existing data is never silently uploaded.
       localStorage.removeItem('interniq-student-v2');
       last = JSON.stringify(workspaceSnapshot());

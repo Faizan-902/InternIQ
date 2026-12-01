@@ -57,7 +57,11 @@ export async function GET(_request: Request, { params }: Context) {
   const path = (await params).segments.join('/');
   if (path === 'health') return Response.json({ status: 'healthy', engine: 'Python ranker_v2 and claim verifier', verificationConfigured: Boolean(process.env.INTERNIQ_ENGINE_URL && process.env.INTERNIQ_ENGINE_SECRET) });
   if (path === 'opportunities') {
-    try { return Response.json(await rankAuthoritative(emptyProfile, catalog)); }
+    try {
+      const owner = await ownedWorkspace();
+      const context = owner?.snapshot ? runSchema.parse(owner.snapshot) : { profile: emptyProfile, sources: [] };
+      return Response.json(await rankAuthoritative(context.profile, mergeListings(context.sources)));
+    }
     catch { return Response.json({ detail: 'Python verification is unavailable. Please retry later.' }, { status: 503 }); }
   }
   return Response.json({ detail: 'Endpoint not found.' }, { status: 404 });
