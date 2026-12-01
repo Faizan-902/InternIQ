@@ -9,6 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from pydantic import Field
 
+from agent.checkpointer import HybridSqliteCheckpointer
 from agent.graph import (
     InternIQAgentState, act_node, observe_node, perceive_node, plan_node,
     route_after_observe,
@@ -241,13 +242,22 @@ def build_application_graph(
     checkpointer=None,
     memory_manager: AgentMemoryManager | None = None,
     draft_generator=None,
+    checkpoint_db_path: str | None = None,
 ):
     """Compile a graph that pauses for a Command(resume=Approval payload).
 
-    Pass a durable LangGraph checkpointer when runs must survive process restarts.
-    Each run needs its own configurable.thread_id. The default is process-local.
+    Defaults to HybridSqliteCheckpointer backed by SQLite alongside tracker.db_path
+    when persistent disk storage is available, surviving process restarts and supporting
+    verified thread/workspace checkpoint deletion.
     """
     memory = memory_manager if memory_manager is not None else AgentMemoryManager(tracker=tracker)
+    if checkpointer is None:
+        if checkpoint_db_path:
+            checkpointer = HybridSqliteCheckpointer(checkpoint_db_path)
+        elif tracker.db_path and tracker.db_path != ":memory:":
+            checkpointer = HybridSqliteCheckpointer(f"{tracker.db_path}.checkpoints.db")
+        else:
+            checkpointer = InMemorySaver()
 
     def perceive_with_memory(state: ApplicationState) -> dict[str, Any]:
         update = validate_run(state)
@@ -314,4 +324,4 @@ def build_application_graph(
     graph.add_conditional_edges("generate", lambda s: "review" if s.packets else "stop", {"review": "approve", "stop": END})
     graph.add_conditional_edges("approve", lambda s: "record" if s.completion_status == "approved" else "stop", {"record": "record", "stop": END})
     graph.add_edge("record", END)
-    return graph.compile(checkpointer=checkpointer if checkpointer is not None else InMemorySaver())
+    return graph.compile(checkpointer=checkpointer)

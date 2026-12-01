@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: interniq-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: interniq-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: ENV
+        value: production
+      - key: SQLITE_DB_PATH
+        value: /data/interniq_app.db
+      - key: LLM_PROVIDER
+        value: deterministic
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "30"
+      - key: INTERNIQ_BACKEND_API_KEY
+        sync: false
+      - key: INTERNIQ_ALLOWED_ORIGINS
+        sync: false

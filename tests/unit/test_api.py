@@ -161,3 +161,23 @@ def test_api_dpdp_wipe():
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "deleted"
+
+
+def test_api_service_auth_and_production_fail_closed(monkeypatch):
+    """Protected routes reject unauthenticated access when key is set or in production."""
+    monkeypatch.setenv("INTERNIQ_BACKEND_API_KEY", "super-secret-token")
+    monkeypatch.setenv("ENV", "production")
+
+    # Health check stays accessible
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/health").json()["auth_configured"] is True
+
+    # Missing or invalid service keys rejected
+    assert client.get("/api/opportunities").status_code == 401
+    assert client.get("/api/opportunities", headers={"X-InternIQ-Service-Key": "wrong"}).status_code == 401
+    assert client.get("/api/opportunities", headers={"X-InternIQ-Service-Key": "super-secret-token"}).status_code == 200
+    assert client.get("/api/opportunities", headers={"Authorization": "Bearer super-secret-token"}).status_code == 200
+
+    # Production without configured key fails closed (503)
+    monkeypatch.delenv("INTERNIQ_BACKEND_API_KEY")
+    assert client.get("/api/opportunities").status_code == 503

@@ -1,8 +1,32 @@
 services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8001:8000"
+    environment:
+      ENV: ${ENV:-development}
+      SQLITE_DB_PATH: /data/interniq_app.db
+      INTERNIQ_BACKEND_API_KEY: ${INTERNIQ_BACKEND_API_KEY:-dev-local-service-key}
+      INTERNIQ_ALLOWED_ORIGINS: http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:5174,http://localhost:5174
+      LLM_PROVIDER: ${LLM_PROVIDER:-deterministic}
+    volumes:
+      - interniq_data:/data
+    restart: unless-stopped
+
   interniq:
     build: .
     ports:
       - "8000:8000"
+    depends_on:
+      - backend
     environment:
+      INTERNIQ_BACKEND_URL: http://backend:8000
+      INTERNIQ_BACKEND_API_KEY: ${INTERNIQ_BACKEND_API_KEY:-dev-local-service-key}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
     restart: unless-stopped
+
+volumes:
+  interniq_data:
