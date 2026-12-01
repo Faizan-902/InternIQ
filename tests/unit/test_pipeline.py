@@ -140,3 +140,66 @@ def test_memory_integration_excludes_already_applied_and_records_episode(tmp_pat
     assert result["ranked_listing_ids"] == []
     assert result["completion_status"] == "no_reviewable_matches"
     assert tracker.get_profile("student") is not None
+
+
+def test_workflow_invokes_faiss_and_opted_in_feedback_weights(tmp_path):
+    """Verifies main workflow indexes listings in FAISS and applies opted-in feedback weights."""
+    from agent.memory import AgentMemoryManager
+
+    tracker = ApplicationTracker(str(tmp_path / "fb_pipe.db"))
+    memory = AgentMemoryManager(tracker=tracker, faiss_index_path=str(tmp_path / "faiss.bin"))
+    memory.record_feedback("prev_1", "good_match", "Strong matching skills required")
+
+    app = build_application_graph(tracker, memory_manager=memory)
+    profile = Profile(
+        profile_id="student_fb",
+        full_name="Feedback Student",
+        email="fb@example.edu",
+        skills=["Python"],
+        education=[Education(
+            degree="B.Tech", branch="Computer Science", institution="University",
+            graduation_year=2027, cgpa=8.5,
+        )],
+    )
+    listing = Listing(
+        listing_id="opp_fb_1",
+        source_id="csv",
+        source_record_id="1",
+        canonical_url="https://example.com/jobs/1",
+        title="Python Intern",
+        organization="Example",
+        description="Build Python tools.",
+        required_skills=["Python"],
+        eligible_years=[2027],
+        deadline=(datetime.utcnow().date() + timedelta(days=10)).isoformat(),
+    )
+
+    # 1. Without explicit opt-in, default weights are preserved
+    default_res = app.invoke(
+        {
+            "run_id": "run-default-weights",
+            "profile": profile,
+            "preference": Preference(profile_id="student_fb"),
+            "listings": [listing],
+        },
+        {"configurable": {"thread_id": "thread-default-weights"}},
+    )
+    assert default_res["ranking_weights_version"] == "v1.0-default"
+    assert default_res["ranking_weights_used"]["skills"] == 0.35
+    assert len(default_res["faiss_matches"]) == 1
+    assert default_res["faiss_matches"][0]["doc_id"] == "opp_fb_1"
+    assert default_res["faiss_matches"][0]["metadata"]["user_scope"] == "student_fb"
+
+    # 2. With explicit opt-in, persisted feedback alters ranking weights & records version
+    opted_res = app.invoke(
+        {
+            "run_id": "run-opted-weights",
+            "profile": profile,
+            "preference": Preference(profile_id="student_fb"),
+            "listings": [listing],
+            "use_feedback_weights": True,
+        },
+        {"configurable": {"thread_id": "thread-opted-weights"}},
+    )
+    assert opted_res["ranking_weights_version"] == "v1.0-feedback-1"
+    assert opted_res["ranking_weights_used"]["skills"] > 0.35

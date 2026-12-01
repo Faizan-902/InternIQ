@@ -398,3 +398,36 @@ def test_memory_feedback_weight_adjustment_versioned(tmp_path):
     assert v_adj == "v1.0-feedback-1"
     assert w_adj["skills"] > 0.35
     assert sum(w_adj.values()) == pytest.approx(1.0, abs=1e-3)
+
+
+def test_faiss_backed_index_persistence_and_verified_deletion(tmp_path):
+    """Verifies FAISS IndexFlatIP backend, disk reload, scoped delete, and physical compaction."""
+    import faiss
+    from agent.memory import VectorMemoryIndex
+
+    idx_path = str(tmp_path / "vec" / "faiss_index.bin")
+    idx1 = VectorMemoryIndex(index_path=idx_path)
+    idx1.insert("opp_a", [1.0, 0.0, 0.0, 0.0], metadata={"company": "Acme"}, user_scope="ws_1")
+    idx1.insert("opp_b", [0.0, 1.0, 0.0, 0.0], metadata={"company": "Beta"}, user_scope="ws_1")
+    idx1.insert("opp_c", [0.95, 0.05, 0.0, 0.0], metadata={"company": "Other"}, user_scope="ws_2")
+
+    assert isinstance(idx1._index, faiss.IndexFlatIP)
+    assert idx1._index.ntotal == 3
+
+    # Reload from disk and verify FAISS index + metadata survived
+    idx2 = VectorMemoryIndex(index_path=idx_path)
+    hits_ws1 = idx2.search([1.0, 0.0, 0.0, 0.0], top_k=5, user_scope="ws_1")
+    assert [h["doc_id"] for h in hits_ws1] == ["opp_a", "opp_b"]
+
+    # Delete workspace ws_1 physically from FAISS via delete_by_scope (calls compact)
+    removed = idx2.delete_by_scope("ws_1")
+    assert removed == 2
+    assert idx2.count() == 1
+    assert idx2._index.ntotal == 1
+    assert idx2.search([1.0, 0.0, 0.0, 0.0], top_k=5, user_scope="ws_1") == []
+
+    # Reload again and verify deleted vectors stay gone on disk
+    idx3 = VectorMemoryIndex(index_path=idx_path)
+    assert idx3.count() == 1
+    assert idx3.get("opp_a") is None
+    assert idx3.get("opp_c") is not None

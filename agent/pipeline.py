@@ -31,6 +31,10 @@ class ApplicationState(InternIQAgentState):
     recorded_event_id: str | None = None
     applied_listing_ids: list[str] = Field(default_factory=list)
     custom_weights: dict[str, float] | None = None
+    use_feedback_weights: bool = False
+    ranking_weights_version: str = "v1.0-default"
+    ranking_weights_used: dict[str, float] = Field(default_factory=dict)
+    faiss_matches: list[dict[str, Any]] = Field(default_factory=list)
 
 
 def validate_run(state: ApplicationState) -> dict[str, Any]:
@@ -88,7 +92,10 @@ def vet_node(state: ApplicationState) -> dict[str, Any]:
     }
 
 
-def rank_node(state: ApplicationState) -> dict[str, Any]:
+def rank_node(
+    state: ApplicationState,
+    memory_manager: AgentMemoryManager | None = None,
+) -> dict[str, Any]:
     new_budget = state.budget.model_copy(deep=True)
     new_budget.start_timer()
     errors = list(state.errors or [])
@@ -112,16 +119,41 @@ def rank_node(state: ApplicationState) -> dict[str, Any]:
     ]
     max_batch = max(1, getattr(new_budget, "max_candidate_batch", 50))
     candidates = candidates[:max_batch]
-    custom_weights = state.custom_weights
-    if not custom_weights and state.preference and state.preference.constraints:
-        custom_weights = state.preference.constraints.get("custom_weights")
+
+    # Index eligible candidates in FAISS with user scope and retrieve semantic matches
+    faiss_matches: list[dict[str, Any]] = []
+    scope = state.profile.profile_id if state.profile else state.run_id
+    if memory_manager is not None and candidates:
+        memory_manager.index_listings(candidates, user_scope=scope)
+        faiss_matches = memory_manager.retrieve_similar_listings(
+            state.profile, state.preference, top_k=len(candidates), user_scope=scope
+        )
+
+    # Determine ranking weights: explicit custom_weights -> opted-in feedback weights -> default
+    constraints = (state.preference.constraints if state.preference and state.preference.constraints else {}) or {}
+    custom_weights = state.custom_weights or constraints.get("custom_weights")
+    weights_version = "v1.0-custom" if custom_weights else "v1.0-default"
+
+    opted_in_feedback = bool(state.use_feedback_weights or constraints.get("use_feedback_weights"))
+    if not custom_weights and opted_in_feedback and memory_manager is not None:
+        fb_weights, fb_version = memory_manager.compute_feedback_weights()
+        if fb_version != "v1.0-default":
+            custom_weights = fb_weights
+            weights_version = fb_version
+
     ranked = rank_opportunities(
         candidates, state.profile, state.preference, current_date=state.reference_date, custom_weights=custom_weights,
+    )
+    recorded_weights = dict(
+        custom_weights or {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.15, "deadline": 0.15}
     )
     return {
         "budget": new_budget,
         "scores_map": {listing.listing_id: score for listing, score in ranked},
         "ranked_listing_ids": [listing.listing_id for listing, score in ranked if score.total_score is not None],
+        "ranking_weights_version": weights_version,
+        "ranking_weights_used": recorded_weights,
+        "faiss_matches": faiss_matches,
         "completion_status": "ranked",
         "errors": errors,
     }
@@ -260,7 +292,7 @@ def build_application_graph(
     graph = StateGraph(ApplicationState)
     for name, node in (
         ("perceive", perceive_with_memory), ("plan", plan_node), ("act", act_node),
-        ("observe", observe_node), ("vet", vet_node), ("rank", rank_node),
+        ("observe", observe_node), ("vet", vet_node), ("rank", lambda state: rank_node(state, memory_manager=memory)),
         ("generate", lambda state: generate_node(state, draft_generator)), ("approve", approve_node), ("record", record_node),
     ):
         graph.add_node(name, node)
