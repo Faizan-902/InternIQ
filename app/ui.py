@@ -80,7 +80,7 @@ def build_profile_from_inputs(
     degree: str,
     institution: str,
     branch: str,
-    graduation_year: int,
+    graduation_year: int | None,
     cgpa: float | None,
     skills: list[str],
     existing_profile: Profile | None = None,
@@ -93,13 +93,16 @@ def build_profile_from_inputs(
             degree=degree.strip() or "B.Tech",
             institution=institution.strip() or "University",
             branch=branch.strip() or None,
-            graduation_year=int(graduation_year),
+            graduation_year=int(graduation_year) if graduation_year is not None else None,
             cgpa=float(cgpa) if cgpa is not None else None,
             is_verified=True,
         )
     ]
 
-    facts: list[EvidenceFact] = list(existing_profile.confirmed_facts) if existing_profile else []
+    facts: list[EvidenceFact] = [
+        fact.model_copy(update={"confirmed_by_user": True})
+        for fact in (existing_profile.confirmed_facts if existing_profile else [])
+    ]
     existing_ids = {f.fact_id for f in facts}
     for skill in cleaned_skills:
         fid = f"{profile_id}_ui_skill_{skill.lower().replace(' ', '_')}"
@@ -356,14 +359,18 @@ def _render_profile_tab(memory: AgentMemoryManager) -> None:
         try:
             parsed = parse_uploaded_resume(uploaded.getvalue(), uploaded.name)
             st.session_state.profile = parsed
-            memory.set_profile(parsed, persist=True)
-            st.success(f"Parsed {len(parsed.skills)} skills and {len(parsed.confirmed_facts)} evidence facts.")
+            st.info(
+                f"Extracted {len(parsed.skills)} skills and {len(parsed.confirmed_facts)} candidate facts "
+                "(unconfirmed). Review the fields below and confirm before saving."
+            )
         except Exception as exc:
             st.error(f"Could not parse resume: {exc}")
 
     current: Profile | None = st.session_state.profile
     default_edu = current.education[0] if current and current.education else None
     current_pref: Preference | None = st.session_state.preference
+    if current and any(not fact.confirmed_by_user for fact in current.confirmed_facts):
+        st.warning("Some extracted resume facts are unconfirmed. Review and confirm them below before running discovery.")
 
     with st.form("profile_preferences_form"):
         col1, col2 = st.columns(2)
@@ -390,7 +397,7 @@ def _render_profile_tab(memory: AgentMemoryManager) -> None:
                 "Graduation Year",
                 min_value=2024,
                 max_value=2032,
-                value=int(default_edu.graduation_year) if default_edu else 2027,
+                value=int(default_edu.graduation_year) if (default_edu and default_edu.graduation_year is not None) else 2027,
             )
             cgpa = st.number_input(
                 "CGPA (out of 10)",
@@ -431,7 +438,7 @@ def _render_profile_tab(memory: AgentMemoryManager) -> None:
             )
             max_drafts = st.slider("Max Packets to Draft", min_value=1, max_value=10, value=3)
 
-        confirmed = st.checkbox("I confirm these profile facts are accurate.", value=True)
+        confirmed = st.checkbox("I confirm these profile facts are accurate.", value=False)
         submitted = st.form_submit_button("Save Profile & Preferences", type="primary")
 
     if submitted:
