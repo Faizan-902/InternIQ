@@ -89,7 +89,9 @@ pip install -r requirements.txt
 
 ## InternIQ website and HTTP API
 
-Use Node.js 22.3 or newer.
+Start with the [frontend code map and explanation guide](web/README.md).
+
+Use Node.js 22.x.
 
 ```bash
 cd web
@@ -101,7 +103,7 @@ Open [InternIQ](http://127.0.0.1:5174/) to explore Team HumanBot’s project, tr
 
 The Next.js service exposes API routes at `http://127.0.0.1:5174/api/`. Use `GET /api/opportunities` to read the practice catalog, `POST /api/profile/sample` to load a sample profile, or `POST /api/profile/upload` with a multipart PDF or DOCX file up to 5 MB. Route examples are in `web/tests/portal-api.test.mjs`.
 
-The TypeScript routes run without API keys. The catalog includes illustrative requirements and dates plus labelled risk examples. The source importer accepts an HTTPS URL with optional posting text or a CSV. It reads public Greenhouse and Lever postings when their APIs are reachable. Missing eligibility requirements stay unverified. CSV headers include `title,company,url,description,location,deadline,required_skills,eligible_years,eligible_branches,min_gpa,gpa_scale`.
+Students do not need API keys; the server requires the private verification-service and Neon configuration described in `web/README.md`. The catalog includes illustrative requirements and dates plus labelled risk examples. The source importer accepts an HTTPS URL with optional posting text or a CSV. It reads public Greenhouse and Lever postings when their APIs are reachable. Missing eligibility requirements stay unverified. CSV headers include `title,company,url,description,location,deadline,required_skills,eligible_years,eligible_branches,min_gpa,gpa_scale`.
 
 The résumé is parsed for the upload request. The Next.js service does not retain the uploaded file.
 
@@ -126,7 +128,7 @@ npm run build
 npm start
 ```
 
-For Vercel, import the repository and set the Root Directory to `web`, the preset to **Next.js**, and the Node.js version to 22 or later. Configure server-only `INTERNIQ_BACKEND_URL` + `INTERNIQ_BACKEND_API_KEY` pointing to the hosted FastAPI backend (`render.yaml` / `backend/Dockerfile`), or `INTERNIQ_ENGINE_URL` + `INTERNIQ_ENGINE_SECRET` for stateless verification. Docker users can run `docker compose up --build` from the repository root to start both Next.js (`8000`) and FastAPI (`8001`).
+For Vercel, import the repository and set the Root Directory to `web`, the preset to **Next.js**, and the Node.js version to 22 or later. Configure server-only `INTERNIQ_BACKEND_URL` + `INTERNIQ_BACKEND_API_KEY` pointing to the hosted FastAPI backend (`render.yaml` / `backend/Dockerfile`), and retain `INTERNIQ_ENGINE_URL` + `INTERNIQ_ENGINE_SECRET` for fresh verification and server-owned tracker writes. Without the optional graph backend, the portal uses stateless verification. Docker users can run `docker compose up --build` from the repository root to start both Next.js (`8000`) and FastAPI (`8001`).
 
 ---
 
