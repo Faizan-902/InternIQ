@@ -61,6 +61,7 @@ def test_portal_matches_canonical_four_factor_score(context):
     assert actual["missingSkills"] == []
     assert actual["evidenceCoverage"] == 0.5
     assert actual["semanticBackend"] == "TF-IDF fallback"
+    assert "retrievedAt" not in actual
     assert result["defaultWeights"] == DEFAULT_WEIGHTS
 
 
@@ -187,3 +188,26 @@ def test_explicit_web_hard_constraints_are_enforced(context, condition):
     assert item["eligible"] == (
         "UNKNOWN" if condition == "missing_stipend" else "INELIGIBLE"
     )
+
+
+def test_confirmed_skill_bullets_from_graph_match_portal_engine_audit(context):
+    profile, listing = context
+    profile.skills = ["Python", "JavaScript", "TypeScript"]
+    profile.projects = ["Built a Python and SQL course planner."]
+    edited = draft(
+        DraftRequest(
+            profile=profile,
+            listing=listing,
+            edits=Edits(
+                tailoredBullets=[
+                    "Resume project 1: Built a Python and SQL course planner.",
+                    "Python",
+                    "JavaScript",
+                    "TypeScript",
+                ],
+                coverLetter="Dear Hiring Team at Example,\n\nI am writing to express my strong interest in the Software Intern role.\nMy skills include Python, JavaScript, TypeScript.\n\nThank you for your consideration.\n\nSincerely,\nAsha Sample",
+            ),
+        )
+    )
+    assert edited["profileFactsVerified"] is True
+    assert edited["audit"] == []

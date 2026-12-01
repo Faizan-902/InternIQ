@@ -32,6 +32,7 @@ from tools.scam_check import check_scam_signals
 from tools.schemas import (
     ApplicationDraft,
     Education,
+    EvidenceFact,
     Listing,
     Preference,
     Profile,
@@ -137,6 +138,40 @@ def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
                 is_verified=True,
             )
         ]
+    projects = (
+        [
+            Project(title=f"Resume project {i + 1}", description=text.strip())
+            for i, text in enumerate(value.projects)
+            if text.strip()
+        ]
+        if confirmed
+        else []
+    )
+    confirmed_facts = (
+        [
+            EvidenceFact(
+                fact_id=f"skill_{i}",
+                fact_type="skill",
+                text=skill.strip(),
+                source_doc=value.rawFilename or "portal-profile",
+                confirmed_by_user=True,
+            )
+            for i, skill in enumerate(value.skills)
+            if skill.strip()
+        ]
+        + [
+            EvidenceFact(
+                fact_id=f"proj_{i}",
+                fact_type="project_achievement",
+                text=f"{project.title}: {project.description}",
+                source_doc=value.rawFilename or "portal-profile",
+                confirmed_by_user=True,
+            )
+            for i, project in enumerate(projects)
+        ]
+        if confirmed
+        else []
+    )
     profile = Profile(
         profile_id="portal-request",
         full_name=value.name,
@@ -144,13 +179,8 @@ def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
         education=education,
         skills=value.skills if confirmed else [],
         absent_skills=value.absentSkills if confirmed else [],
-        projects=[
-            Project(title=f"Resume project {i + 1}", description=text)
-            for i, text in enumerate(value.projects)
-            if text.strip()
-        ]
-        if confirmed
-        else [],
+        projects=projects,
+        confirmed_facts=confirmed_facts,
     )
     preference = Preference(
         profile_id=profile.profile_id,
@@ -337,7 +367,11 @@ def rank(payload: RankRequest):
                 "source": value.source,
                 "sourceRecordId": value.sourceRecordId or value.id,
                 "canonicalUrl": value.canonicalUrl or value.url,
-                "retrievedAt": value.retrievedAt,
+                **(
+                    {"retrievedAt": value.retrievedAt}
+                    if value.retrievedAt is not None
+                    else {}
+                ),
             }
         )
     order = {"ELIGIBLE": 0, "UNKNOWN": 1, "INELIGIBLE": 2}
