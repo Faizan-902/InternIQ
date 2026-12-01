@@ -6,7 +6,9 @@ The Next.js application runs on Vercel Node.js 22. Neon stores private workspace
 
 - Team: `faizans-projects-786`; project: `interniq`; GitHub repository: `Faizan-902/InternIQ`; root directory: `web`.
 - Neon resource: `interniq-db`, provisioned through Vercel Marketplace on `free_v3` in `sin1`.
-- `INTERNIQ_ENGINE_URL` and `INTERNIQ_ENGINE_SECRET` configure server-to-server verification. Never expose the secret through NEXT_PUBLIC variables.
+- `INTERNIQ_ENGINE_URL` and `INTERNIQ_ENGINE_SECRET` configure stateless server-to-server verification (`backend/portal_engine.py`).
+- `INTERNIQ_BACKEND_URL` and `INTERNIQ_BACKEND_API_KEY` connect Next.js server routes (`web/src/server/pythonBackend.ts`) to the full Python LangGraph workflow service (`render.yaml` / `backend/Dockerfile`) via `X-InternIQ-Service-Key` and `X-InternIQ-Workspace` isolation. Never expose secrets through `NEXT_PUBLIC_` variables.
+- Durable LangGraph checkpoints (`HybridSqliteCheckpointer`) survive Python restarts; deleting a workspace (`DELETE /api/workspace`) cascades to `DELETE /api/workspaces/{workspace_id}` to purge SQLite checkpoints, workspace run records, and scoped FAISS vectors.
 - `DATABASE_URL` is server-only and supplied by the integration for development, preview and production. No connection strings belong in Git or client code.
 - Local setup: `vercel link --project interniq --scope faizans-projects-786`, `vercel env pull .env.local --yes`, `npm ci`, `npm run db:migrate`, `npm run dev` (inside `web`).
 - Migrations `web/migrations/001_workspace.sql` and `002_authoritative_tracker.sql` are repeatable and do not reset application data. Run migrations before shipping code that depends on them. Preview/development currently share the connected resource; tests use fresh anonymous sessions and delete their own rows.

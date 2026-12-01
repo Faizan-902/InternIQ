@@ -2,7 +2,7 @@
 
 **Team Member:** Samriddhi Raj  
 **Team:** HumanBot (S-VYASA University × Newton School of Technology)  
-**Assigned Ownership:** Agent Core & Interface Engineer  
+**Assigned Ownership:** Agent Core, Workflow & Web Interface  
 **Course:** Agentic AI (AI-IA)  
 **Academic Year:** 2026  
 **Instructors:** Venkata Gopal E | Mahfooz Ali  
@@ -11,23 +11,25 @@
 
 ## 1. Executive Summary
 
-As assigned in the InternIQ Technical Report (Section 8.3) and Presentation (Page 7), I designed, implemented, integrated, and tested the **Agent Core & Interface** subsystem:
+As assigned for InternIQ Agent Core, Workflow & Web Interface, I designed, implemented, integrated, and tested the complete end-to-end LangGraph workflow, safety limits, FAISS vector memory, durable checkpointing, and Next.js portal connection:
 
-1. **LangGraph Workflow & Pipeline Orchestration (`agent/graph.py`, `agent/pipeline.py` integration)**:
-   - Implemented `InternIQAgentState`, bounded Search–Observe–Replan loop (`build_search_loop_graph()`), and the 7-stage vetting/ranking/drafting pipeline (`vet_node`, `rank_node`, `generate_node`, `_parse_max_drafts`, `build_graph()` / `build_pipeline_graph()`).
-   - Integrated `AgentMemoryManager` and `ExecutionBudget` controls cleanly with the resumable 9-stage `build_application_graph()` workflow.
-2. **Multi-Source Search Planner & Progressive Relaxation (`agent/planner.py`)**:
-   - Implemented 3-tier dynamic query formulation (`SearchPlanner.create_plan`), structured observation diagnostics (`ObservationEvaluation`, `evaluate_observations`), and conservative 3-round constraint relaxation (`replan` / `relax_plan`) that preserves `min_stipend` unless explicitly opted in.
-   - Connected provider-backed typed LLM planner interface (`create_plan_llm`, `replan_llm`) with validated schema, goal interpretation, tool decisions, and safe deterministic fallback preserving hard constraints (SR-02).
-3. **Execution Limits & Safety Circuit Breakers (`agent/limits.py`, `agent/pipeline.py`)**:
-   - Implemented `ExecutionBudget` enforcing `max_replan_rounds=3`, `max_tool_calls=15`, `max_generation_attempts=2`, `max_tokens=50000`, `max_candidate_batch=50`, monotonic `timeout_seconds=30` wall-clock checks (`start_timer`, `elapsed_seconds`, `is_timed_out`), and stage-level budget enforcement throughout discovery, vetting, ranking, and draft generation (SR-01).
-   - Documented explicit human review pause policy: human review duration during approval pause is tracked and deducted, preventing human pause from penalizing the automated execution timeout. Stopping during generation halts gracefully without unapproved tracker events.
-4. **Three-Layer Agent Memory Architecture & Vector Lifecycle (`agent/memory.py`)**:
-   - Implemented `AgentMemoryManager` across Layer 1 (Profile/Preference backed by SQLite), Layer 2 (Episodic history, feedback, `get_past_application_ids`), Layer 3 (ephemeral Run Working State scratchpad), and in-memory `VectorMemoryIndex` with cosine similarity, metadata, user scoping, insertion, retrieval, and tombstone compaction (SR-03).
-   - Implemented auditable versioned feedback-adjusted ranking weights (`compute_feedback_weights`) enabling student ranking feedback to adjust factor weights in a bounded, normalized manner (SR-04).
-   - Defined strict data boundary: `purge_all_data()` wipes all application-managed stores (SQLite, episodic history, scratchpad, checkpoints, and vector index); external exported files already downloaded by users are documented as excluded from the guarantee (TEAM-06).
-5. **Streamlit Student Interface (`app/ui.py`)**:
-   - Implemented the full 5-tab human-in-the-loop Streamlit UI as the primary evaluated application interface (Profile & Resume Upload/Confirmation, Authorized Source Discovery & Agent Execution, Vetted Shortlist & Scam-Signal Explanations, Application Packet Review / Re-Audit / Explicit Approval Gate, and SQLite Tracker + DPDP JSON Export / Full Wipe). Treat separate Next.js integration as optional.
+1. **LangGraph Workflow, Pause/Resume & Next.js Portal Integration (`agent/graph.py`, `agent/pipeline.py`, `web/src/server/pythonBackend.ts`, `web/src/app/api/[...segments]/route.ts`, `web/src/lib/portalApi.ts`)**:
+   - Implemented `InternIQAgentState`, bounded Search–Observe–Replan loop (`build_search_loop_graph()`), and the complete resumable 9-stage `build_application_graph()` workflow (`perceive -> plan -> act -> observe/replan -> vet -> rank -> generate -> approve -> record`).
+   - Connected Next.js API routes and client (`portalApi.ts`, `PortalProfileView`, `DiscoverView`, `PortalStudioView`, `PortalApplyView`) directly to Python `/api/agent/run`, `/api/agent/runs/{runId}/edit`, and `/api/agent/runs/{runId}/resume`.
+   - Portal progress reflects real executed graph nodes (including `observe` and `replan` loops), preserves `runId` and `packet.version` across reloads, requires ClaimVerifier re-verification on packet edits, creates zero tracker writes on rejection, and records confirmed tracker events only on explicit student approval.
+2. **Editable, Confirmed Profile & Constraint Controls (`web/src/components/views/PortalProfileView.tsx`, `web/src/store/useAppStore.ts`, `web/src/server/portal.ts`)**:
+   - Added editable controls for extracted identity, education (degree, branch, institution, graduation year, GPA/scale), skills, projects, role/location/work-mode preferences, minimum stipend, unpaid-stipend allowance, max packet count (1–10), and feedback-weight opt-in.
+   - Parsed data defaults to unconfirmed (`profileConfirmed: false`), and editing any profile field resets confirmation until the student explicitly confirms before discovery and generation.
+3. **LLM Planning Wired into Graph (`agent/graph.py`, `agent/planner.py`, `tools/llm.py`)**:
+   - Connected `configured_planner_model()`, `create_plan_llm()`, and `replan_llm()` directly inside `plan_node`.
+   - Enforces strict validation of proposed sources (`greenhouse`, `lever`, `manual_csv`), schema validation (`PlanOutput`), preservation of hard constraints (`min_stipend`), and explicit deterministic fallback (`planner_type: "deterministic_fallback"` with `fallback_reason`).
+4. **Execution Limits, Token Accounting & Human Pause Isolation (`agent/limits.py`, `agent/pipeline.py`)**:
+   - Enforced `ExecutionBudget` across all stages (`max_replan_rounds=3`, `max_tool_calls=15`, `max_tokens=50000`, `max_candidate_batch=50`, monotonic `timeout_seconds=30`).
+   - Separated total packet limits (`state.max_packets`, up to 10) from per-draft claim-verifier repair retries (`max_generation_attempts=2`), wired model token consumption tracking, and isolated human review pause duration (`pause_for_human_review()` / `resume_from_human_review()`) so review pauses never trigger automated execution timeouts.
+5. **FAISS Memory, Feedback Ranking & Durable Checkpoint Recovery (`agent/memory.py`, `agent/checkpointer.py`, `backend/main.py`, `backend/workflows.py`, `render.yaml`, `backend/Dockerfile`)**:
+   - Replaced NumPy-only storage with FAISS `IndexFlatIP` (`VectorMemoryIndex`) supporting cosine similarity over unit vectors, disk persistence, user/workspace scoping, tombstone deletion, and physical index compaction (`compact()`).
+   - Wired FAISS listing indexing/retrieval and explicitly opted-in versioned feedback-adjusted weights (`compute_feedback_weights()`) into the main workflow (`rank_node`).
+   - Built `HybridSqliteCheckpointer` (dual sync/async SQLite WAL checkpointer + `workspace_runs` registry) and fail-closed service authentication (`INTERNIQ_BACKEND_API_KEY`, `X-InternIQ-Workspace` isolation). Paused runs survive backend restarts (`test_durable_checkpoint_restart_recovery_and_workspace_purge`), while `DELETE /api/workspace` cascades to `DELETE /api/workspaces/{workspaceId}` to purge all checkpoints, scoped FAISS embeddings, and SQLite records.
 
 ---
 
@@ -35,16 +37,17 @@ As assigned in the InternIQ Technical Report (Section 8.3) and Presentation (Pag
 
 | Component | Key Modules | Test Suite | Observed Result |
 | :--- | :--- | :--- | :--- |
-| LangGraph Orchestration | `agent/graph.py` | `tests/unit/test_graph.py` | **42 / 42 PASSED** |
-| Search Planner & Re-planning | `agent/planner.py` | `tests/unit/test_planner.py` | **38 / 38 PASSED** |
-| Execution Budget & Timeouts | `agent/limits.py`, `agent/pipeline.py` | `tests/unit/test_limits.py` | **7 / 7 PASSED** |
-| Three-Layer Memory & Vector Lifecycle | `agent/memory.py`, `agent/pipeline.py` | `tests/unit/test_memory.py`, `tests/unit/test_pipeline.py` | **14 / 14** & **14 / 14 PASSED** |
-| Streamlit Student UI | `app/ui.py` | `tests/unit/test_ui.py` (incl. `AppTest`) | **6 / 6 PASSED** |
-| **Full Python Test Suite** | All modules (`agent/`, `app/`, `backend/`, `tools/`, `eval/`) | `.venv/bin/pytest tests/ -q` | **259 / 259 PASSED** |
+| LangGraph Orchestration & LLM Planner | `agent/graph.py`, `agent/planner.py`, `tools/llm.py` | `tests/unit/test_graph.py`, `tests/unit/test_planner.py` | **43 / 43** & **39 / 39 PASSED** |
+| Execution Budgets & Pause/Token Accounting | `agent/limits.py`, `agent/pipeline.py` | `tests/unit/test_limits.py` | **11 / 11 PASSED** |
+| FAISS Vector Memory & Feedback Ranking | `agent/memory.py`, `agent/pipeline.py` | `tests/unit/test_memory.py`, `tests/unit/test_pipeline.py` | **15 / 15** & **15 / 15 PASSED** |
+| Backend Auth, Durable Checkpoints & Recovery | `agent/checkpointer.py`, `backend/main.py`, `backend/workflows.py` | `tests/unit/test_api.py`, `tests/unit/test_workflows_api.py` | **12 / 12** & **3 / 3 PASSED** |
+| Next.js <-> Python LangGraph E2E | `web/src/app/api/`, `web/src/lib/portalApi.ts`, `web/src/server/pythonBackend.ts` | `web/tests/python-langgraph-e2e.test.mjs`, `npm run build` | **PASSED** (typecheck, lint, build, live E2E) |
+| **Full Python Test Suite** | All modules (`agent/`, `app/`, `backend/`, `tools/`, `eval/`) | `.venv/bin/pytest tests/ -q` | **285 / 285 PASSED** |
 
 ---
 
-## 3. Remaining External / Team Dependencies
+## 3. Restart / Reconnect & Deployment Notes
 
-- **Real Pilot User Study:** Paired manual-vs-InternIQ student sessions (5–10 participants) remain pending (`docs/PILOT_STUDY_PROTOCOL.md`).
-- **Live Source Authorizations & LLM Provider:** External Greenhouse/Lever board tokens and live LLM credentials remain optional configuration items; offline deterministic fallbacks and CSV/fixture execution are verified.
+- **Restart / Reconnect Behavior:** Every workflow run registers `(run_id, workspace_id, thread_id)` in `workspace_runs` alongside LangGraph state snapshots in SQLite WAL checkpoints (`interniq_app.db.checkpoints.db`). If FastAPI restarts while a student run is `awaiting_approval`, `WorkflowService._resolve_run()` reloads the run metadata and checkpointed graph state from SQLite on the next `GET /api/agent/runs/{run_id}`, `POST /edit`, or `POST /resume` request—allowing pause/resume to continue across restarts.
+- **Workspace Deletion Guarantee:** Calling `DELETE /api/workspace` in Next.js removes the Neon Postgres session and sends an authenticated `DELETE /api/workspaces/{workspace_id}` request to Python, which invokes `adelete_workspace()` to delete all SQLite checkpoint threads and `workspace_runs`, compacts away scoped FAISS vectors, and clears SQLite records. Old `run_id` values immediately return `404` and cannot be resumed or inspected.
+- **Hosted Python Deployment:** Deploy via `render.yaml` / `backend/Dockerfile` with persistent `/data` disk, `ENV=production`, and `INTERNIQ_BACKEND_API_KEY` set on both Render and Vercel server environment variables (`INTERNIQ_BACKEND_URL` + `INTERNIQ_BACKEND_API_KEY`).

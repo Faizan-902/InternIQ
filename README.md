@@ -105,18 +105,18 @@ The TypeScript routes run without API keys. The catalog includes illustrative re
 
 The résumé is parsed for the upload request. The Next.js service does not retain the uploaded file.
 
-### Optional Python ranking service
+### Full Python LangGraph workflow backend
 
-Run the existing FastAPI backend locally:
+Run the authenticated FastAPI backend locally or via `render.yaml` / `backend/Dockerfile`:
 
 ```bash
 source .venv/bin/activate
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+INTERNIQ_BACKEND_API_KEY=dev-local-service-key python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
 ```
 
-Set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` in `web/.env.local` and restart Next.js. The server may use the Python semantic ranking endpoint and falls back to the built-in scorer on failure. The HTTP API also runs without FastAPI.
+Configure server-side `INTERNIQ_BACKEND_URL=http://127.0.0.1:8001` and `INTERNIQ_BACKEND_API_KEY=dev-local-service-key` in `web/.env.local` (never prefix secrets with `NEXT_PUBLIC_`). When configured, Next.js streams actual LangGraph workflow execution (`perceive -> plan -> act -> observe/replan -> vet -> rank -> generate -> approve/reject -> record`), persists durable SQLite checkpoints across server restarts, enforces per-workspace isolation (`X-InternIQ-Workspace`), and coordinates checkpoint/FAISS deletion with `DELETE /api/workspace`.
 
-### Production build and Vercel
+### Production build, Vercel, and Render
 
 ```bash
 cd web
@@ -126,7 +126,7 @@ npm run build
 npm start
 ```
 
-For Vercel, import the repository and set the Root Directory to `web`, the preset to **Next.js**, and the Node.js version to 22 or later. Configure `NEXT_PUBLIC_API_URL` only if a hosted FastAPI ranking service is available. Docker users can run `docker compose up --build` from the repository root and call [the catalog API on port 8000](http://127.0.0.1:8000/api/opportunities).
+For Vercel, import the repository and set the Root Directory to `web`, the preset to **Next.js**, and the Node.js version to 22 or later. Configure server-only `INTERNIQ_BACKEND_URL` + `INTERNIQ_BACKEND_API_KEY` pointing to the hosted FastAPI backend (`render.yaml` / `backend/Dockerfile`), or `INTERNIQ_ENGINE_URL` + `INTERNIQ_ENGINE_SECRET` for stateless verification. Docker users can run `docker compose up --build` from the repository root to start both Next.js (`8000`) and FastAPI (`8001`).
 
 ---
 
@@ -138,8 +138,10 @@ For Vercel, import the repository and set the Root Directory to `web`, the prese
 pytest tests/ -v
 # With the Next.js app running on port 5174
 node --test web/tests/portal-api.test.mjs
+# With both Next.js and Python FastAPI backend running
+node --test web/tests/python-langgraph-e2e.test.mjs
 ```
-Current test suite status: **259 / 259 PASSED** across all unit and scenario tests (verified November 2026). Verification evidence is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
+Current test suite status: **285 / 285 PASSED** across all Python unit and scenario tests (verified December 2026). Verification evidence is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
 
 ### Run Evaluation Suite
 ```bash
