@@ -4,7 +4,6 @@ import { fingerprint, sealPacket } from '../../../server/packetSeal';
 import { extractResume, sampleResume } from '../../../server/resume';
 import { importSources, mergeListings, packetSchema, runSchema } from '../../../server/portal';
 import { rankAuthoritative, draftAuthoritative } from '../../../server/engine';
-import { catalog } from '../../../server/catalog';
 import type { AgentProgressEvent, AgentStep, StudentProfile } from '../../../types';
 
 export const runtime = 'nodejs';

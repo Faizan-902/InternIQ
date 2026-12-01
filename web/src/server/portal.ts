@@ -11,8 +11,17 @@ const word = z.string().trim().max(160);
 const words = z.array(word).max(100);
 const dateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
 export const profileSchema = z.object({
-  name: word, email: word, degree: word, institution: word.optional(), factsConfirmed: z.boolean().optional(), absentSkills: words.optional(), graduationYear: z.number().int().nullable(), skills: words,
-  rolesPreference: words, locationsPreference: words, resumeParsed: z.boolean(), branch: word.optional(),
+  name: word, email: word, degree: word, institution: word.optional(),
+  graduationYear: z.number().int().nullable(), skills: words,
+  rolesPreference: words, locationsPreference: words,
+  workModesPreference: z.array(z.enum(['remote', 'hybrid', 'onsite'])).max(3).optional(),
+  minStipend: z.number().min(0).max(1_000_000).nullable().optional(),
+  allowUnpaid: z.boolean().optional(),
+  maxPackets: z.number().int().min(1).max(10).optional(),
+  useFeedbackWeights: z.boolean().optional(),
+  resumeParsed: z.boolean(),
+  profileConfirmed: z.boolean().optional(), factsConfirmed: z.boolean().optional(), absentSkills: words.optional(),
+  branch: word.optional(),
   projects: z.array(safeText).max(10).optional(), rawFilename: word.optional(),
   customPreferences: words.optional(), skillsPreference: words.optional(),
   gpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(10).optional(),

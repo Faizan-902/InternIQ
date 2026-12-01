@@ -23,6 +23,7 @@ export const snapshotSchema = runSchema.extend({
   packets: z.record(z.string().max(160), packet).refine(value => Object.keys(value).length <= 150),
   trackerItems: z.array(tracker).max(150), opportunities: z.array(opportunity).max(150),
   selectedOpportunity: opportunity,
+  activeRunId: word.nullable().optional(),
 });
 export const saveSchema = z.object({ revision: z.number().int().nonnegative(), snapshot: snapshotSchema });
 export const COOKIE = 'interniq_workspace';

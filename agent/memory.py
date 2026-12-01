@@ -9,23 +9,110 @@ Implements Section 7.1 & Table 6 of InternIQ Technical Report:
 3. Run Working State: Short-lived intermediate plan, observations, and scratchpad variables.
 """
 
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
 from typing import Any
 
+import faiss
 import numpy as np
 
-from tools.schemas import Preference, Profile, TrackerEventType
+from tools.schemas import Listing, Preference, Profile, TrackerEventType
 from tools.tracker import ApplicationTracker
+
+
+def compute_text_embedding(text: str, dim: int = 128) -> np.ndarray:
+    """Deterministic unit-normalized float32 text embedding for FAISS indexing."""
+    vec = np.zeros(dim, dtype=np.float32)
+    tokens = re.findall(r"[a-z0-9+#.]+", (text or "").lower())
+    if not tokens:
+        return vec
+    for tok in tokens:
+        digest = hashlib.blake2b(tok.encode("utf-8"), digest_size=8).digest()
+        bucket = int.from_bytes(digest[:4], "little") % dim
+        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        vec[bucket] += sign
+    norm = float(np.linalg.norm(vec))
+    if norm > 0:
+        vec /= norm
+    return vec
 
 
 class VectorMemoryIndex:
     """
-    In-memory vector store with cosine similarity, source-ID mapping, metadata,
-    user scoping, and explicit deletion/compaction lifecycle support.
+    FAISS-backed vector store (IndexFlatIP over unit vectors == cosine similarity)
+    with source-ID mapping, metadata, user scoping, optional disk persistence,
+    and verified deletion/compaction lifecycle support.
     """
 
-    def __init__(self):
+    def __init__(self, dimension: int | None = None, index_path: str | None = None):
+        self.dimension: int | None = dimension
+        self.index_path: str | None = index_path
+        self._index: faiss.IndexFlatIP | None = (
+            faiss.IndexFlatIP(dimension) if dimension is not None and dimension > 0 else None
+        )
         self._docs: dict[str, dict[str, Any]] = {}
+        self._idx_to_id: list[str] = []
         self._deleted_ids: set[str] = set()
+        if self.index_path:
+            self._load_from_disk()
+
+    def _meta_path(self) -> Path:
+        return Path(f"{self.index_path}.meta.json")
+
+    def _save_to_disk(self) -> None:
+        if not self.index_path or self._index is None:
+            return
+        idx_file = Path(self.index_path)
+        idx_file.parent.mkdir(parents=True, exist_ok=True)
+        faiss.write_index(self._index, str(idx_file))
+        serializable_docs = {
+            doc_id: {
+                "doc_id": doc_id,
+                "vector": item["vector"].tolist(),
+                "metadata": item["metadata"],
+            }
+            for doc_id, item in self._docs.items()
+        }
+        self._meta_path().write_text(
+            json.dumps(
+                {
+                    "dimension": self.dimension,
+                    "idx_to_id": self._idx_to_id,
+                    "deleted_ids": sorted(self._deleted_ids),
+                    "docs": serializable_docs,
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    def _load_from_disk(self) -> None:
+        if not self.index_path:
+            return
+        idx_file = Path(self.index_path)
+        meta_file = self._meta_path()
+        if idx_file.exists() and meta_file.exists():
+            try:
+                meta = json.loads(meta_file.read_text(encoding="utf-8"))
+                self.dimension = meta.get("dimension")
+                self._index = faiss.read_index(str(idx_file))
+                self._idx_to_id = list(meta.get("idx_to_id", []))
+                self._deleted_ids = set(meta.get("deleted_ids", []))
+                self._docs = {
+                    doc_id: {
+                        "doc_id": doc_id,
+                        "vector": np.array(item["vector"], dtype=np.float32),
+                        "metadata": item.get("metadata", {}),
+                    }
+                    for doc_id, item in meta.get("docs", {}).items()
+                }
+            except Exception:
+                self._index = None
+                self._docs.clear()
+                self._idx_to_id.clear()
+                self._deleted_ids.clear()
 
     def insert(
         self,
@@ -36,19 +123,38 @@ class VectorMemoryIndex:
     ) -> None:
         if not doc_id:
             raise ValueError("doc_id must be a non-empty string.")
-        vec = np.array(vector, dtype=np.float32)
+        vec = np.array(vector, dtype=np.float32).reshape(-1)
+        if vec.size == 0:
+            raise ValueError("Vector cannot be empty.")
+        if self.dimension is None:
+            self.dimension = int(vec.size)
+            self._index = faiss.IndexFlatIP(self.dimension)
+        elif int(vec.size) != self.dimension:
+            raise ValueError(f"Expected vector dimension {self.dimension}, got {vec.size}.")
+
         norm = float(np.linalg.norm(vec))
         if norm > 0:
             vec = vec / norm
+
         meta = dict(metadata or {})
         if user_scope:
             meta["user_scope"] = user_scope
+
+        # Mark prior index slot stale if overwriting existing doc_id
+        if doc_id in self._docs:
+            self._idx_to_id = [
+                "__stale__" if known == doc_id else known for known in self._idx_to_id
+            ]
+
+        self._index.add(vec.reshape(1, -1))
+        self._idx_to_id.append(doc_id)
         self._docs[doc_id] = {
             "doc_id": doc_id,
             "vector": vec,
             "metadata": meta,
         }
         self._deleted_ids.discard(doc_id)
+        self._save_to_disk()
 
     def search(
         self,
@@ -56,28 +162,40 @@ class VectorMemoryIndex:
         top_k: int = 5,
         user_scope: str | None = None,
     ) -> list[dict[str, Any]]:
-        if not self._docs:
+        if self._index is None or self._index.ntotal == 0 or not self._docs or top_k <= 0:
             return []
-        q_vec = np.array(query_vector, dtype=np.float32)
+        q_vec = np.array(query_vector, dtype=np.float32).reshape(-1)
+        if int(q_vec.size) != self.dimension:
+            raise ValueError(f"Expected query dimension {self.dimension}, got {q_vec.size}.")
         q_norm = float(np.linalg.norm(q_vec))
         if q_norm > 0:
             q_vec = q_vec / q_norm
 
-        results = []
-        for doc_id, item in self._docs.items():
-            if doc_id in self._deleted_ids:
+        k_fetch = self._index.ntotal
+        scores, indices = self._index.search(q_vec.reshape(1, -1), k_fetch)
+        results: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for raw_score, idx in zip(scores[0], indices[0]):
+            if idx < 0 or idx >= len(self._idx_to_id):
+                continue
+            doc_id = self._idx_to_id[idx]
+            if doc_id == "__stale__" or doc_id in self._deleted_ids or doc_id in seen:
+                continue
+            item = self._docs.get(doc_id)
+            if item is None:
                 continue
             if user_scope and item["metadata"].get("user_scope") != user_scope:
                 continue
-            sim = float(np.dot(q_vec, item["vector"]))
+            seen.add(doc_id)
             results.append({
                 "doc_id": doc_id,
-                "score": sim,
+                "score": float(raw_score),
                 "metadata": item["metadata"],
             })
+            if len(results) >= top_k:
+                break
 
-        results.sort(key=lambda r: r["score"], reverse=True)
-        return results[:top_k]
+        return results
 
     def get(self, doc_id: str) -> dict[str, Any] | None:
         if doc_id in self._deleted_ids or doc_id not in self._docs:
@@ -87,14 +205,35 @@ class VectorMemoryIndex:
     def delete(self, doc_id: str) -> bool:
         if doc_id in self._docs and doc_id not in self._deleted_ids:
             self._deleted_ids.add(doc_id)
+            self._save_to_disk()
             return True
         return False
+
+    def delete_by_scope(self, user_scope: str) -> int:
+        removed = 0
+        for doc_id, item in self._docs.items():
+            if item["metadata"].get("user_scope") == user_scope and doc_id not in self._deleted_ids:
+                self._deleted_ids.add(doc_id)
+                removed += 1
+        if removed:
+            self.compact()
+        return removed
 
     def compact(self) -> int:
         removed_count = len(self._deleted_ids)
         for doc_id in list(self._deleted_ids):
             self._docs.pop(doc_id, None)
         self._deleted_ids.clear()
+        self._idx_to_id = []
+        if self.dimension is not None and self._docs:
+            self._index = faiss.IndexFlatIP(self.dimension)
+            ordered_ids = list(self._docs.keys())
+            matrix = np.vstack([self._docs[doc_id]["vector"] for doc_id in ordered_ids]).astype(np.float32)
+            self._index.add(matrix)
+            self._idx_to_id = ordered_ids
+        else:
+            self._index = faiss.IndexFlatIP(self.dimension) if self.dimension else None
+        self._save_to_disk()
         return removed_count
 
     def count(self) -> int:
@@ -103,6 +242,15 @@ class VectorMemoryIndex:
     def clear(self) -> None:
         self._docs.clear()
         self._deleted_ids.clear()
+        self._idx_to_id.clear()
+        self._index = faiss.IndexFlatIP(self.dimension) if self.dimension else None
+        if self.index_path:
+            for path in (Path(self.index_path), self._meta_path()):
+                if path.exists():
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
 
 
 class AgentMemoryManager:
@@ -117,9 +265,11 @@ class AgentMemoryManager:
         self,
         db_path: str = "interniq.db",
         tracker: ApplicationTracker | None = None,
+        faiss_index_path: str | None = None,
     ):
         """
-        Initializes the memory manager with dependency-injected ApplicationTracker.
+        Initializes the memory manager with dependency-injected ApplicationTracker
+        and FAISS-backed VectorMemoryIndex.
         """
         self.tracker: ApplicationTracker = (
             tracker if tracker is not None else ApplicationTracker(db_path=db_path)
@@ -128,7 +278,7 @@ class AgentMemoryManager:
         self.preference_memory: Preference | None = None
         self.episodic_history: list[dict[str, Any]] = []
         self.run_scratchpad: dict[str, Any] = {}
-        self.vector_index: VectorMemoryIndex = VectorMemoryIndex()
+        self.vector_index: VectorMemoryIndex = VectorMemoryIndex(index_path=faiss_index_path)
 
     # =========================================================================
     # Layer 1: Profile Memory
@@ -299,9 +449,89 @@ class AgentMemoryManager:
         """Deletes a vector record by doc_id."""
         return self.vector_index.delete(doc_id)
 
+    def delete_vector_scope(self, user_scope: str) -> int:
+        """Deletes and compacts all vectors belonging to a specific user/workspace scope."""
+        return self.vector_index.delete_by_scope(user_scope)
+
     def compact_vectors(self) -> int:
-        """Compacts vector memory by removing tombstones."""
+        """Compacts FAISS vector memory by removing tombstones."""
         return self.vector_index.compact()
+
+    def index_listings(
+        self,
+        listings: list[Listing],
+        user_scope: str | None = None,
+    ) -> int:
+        """Embeds and indexes Listing objects into FAISS with scoped metadata."""
+        count = 0
+        for listing in listings:
+            text = " ".join([
+                listing.title,
+                listing.organization,
+                listing.description,
+                *listing.required_skills,
+                *listing.preferred_skills,
+                *listing.locations,
+            ])
+            vec = compute_text_embedding(text)
+            self.vector_index.insert(
+                doc_id=listing.listing_id,
+                vector=vec,
+                metadata={
+                    "listing_id": listing.listing_id,
+                    "title": listing.title,
+                    "organization": listing.organization,
+                    "source_id": listing.source_id,
+                },
+                user_scope=user_scope,
+            )
+            count += 1
+        return count
+
+    def retrieve_similar_listings(
+        self,
+        profile: Profile | None,
+        preference: Preference | None = None,
+        top_k: int = 10,
+        user_scope: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Queries FAISS for top-k listing matches tailored to candidate profile and preferences."""
+        parts: list[str] = []
+        if profile is not None:
+            parts.extend(profile.skills)
+            for proj in profile.projects:
+                parts.append(proj.title)
+                parts.extend(proj.skills_used)
+        if preference is not None:
+            parts.extend(preference.target_roles)
+            parts.extend(preference.domains)
+            parts.extend(preference.locations)
+        query_vec = compute_text_embedding(" ".join(parts))
+        return self.vector_index.search(query_vec, top_k=top_k, user_scope=user_scope)
+
+    def load_feedback(self) -> list[dict[str, Any]]:
+        """Loads persisted feedback records from SQLite tracker into episodic history."""
+        persisted = self.tracker.get_feedback()
+        known_ids = {
+            ep.get("feedback_id")
+            for ep in self.episodic_history
+            if isinstance(ep, dict) and ep.get("type") == "feedback"
+        }
+        for row in persisted:
+            fb_id = row.get("feedback_id")
+            if fb_id not in known_ids:
+                self.episodic_history.append({
+                    "type": "feedback",
+                    "feedback_id": fb_id,
+                    "opportunity_id": row.get("opportunity_id"),
+                    "label": row.get("label"),
+                    "reason": row.get("reason"),
+                })
+                known_ids.add(fb_id)
+        return [
+            ep for ep in self.episodic_history
+            if isinstance(ep, dict) and ep.get("type") == "feedback"
+        ]
 
     # =========================================================================
     # Versioned Feedback-Adjusted Weights (SR-04)
@@ -319,10 +549,7 @@ class AgentMemoryManager:
         default_base = {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.15, "deadline": 0.15}
         weights = dict(base_weights or default_base)
 
-        feedback_records = [
-            ep for ep in self.episodic_history
-            if isinstance(ep, dict) and ep.get("type") == "feedback"
-        ]
+        feedback_records = self.load_feedback()
         if not feedback_records:
             return weights, "v1.0-default"
 

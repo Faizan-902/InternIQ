@@ -19,6 +19,7 @@ export const opportunitySchema = z.object({
 export const tailoredPacketSchema = z.object({
   opportunityId: text, tailoredBullets: z.array(text).max(12), coverLetter: text,
   profileFactsVerified: z.boolean(), approved: z.boolean(), audit: words.optional(),
+  version: z.number().int().positive().optional(), runId: text.optional(),
   verificationToken: z.string().max(200).optional(),
   generationMetadata: z.record(z.string(), z.unknown()).optional(),
   claims: z.array(z.object({ claim_text: text, status: text, supporting_fact_ids: words }).passthrough()).max(200).optional(),

@@ -434,6 +434,12 @@ class ApplicationTracker:
             conn.commit()
             return fb_id
 
+    def get_feedback(self) -> list[dict[str, Any]]:
+        """Retrieves persisted candidate feedback records ordered chronologically."""
+        with self._get_connection() as conn:
+            rows = conn.execute("SELECT * FROM feedback ORDER BY created_at ASC").fetchall()
+            return [dict(row) for row in rows]
+
     # =========================================================================
     # DPDP / GDPR Deletion & Data Portability
     # =========================================================================

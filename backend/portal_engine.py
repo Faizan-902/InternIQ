@@ -62,6 +62,12 @@ class PortalProfile(BaseModel):
     skillsPreference: Words = Field(default_factory=list)
     customPreferences: Words = Field(default_factory=list)
     factsConfirmed: bool = False
+    profileConfirmed: bool | None = None
+    workModesPreference: list[str] = Field(default_factory=list, max_length=3)
+    minStipend: float | None = Field(None, ge=0, le=1000000)
+    allowUnpaid: bool = False
+    maxPackets: int = Field(5, ge=1, le=10)
+    useFeedbackWeights: bool = False
     resumeParsed: bool = False
     rawFilename: Word = ""
 
@@ -103,7 +109,7 @@ class DraftRequest(BaseModel):
 
 
 def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
-    confirmed = value.factsConfirmed
+    confirmed = value.profileConfirmed if value.profileConfirmed is not None else value.factsConfirmed
     education = []
     if confirmed and (value.degree or value.graduationYear or value.gpa is not None):
         education = [
@@ -137,7 +143,9 @@ def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
         target_roles=value.rolesPreference,
         domains=value.customPreferences,
         locations=value.locationsPreference,
-        work_modes=[],
+        work_modes=[WorkMode('on_site' if mode == 'onsite' else mode) for mode in value.workModesPreference],
+        min_stipend=value.minStipend,
+        constraints={'hard_work_mode': bool(value.workModesPreference), 'flexible_stipend': value.allowUnpaid},
     )
     return profile, preference
 
@@ -298,7 +306,7 @@ def rank(payload: RankRequest):
 
 
 def draft(payload: DraftRequest):
-    if not payload.profile.factsConfirmed:
+    if not (payload.profile.profileConfirmed if payload.profile.profileConfirmed is not None else payload.profile.factsConfirmed):
         raise HTTPException(
             409, "Review and confirm your profile facts before preparing a packet."
         )

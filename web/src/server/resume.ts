@@ -64,7 +64,7 @@ function profileFromText(text: string, name: string): StudentProfile {
     degree, branch, graduationYear: year ? Number(year) : null, skills, projects,
     ...(gpa && Number(gpa[1]) <= Number(gpa[2]) ? { gpa: Number(gpa[1]), gpaScale: Number(gpa[2]) } : {}),
     rolesPreference: [...defaults.rolesPreference], locationsPreference: [...defaults.locationsPreference],
-    rawFilename: name.slice(0, 160), resumeParsed: true,
+    rawFilename: name.slice(0, 160), resumeParsed: true, profileConfirmed: false,
   };
 }
 
