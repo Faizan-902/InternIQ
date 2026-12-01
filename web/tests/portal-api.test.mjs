@@ -32,6 +32,13 @@ test('web uses Python ranker and verifier; authoritative approvals, isolation, r
     const opportunities = events.at(-1).opportunities;
     const selectedOpportunity = opportunities.find(item => item.id === sources[0].id);
     assert.equal(selectedOpportunity.eligible, 'ELIGIBLE');
+    assert.equal(selectedOpportunity.source, 'csv');
+    assert.ok(selectedOpportunity.sourceRecordId);
+    assert.equal(selectedOpportunity.canonicalUrl, 'https://example.com/jobs/1');
+    assert.equal(selectedOpportunity.applyUrl, 'https://example.com/jobs/1');
+    assert.ok(selectedOpportunity.retrievedAt);
+    assert.equal(selectedOpportunity.sourceChecked, true);
+    assert.equal(selectedOpportunity.employerLegitimacyGuaranteed, false);
     assert.match(selectedOpportunity.weightsVersion, /ranker_v2/);
     assert.deepEqual(Object.keys(selectedOpportunity.factorScores).sort(), ['deadline', 'preference_fit', 'semantic_fit', 'skills']);
     assert.equal(selectedOpportunity.semanticBackend, 'TF-IDF fallback');

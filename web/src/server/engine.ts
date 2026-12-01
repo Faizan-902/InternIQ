@@ -14,7 +14,9 @@ export const opportunitySchema = z.object({
   factorScores: z.record(z.string(), factor).optional(), weightsUsed: z.record(z.string(), z.number()).optional(),
   weightsVersion: text.optional(), semanticBackend: text.nullable().optional(), embeddingRevision: text.nullable().optional(),
   deadline: text, deadlineDate: text.nullable().optional(), applyUrl: text, portalVerified: z.boolean(),
-  description: text.optional(), source: z.enum(['catalog', 'csv', 'url']).optional(), evidence: words.optional(),
+  sourceChecked: z.boolean().optional(), employerLegitimacyGuaranteed: z.boolean().optional(),
+  sourceRecordId: z.string().max(160).optional(), canonicalUrl: text.optional(), retrievedAt: z.string().max(160).optional(),
+  description: text.optional(), source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever']).optional(), evidence: words.optional(),
 });
 export const tailoredPacketSchema = z.object({
   opportunityId: text, tailoredBullets: z.array(text).max(12), coverLetter: text,

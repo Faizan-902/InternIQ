@@ -26,9 +26,14 @@ export function PortalApplyView() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [recorded, setRecorded] = useState(false);
-  const verified = opportunity.portalVerified && !opportunity.scamSignal;
+  const verified = !opportunity.scamSignal && Boolean(opportunity.applyUrl) && (opportunity.sourceChecked ?? opportunity.portalVerified);
   const eligible = opportunity.eligible === 'ELIGIBLE';
   const confirmedProfile = Boolean(profile.profileConfirmed || profile.factsConfirmed);
+  const legitimacyLabel = opportunity.portalVerified
+    ? 'Practice catalog · Illustrative'
+    : verified
+      ? 'Source checked · Employer legitimacy not guaranteed'
+      : 'Unverified source';
 
   useEffect(() => {
     if (packet || !profile.resumeParsed || !confirmedProfile || opportunity.scamSignal || !eligible) return;
@@ -124,8 +129,7 @@ export function PortalApplyView() {
       </h1>
       <div className="apply-badges">
         <span className="apply-badge" data-color={eligible && verified ? 'green' : 'amber'}>
-          {opportunity.eligible}
-          {verified && ' · Source link checked'}
+          {opportunity.eligible} · {legitimacyLabel}
         </span>
         <span className="apply-badge" data-color="blue">
           {opportunity.scoreAvailable === false ? 'Needs review' : `${opportunity.matchScore}% match`}
@@ -136,6 +140,14 @@ export function PortalApplyView() {
           </span>
         )}
       </div>
+      {(opportunity.source || opportunity.sourceRecordId || opportunity.retrievedAt) && (
+        <p className="match-note">
+          Provenance: source {opportunity.source || 'catalog'}
+          {opportunity.sourceRecordId ? ` · record ${opportunity.sourceRecordId}` : ''}
+          {opportunity.retrievedAt ? ` · retrieved ${opportunity.retrievedAt}` : ''}
+          {!opportunity.employerLegitimacyGuaranteed && ' · Verify employer legitimacy directly on the official portal.'}
+        </p>
+      )}
       <div className="apply-details">
         <section>
           <h2>01 Verified eligibility</h2>

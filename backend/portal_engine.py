@@ -93,6 +93,10 @@ class PortalListing(BaseModel):
     gpaScale: float | None = Field(None, ge=1, le=10)
     url: Text = ""
     source: str = Field("csv", max_length=20)
+    sourceRecordId: Word | None = None
+    canonicalUrl: Text | None = None
+    retrievedAt: Word | None = None
+    sourceEvidence: list[Text] = Field(default_factory=list, max_length=20)
     stipend: float | None = Field(None, ge=0)
     workMode: Literal["remote", "hybrid", "on_site", "unknown"] | None = None
 
@@ -183,8 +187,8 @@ def canonical_listing(value: PortalListing) -> Listing:
         stipend=value.stipend,
         listing_id=value.id,
         source_id=value.source,
-        source_record_id=value.id,
-        canonical_url=value.url,
+        source_record_id=value.sourceRecordId or value.id,
+        canonical_url=value.canonicalUrl or value.url,
         title=value.role,
         organization=value.company,
         description=value.description,
@@ -306,7 +310,17 @@ def rank(payload: RankRequest):
                 "missingSkills": score.missing_skills,
                 "unknownSkills": score.unknown_skills,
                 "evidenceCoverage": score.evidence_coverage,
-                "evidence": score.explanations,
+                "evidence": [
+                    *score.explanations,
+                    *value.sourceEvidence,
+                    *(
+                        [
+                            "Source checked; employer legitimacy is not guaranteed — verify on the official portal."
+                        ]
+                        if link_allowed and value.source != "catalog"
+                        else []
+                    ),
+                ],
                 "deadline": "Deadline unverified"
                 if due is None
                 else "Closed"
@@ -315,10 +329,15 @@ def rank(payload: RankRequest):
                 if due == 0
                 else f"{due} days left",
                 "deadlineDate": value.deadlineDate,
-                "applyUrl": value.url if link_allowed else "",
-                "portalVerified": link_allowed,
+                "applyUrl": (value.canonicalUrl or value.url) if link_allowed else "",
+                "portalVerified": link_allowed and value.source == "catalog",
+                "sourceChecked": link_allowed,
+                "employerLegitimacyGuaranteed": False,
                 "description": value.description,
                 "source": value.source,
+                "sourceRecordId": value.sourceRecordId or value.id,
+                "canonicalUrl": value.canonicalUrl or value.url,
+                "retrievedAt": value.retrievedAt,
             }
         )
     order = {"ELIGIBLE": 0, "UNKNOWN": 1, "INELIGIBLE": 2}

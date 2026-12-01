@@ -106,6 +106,14 @@ export function DiscoverView({ portal = false }: { portal?: boolean }) {
             <ul>{[...new Set([...details.eligibilityReasons, ...(details.evidence ?? [])])].map(reason => <li key={reason}>{reason}</li>)}</ul>
           </details>
           {details.source === 'catalog' && <p className="match-note">Practice listing. Dates and requirements are illustrative.</p>}
+          {details.source && details.source !== 'catalog' && (
+            <p className="match-note">
+              Imported source: {details.source}
+              {details.sourceRecordId ? ` · Record: ${details.sourceRecordId}` : ''}
+              {details.retrievedAt ? ` · Retrieved: ${details.retrievedAt}` : ''}
+              {' · Checked source; employer legitimacy is not guaranteed.'}
+            </p>
+          )}
         </>}
         {canPrepare && <div className="portal-inline-actions">
           <button className="pill" onClick={() => { selectOpportunity(details); setEditorOpen(true); }}>Edit draft</button>
