@@ -259,7 +259,7 @@ def assessment(value: PortalListing, candidate: PortalProfile):
                 "Stated stipend is below the confirmed hard minimum."
             )
     if (
-        value.source in ("greenhouse", "lever")
+        value.source in ("greenhouse", "lever", "url")
         and listing.deadline is None
         and not eligibility.disqualifiers
         and eligibility.unknown_factors == ["Deadline is unspecified in listing"]

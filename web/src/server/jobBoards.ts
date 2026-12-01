@@ -433,3 +433,231 @@ export async function revalidateLiveListing(input: {
     reason: 'External URL syntax checked; active status could not be verified via an ATS API.',
   };
 }
+
+const simplifyListingSchema = z.object({
+  id: z.string(),
+  company_name: z.string(),
+  title: z.string(),
+  url: z.string().url(),
+  locations: z.array(z.string()).default([]),
+  terms: z.array(z.string()).default([]),
+  category: z.string().optional(),
+  sponsorship: z.string().optional(),
+  degrees: z.array(z.string()).default([]),
+  active: z.boolean().optional(),
+  is_visible: z.boolean().optional(),
+  date_posted: z.number().optional(),
+  date_updated: z.number().optional(),
+});
+
+const arbeitnowSchema = z.object({
+  data: z
+    .array(
+      z.object({
+        slug: z.string(),
+        company_name: z.string(),
+        title: z.string(),
+        description: z.string().default(''),
+        remote: z.boolean().optional(),
+        url: z.string().url(),
+        tags: z.array(z.string()).default([]),
+        location: z.string().default(''),
+      }),
+    )
+    .default([]),
+});
+
+export async function fetchSimplifyJobsDiscovery(
+  options: { profile?: StudentProfile; maxDirectJobs?: number; maxBoards?: number; signal?: AbortSignal } = {},
+): Promise<{
+  listings: ListingSource[];
+  greenhouseBoards: string[];
+  leverSites: string[];
+  health: SourceHealth;
+}> {
+  const retrievedAt = new Date().toISOString();
+  const maxDirectJobs = options.maxDirectJobs ?? 30;
+  const maxBoards = options.maxBoards ?? 8;
+  const res = await fetchJsonWithRetry(
+    'https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json',
+    7000,
+    15 * 1024 * 1024,
+    options.signal,
+  );
+  if (!res.ok) {
+    return {
+      listings: [],
+      greenhouseBoards: [],
+      leverSites: [],
+      health: {
+        source: 'url',
+        target: 'simplify-internships',
+        status: res.rateLimited ? 'rate_limited' : 'error',
+        count: 0,
+        retrievedAt,
+        error: res.error,
+      },
+    };
+  }
+  if (!Array.isArray(res.data)) {
+    return {
+      listings: [],
+      greenhouseBoards: [],
+      leverSites: [],
+      health: { source: 'url', target: 'simplify-internships', status: 'error', count: 0, retrievedAt, error: 'Malformed SimplifyJobs payload.' },
+    };
+  }
+
+  const active: z.infer<typeof simplifyListingSchema>[] = [];
+  for (const raw of res.data) {
+    const parsed = simplifyListingSchema.safeParse(raw);
+    if (parsed.success && parsed.data.active && parsed.data.is_visible) {
+      active.push(parsed.data);
+    }
+  }
+
+  active.sort((a, b) => {
+    const relA = internTitleRelevance(a.title, a.locations.join(', '), options.profile);
+    const relB = internTitleRelevance(b.title, b.locations.join(', '), options.profile);
+    if (relB !== relA) return relB - relA;
+    return (b.date_updated ?? b.date_posted ?? 0) - (a.date_updated ?? a.date_posted ?? 0);
+  });
+
+  const ghSet = new Set<string>();
+  const leverSet = new Set<string>();
+  const directListings: ListingSource[] = [];
+
+  for (const item of active) {
+    const ghMatch = item.url.match(/(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io\/([a-zA-Z0-9_-]+)/i);
+    if (ghMatch) {
+      if (ghSet.size < maxBoards) ghSet.add(ghMatch[1].toLowerCase());
+      continue;
+    }
+    const leverMatch = item.url.match(/jobs\.(?:eu\.)?lever\.co\/([a-zA-Z0-9_-]+)/i);
+    if (leverMatch) {
+      if (leverSet.size < 4) leverSet.add(leverMatch[1].toLowerCase());
+      continue;
+    }
+    if (directListings.length < maxDirectJobs) {
+      const location = (item.locations.join(', ') || 'Remote / See posting').slice(0, 160);
+      const desc = [
+        `${item.company_name} — ${item.title}.`,
+        item.category ? `Category: ${item.category}.` : '',
+        item.terms.length ? `Terms: ${item.terms.join(', ')}.` : '',
+        item.degrees.length ? `Degrees: ${item.degrees.join(', ')}.` : '',
+        item.sponsorship ? `Sponsorship: ${item.sponsorship}.` : '',
+        `Locations: ${location}.`,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 4000);
+      directListings.push({
+        id: `simplify-${item.id}`.slice(0, 120),
+        company: item.company_name.slice(0, 160),
+        role: item.title.slice(0, 160),
+        location,
+        description: desc,
+        requiredSkills: extractSkillsFromText(`${item.title} ${item.category ?? ''}`),
+        requiredSkillWeights: {},
+        eligibleYears: extractEligibleYears(`${item.title} ${item.terms.join(' ')}`),
+        branches: extractEligibleBranches(`${item.title} ${item.category ?? ''}`),
+        deadlineDate: null,
+        url: item.url,
+        canonicalUrl: item.url,
+        source: 'url',
+        sourceRecordId: item.id.slice(0, 120),
+        retrievedAt,
+        workMode: detectWorkMode(location, desc),
+        sourceEvidence: [`Discovered dynamically via live SimplifyJobs feed (${item.company_name})`],
+      });
+    }
+  }
+
+  return {
+    listings: directListings,
+    greenhouseBoards: Array.from(ghSet),
+    leverSites: Array.from(leverSet),
+    health: {
+      source: 'url',
+      target: 'simplify-internships',
+      status: directListings.length > 0 || ghSet.size > 0 ? 'ok' : 'empty',
+      count: directListings.length,
+      retrievedAt,
+    },
+  };
+}
+
+export async function fetchArbeitnowInternships(
+  options: { profile?: StudentProfile; maxJobs?: number; signal?: AbortSignal } = {},
+): Promise<{ listings: ListingSource[]; health: SourceHealth }> {
+  const retrievedAt = new Date().toISOString();
+  const maxJobs = options.maxJobs ?? 15;
+  const res = await fetchJsonWithRetry(
+    'https://www.arbeitnow.com/api/job-board-api',
+    5000,
+    3 * 1024 * 1024,
+    options.signal,
+  );
+  if (!res.ok) {
+    return {
+      listings: [],
+      health: {
+        source: 'url',
+        target: 'arbeitnow',
+        status: res.rateLimited ? 'rate_limited' : 'error',
+        count: 0,
+        retrievedAt,
+        error: res.error,
+      },
+    };
+  }
+  const parsed = arbeitnowSchema.safeParse(res.data);
+  if (!parsed.success) {
+    return {
+      listings: [],
+      health: { source: 'url', target: 'arbeitnow', status: 'error', count: 0, retrievedAt, error: 'Malformed Arbeitnow payload.' },
+    };
+  }
+
+  const interns = parsed.data.data
+    .filter((job) => /\bintern(?:ship)?\b/i.test(job.title))
+    .sort((a, b) => internTitleRelevance(b.title, b.location, options.profile) - internTitleRelevance(a.title, a.location, options.profile))
+    .slice(0, maxJobs);
+
+  const listings: ListingSource[] = interns.map((job) => {
+    const desc = plainText(job.description).slice(0, 4000);
+    const location = (job.remote ? `${job.location ? `${job.location} / ` : ''}Remote` : job.location || 'See posting').slice(0, 160);
+    const gpa = extractMinGpa(desc);
+    return {
+      id: `arbeitnow-${job.slug}`.slice(0, 120),
+      company: job.company_name.slice(0, 160),
+      role: job.title.slice(0, 160),
+      location,
+      description: desc,
+      requiredSkills: extractSkillsFromText(`${job.title} ${job.tags.join(' ')} ${desc}`),
+      requiredSkillWeights: {},
+      eligibleYears: extractEligibleYears(`${job.title} ${desc}`),
+      branches: extractEligibleBranches(`${job.title} ${desc}`),
+      deadlineDate: extractExplicitDeadline(desc),
+      ...(gpa ? { minGpa: gpa.minGpa, gpaScale: gpa.gpaScale } : {}),
+      url: job.url,
+      canonicalUrl: job.url,
+      source: 'url',
+      sourceRecordId: job.slug.slice(0, 120),
+      retrievedAt,
+      workMode: job.remote ? 'remote' : detectWorkMode(location, desc),
+      sourceEvidence: [`Fetched live from Arbeitnow API (${job.company_name})`],
+    };
+  });
+
+  return {
+    listings,
+    health: {
+      source: 'url',
+      target: 'arbeitnow',
+      status: listings.length > 0 ? 'ok' : 'empty',
+      count: listings.length,
+      retrievedAt,
+    },
+  };
+}
