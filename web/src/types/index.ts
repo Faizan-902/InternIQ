@@ -55,6 +55,8 @@ export interface StudentProfile {
   workModesPreference?: ('remote' | 'hybrid' | 'onsite')[];
   minStipend?: number | null;
   allowUnpaid?: boolean;
+  hardWorkMode?: boolean;
+  hardMinStipend?: boolean;
   maxPackets?: number;
   useFeedbackWeights?: boolean;
   resumeParsed: boolean;
@@ -136,6 +138,8 @@ export interface ListingSource {
   location: string;
   description: string;
   requiredSkills: string[];
+  stipend?: number;
+  workMode?: 'remote' | 'hybrid' | 'on_site' | 'unknown';
   requiredSkillWeights?: Record<string, number>;
   eligibleYears: number[];
   branches: string[];

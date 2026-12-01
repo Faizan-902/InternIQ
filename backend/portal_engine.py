@@ -12,7 +12,7 @@ import platform
 from datetime import date
 from importlib.metadata import distributions
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
@@ -63,11 +63,15 @@ class PortalProfile(BaseModel):
     customPreferences: Words = Field(default_factory=list)
     factsConfirmed: bool = False
     profileConfirmed: bool | None = None
-    workModesPreference: list[str] = Field(default_factory=list, max_length=3)
+    workModesPreference: list[Literal["remote", "hybrid", "onsite"]] = Field(
+        default_factory=list, max_length=3
+    )
     minStipend: float | None = Field(None, ge=0, le=1000000)
     allowUnpaid: bool = False
     maxPackets: int = Field(5, ge=1, le=10)
     useFeedbackWeights: bool = False
+    hardWorkMode: bool = False
+    hardMinStipend: bool = False
     resumeParsed: bool = False
     rawFilename: Word = ""
 
@@ -89,6 +93,8 @@ class PortalListing(BaseModel):
     gpaScale: float | None = Field(None, ge=1, le=10)
     url: Text = ""
     source: str = Field("csv", max_length=20)
+    stipend: float | None = Field(None, ge=0)
+    workMode: Literal["remote", "hybrid", "on_site", "unknown"] | None = None
 
 
 class RankRequest(BaseModel):
@@ -109,7 +115,11 @@ class DraftRequest(BaseModel):
 
 
 def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
-    confirmed = value.profileConfirmed if value.profileConfirmed is not None else value.factsConfirmed
+    confirmed = (
+        value.profileConfirmed
+        if value.profileConfirmed is not None
+        else value.factsConfirmed
+    )
     education = []
     if confirmed and (value.degree or value.graduationYear or value.gpa is not None):
         education = [
@@ -143,9 +153,15 @@ def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
         target_roles=value.rolesPreference,
         domains=value.customPreferences,
         locations=value.locationsPreference,
-        work_modes=[WorkMode('on_site' if mode == 'onsite' else mode) for mode in value.workModesPreference],
+        work_modes=[
+            WorkMode("on_site" if mode == "onsite" else mode)
+            for mode in value.workModesPreference
+        ],
         min_stipend=value.minStipend,
-        constraints={'hard_work_mode': bool(value.workModesPreference), 'flexible_stipend': value.allowUnpaid},
+        constraints={
+            "hard_work_mode": value.hardWorkMode,
+            "flexible_stipend": value.allowUnpaid,
+        },
     )
     return profile, preference
 
@@ -161,7 +177,10 @@ def canonical_listing(value: PortalListing) -> Listing:
     # The canonical eligibility engine currently supports a 10-point comparison.
     # Unknown/mismatched scales remain unknown; no inferred conversion is made.
     minimum = value.minGpa if value.gpaScale == 10 else None
+    if value.workMode is not None:
+        mode = WorkMode(value.workMode)
     return Listing(
+        stipend=value.stipend,
         listing_id=value.id,
         source_id=value.source,
         source_record_id=value.id,
@@ -193,6 +212,20 @@ def assessment(value: PortalListing, candidate: PortalProfile):
         eligibility.reasons.append(
             "GPA requirement needs review: comparable 10-point scales are unavailable."
         )
+    if candidate.hardMinStipend and candidate.minStipend is not None:
+        from tools.schemas import EligibilityVerdict
+
+        if listing.stipend is None:
+            if eligibility.verdict != EligibilityVerdict.INELIGIBLE:
+                eligibility.verdict = EligibilityVerdict.UNKNOWN
+            eligibility.reasons.append(
+                "Required minimum stipend cannot be verified from this listing."
+            )
+        elif listing.stipend < candidate.minStipend:
+            eligibility.verdict = EligibilityVerdict.INELIGIBLE
+            eligibility.reasons.append(
+                "Stated stipend is below the confirmed hard minimum."
+            )
     risk = check_scam_signals(listing)
     return profile, preference, listing, eligibility, risk
 
@@ -306,7 +339,11 @@ def rank(payload: RankRequest):
 
 
 def draft(payload: DraftRequest):
-    if not (payload.profile.profileConfirmed if payload.profile.profileConfirmed is not None else payload.profile.factsConfirmed):
+    if not (
+        payload.profile.profileConfirmed
+        if payload.profile.profileConfirmed is not None
+        else payload.profile.factsConfirmed
+    ):
         raise HTTPException(
             409, "Review and confirm your profile facts before preparing a packet."
         )

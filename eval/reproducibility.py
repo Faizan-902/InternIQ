@@ -1,5 +1,6 @@
 """Version and hash manifests for auditable local evaluation runs."""
 
+import os
 import platform
 import subprocess
 from hashlib import sha256
@@ -26,11 +27,23 @@ def file_hash(path):
 
 def runtime_manifest():
     source = {}
-    for directory in ["agent", "tools", "eval", "tests", "backend", "app", "web/src", "web/tests", "web/migrations", "scripts"]:
+    for directory in [
+        "agent",
+        "tools",
+        "eval",
+        "tests",
+        "backend",
+        "app",
+        "web/src",
+        "web/tests",
+        "web/migrations",
+        "scripts",
+    ]:
         for path in sorted((ROOT / directory).rglob("*")):
             if (
                 path.is_file()
-                and path.suffix in {".py", ".csv", ".json", ".ts", ".tsx", ".mjs", ".css", ".sql"}
+                and path.suffix
+                in {".py", ".csv", ".json", ".ts", ".tsx", ".mjs", ".css", ".sql"}
                 and not any(part.endswith("results") for part in path.parts)
                 and "__pycache__" not in path.parts
             ):
@@ -69,6 +82,8 @@ def runtime_manifest():
         "transformers",
         "torch",
         "langgraph",
+        "faiss-cpu",
+        "langgraph-checkpoint-sqlite",
         "pytest",
     ]:
         try:
@@ -79,6 +94,10 @@ def runtime_manifest():
         "python": platform.python_version(),
         "platform": platform.platform(),
         "machine": platform.machine(),
+        "thread_environment": {
+            key: os.environ.get(key)
+            for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "TOKENIZERS_PARALLELISM")
+        },
         "git_head": git_head,
         "working_tree_dirty": dirty,
         "source_sha256": source,

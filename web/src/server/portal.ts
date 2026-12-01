@@ -16,7 +16,7 @@ export const profileSchema = z.object({
   rolesPreference: words, locationsPreference: words,
   workModesPreference: z.array(z.enum(['remote', 'hybrid', 'onsite'])).max(3).optional(),
   minStipend: z.number().min(0).max(1_000_000).nullable().optional(),
-  allowUnpaid: z.boolean().optional(),
+  allowUnpaid: z.boolean().optional(), hardWorkMode: z.boolean().optional(), hardMinStipend: z.boolean().optional(),
   maxPackets: z.number().int().min(1).max(10).optional(),
   useFeedbackWeights: z.boolean().optional(),
   resumeParsed: z.boolean(),
@@ -31,6 +31,7 @@ const sourceSchema = z.object({
   eligibleYears: z.array(z.number().int()).max(20), branches: words, deadlineDate: dateText,
   requiredSkillWeights: z.record(z.string().max(160), z.number().positive().finite()).optional(),
   minGpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(10).optional(),
+  stipend: z.number().nonnegative().optional(), workMode: z.enum(['remote', 'hybrid', 'on_site', 'unknown']).optional(),
   url: safeText, source: z.enum(['catalog', 'csv', 'url']),
 });
 export const runSchema = z.object({ profile: profileSchema, sources: z.array(sourceSchema).max(120).default([]) });
@@ -89,6 +90,8 @@ export async function importSources(input: { url?: string; csv_text?: string; de
     }
     const split = (text?: string) => (text || '').split(/[,;]/).map((item) => item.trim()).filter(Boolean).slice(0, 30);
     return createSource({
+      stipend: row.stipend?.trim() && Number.isFinite(Number(row.stipend)) && Number(row.stipend) >= 0 ? Number(row.stipend) : undefined,
+      workMode: ['remote', 'hybrid', 'on_site', 'unknown'].includes(row.work_mode) ? row.work_mode as ListingSource['workMode'] : undefined,
       company: (row.company || row.organization || '').slice(0, 160), role: title.slice(0, 160),
       location: (row.location || row.locations || '').slice(0, 160), description: (row.description || '').slice(0, 4000),
       deadlineDate: row.deadline && dateMs(row.deadline) !== null ? row.deadline : null,

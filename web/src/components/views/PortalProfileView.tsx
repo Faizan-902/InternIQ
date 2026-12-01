@@ -441,6 +441,8 @@ export function PortalProfileView() {
           </label>
         </div>
 
+        <label className="inline-check"><input type="checkbox" checked={profile.hardWorkMode === true} onChange={event => updateProfile({ hardWorkMode: event.target.checked })} />Require selected work modes (otherwise a preference)</label>
+        <label className="inline-check"><input type="checkbox" checked={profile.hardMinStipend === true} onChange={event => updateProfile({ hardMinStipend: event.target.checked })} />Require the stated minimum stipend (missing stipend needs review)</label>
         <div className="portal-inline-actions" style={{ marginTop: 10 }}>
           <label className="inline-check">
             <input

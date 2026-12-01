@@ -160,3 +160,30 @@ def test_ineligible_is_excluded_before_semantic_ranking(context, monkeypatch):
     result = rank(RankRequest(profile=profile, listings=[listing]))["opportunities"][0]
     assert result["semanticBackend"] == "not_ranked"
     assert result["scoreAvailable"] is False
+
+
+def test_new_profile_confirmation_contract_cannot_be_bypassed_by_legacy_flag(context):
+    profile, listing = context
+    profile.factsConfirmed = True
+    profile.profileConfirmed = False
+    with pytest.raises(Exception) as failure:
+        draft(DraftRequest(profile=profile, listing=listing))
+    assert failure.value.status_code == 409
+
+
+@pytest.mark.parametrize("condition", ["work_mode", "missing_stipend", "low_stipend"])
+def test_explicit_web_hard_constraints_are_enforced(context, condition):
+    profile, listing = context
+    if condition == "work_mode":
+        profile.workModesPreference = ["remote"]
+        profile.hardWorkMode = True
+        listing.workMode = "on_site"
+    else:
+        profile.hardMinStipend = True
+        profile.minStipend = 20000
+        listing.stipend = 10000 if condition == "low_stipend" else None
+    item = rank(RankRequest(profile=profile, listings=[listing]))["opportunities"][0]
+    assert not item["scoreAvailable"]
+    assert item["eligible"] == (
+        "UNKNOWN" if condition == "missing_stipend" else "INELIGIBLE"
+    )

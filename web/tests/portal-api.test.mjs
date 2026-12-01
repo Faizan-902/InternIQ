@@ -21,7 +21,7 @@ test('web uses Python ranker and verifier; authoritative approvals, isolation, r
   const other = await session();
   try {
     const profile = await (await request('profile/sample', {})).json();
-    profile.factsConfirmed = true;
+    profile.factsConfirmed = true; profile.profileConfirmed = true;
     const ingest = await request('sources/ingest', {
       csv_text: 'title,company,url,required_skills,deadline,eligible_years\nPlatform Intern,Example,https://example.com/jobs/1,Python,2090-12-20,2027',
     });
