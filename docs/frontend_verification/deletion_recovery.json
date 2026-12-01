@@ -1,0 +1,6 @@
+{
+  "backend_unavailable_delete": 503,
+  "workspace_retained": 200,
+  "retry_after_backend_restart": 200,
+  "workspace_removed": 401
+}

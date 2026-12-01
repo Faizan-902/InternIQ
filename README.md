@@ -112,7 +112,7 @@ npm ci
 npm run dev
 ```
 
-Open [InternIQ](http://127.0.0.1:5174/) to explore Team HumanBot’s project, try the match demo, or open the student portal. The portal keeps your profile, preferences, drafts, and tracking data in this browser.
+Open [InternIQ](http://127.0.0.1:5174/) to explore Team HumanBot’s project, try the match demo, or open the student portal. The portal stores a private browser-linked workspace in Neon.
 
 The Next.js service exposes API routes at `http://127.0.0.1:5174/api/`. Use `GET /api/opportunities` to read the practice catalog, `POST /api/profile/sample` to load a sample profile, or `POST /api/profile/upload` with a multipart PDF or DOCX file up to 5 MB. Route examples are in `web/tests/portal-api.test.mjs`.
 
@@ -156,7 +156,7 @@ node --test web/tests/portal-api.test.mjs
 # With both Next.js and Python FastAPI backend running
 node --test web/tests/python-langgraph-e2e.test.mjs
 ```
-Current test suite status: **285 / 285 PASSED** across all Python unit and scenario tests (verified December 2026). Verification evidence is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
+Current test suite status: **304 / 304 PASSED** across all Python unit and scenario tests (verified December 2026). Current integration checks are in [frontend verification](docs/frontend_verification/README.md). Earlier verification evidence is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
 
 ### Run Evaluation Suite
 ```bash

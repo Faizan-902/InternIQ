@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: Next.js <-> Python LangGraph real graph execution, edit re-verify, reject, and approve resume
+ok 1 - Next.js <-> Python LangGraph real graph execution, edit re-verify, reject, and approve resume
+  ---
+  duration_ms: 7286.931417
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7325.607625

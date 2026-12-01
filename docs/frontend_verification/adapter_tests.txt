@@ -1,0 +1,18 @@
+
+> interniq-web@1.0.0 test:unit
+> node --test tests/unit/*.test.mjs
+
+✔ graph input retains explicit evidence and constraints without inventing project skills (0.9545ms)
+✔ explicitly unconfirmed profile overrides the legacy confirmation field (0.071166ms)
+✔ changed profile facts bind a run to a different profile revision (0.315834ms)
+✔ graph output preserves score factors, unknown evidence, coverage and provenance (0.22075ms)
+✔ review-only and risky results never display a ranked score (0.113083ms)
+✔ packet mapping keeps generation provenance and unsupported-claim explanations (0.107125ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 219.2475

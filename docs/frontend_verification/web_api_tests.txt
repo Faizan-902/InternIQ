@@ -1,0 +1,19 @@
+
+> interniq-web@1.0.0 test:api
+> node --test tests/*.test.mjs
+
+✔ workspace PUT strips client-forged approved=true and overrides trackerItems from authoritative table (0.622625ms)
+✔ authoritative tracker record endpoint validates ownership, confirmation literal, idempotency key, and server seal (0.192208ms)
+✔ generates ICS deadline reminders, packet exports, and workspace export with backup limits (1.14025ms)
+✔ workflow review, workspace reload/delete, and tracker route synchronize Neon and Python state safely (0.431292ms)
+✔ web uses Python ranker and verifier; authoritative approvals, isolation, rejection and deletion (10492.882ms)
+﹣ Next.js <-> Python LangGraph real graph execution, edit re-verify, reject, and approve resume (0.279916ms) # SKIP
+✔ Neon session isolation, save/reload, optimistic concurrency and deletion (1582.780959ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 10601.8025
