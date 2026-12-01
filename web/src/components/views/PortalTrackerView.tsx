@@ -1,7 +1,8 @@
 import { recordDecision, saveTrackerNotes, deleteTrackerRecord } from '../../lib/portalApi';
 import { useState } from 'react';
 import { Modal } from '../Modal';
-import { deadlineLabel, downloadResume } from '../../lib/downloadResume';
+import { deadlineLabel, downloadResume, triggerTextDownload } from '../../lib/downloadResume';
+import { exportDeadlineIcs } from '../../lib/reminders';
 import { useAppStore } from '../../store/useAppStore';
 import type { ApplicationStatus, TrackerItem } from '../../types';
 
@@ -29,8 +30,25 @@ export function PortalTrackerView() {
     <div className="scene-copy portal-content tracker-panel">
       <div className="scene-index">04 // Application tracker</div>
       <h1>Application <em>tracker.</em></h1>
-      <div className="portal-inline-actions">{(['All', ...statuses] as const).map((status) =>
-        <button key={status} className="pill" aria-pressed={filter === status} onClick={() => setFilter(status)}>{status}</button>)}</div>
+      <div className="portal-inline-actions">
+        {(['All', ...statuses] as const).map((status) =>
+          <button key={status} className="pill" aria-pressed={filter === status} onClick={() => setFilter(status)}>{status}</button>)}
+        {(() => {
+          const icsAll = exportDeadlineIcs(trackerItems.map((item) => ({
+            id: item.opportunityId,
+            company: item.company,
+            role: item.role,
+            deadlineDate: item.deadlineDate,
+            applyUrl: opportunities.find((opt) => opt.id === item.opportunityId)?.applyUrl,
+          })));
+          return icsAll ? (
+            <button type="button" className="pill" onClick={() => {
+              triggerTextDownload('interniq-deadlines.ics', icsAll, 'text/calendar');
+              setNotice('Calendar deadline reminders (.ics) exported.');
+            }}>Export deadlines (.ics)</button>
+          ) : null;
+        })()}
+      </div>
       <div className="tracker-table">
         <table>
           <thead><tr><th>Opportunity</th><th>Status</th><th>Deadline</th><th>Notes</th><th>Actions</th></tr></thead>

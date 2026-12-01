@@ -34,7 +34,14 @@ from agent.memory import AgentMemoryManager
 from agent.pipeline import build_application_graph
 from agent.verifier import ClaimVerifier
 from tools.fetchers import import_csv, import_url_opportunity, normalize_dedupe
-from tools.packet import export_packet_json, export_packet_markdown
+from tools.packet import (
+    export_deadline_ics,
+    export_packet_ics,
+    export_packet_json,
+    export_packet_markdown,
+    export_packet_text,
+    generate_deadline_reminders,
+)
 from tools.parser import parse_profile
 from tools.schemas import (
     ApplicationDraft,
@@ -339,15 +346,28 @@ def _render_sidebar(tracker: ApplicationTracker, memory: AgentMemoryManager) -> 
             mime="application/json",
             use_container_width=True,
         )
+        st.caption(
+            "Deletion erases all managed database records, vector index, memory, and checkpoints. "
+            "Copies already downloaded to your device and provider backups follow device/provider retention."
+        )
         if st.button("Delete All Local Data", type="secondary", use_container_width=True):
-            erased = wipe_user_workspace(memory)
+            run_id = (st.session_state.run_result or {}).get("run_id")
+            graph_app = st.session_state.graph_app
+            checkpointer = getattr(graph_app, "checkpointer", None) if graph_app is not None else None
+            erased = memory.purge_all_data(
+                checkpointer=checkpointer,
+                thread_ids=[run_id] if run_id else None,
+            )
             st.session_state.profile = None
             st.session_state.preference = None
             st.session_state.ingested_listings = []
             st.session_state.graph_app = None
             st.session_state.graph_config = None
             st.session_state.run_result = None
-            st.warning(f"Local workspace erased ({erased} tracker events removed).")
+            st.warning(
+                f"Managed workspace erased ({erased} tracker events removed). "
+                "Previously downloaded files remain on your device."
+            )
 
 
 def _render_profile_tab(memory: AgentMemoryManager) -> None:
@@ -660,7 +680,7 @@ def _render_approval_tab() -> None:
     st.markdown("#### Claim-Level Grounding Audit")
     st.json(packet.get("claims_audit_summary", {}))
 
-    dcol1, dcol2 = st.columns(2)
+    dcol1, dcol2, dcol3 = st.columns(3)
     with dcol1:
         st.download_button(
             "Download Packet (Markdown)",
@@ -675,6 +695,23 @@ def _render_approval_tab() -> None:
             data=export_packet_json(packet),
             file_name=f"{selected_id}_packet.json",
             mime="application/json",
+            use_container_width=True,
+        )
+    with dcol3:
+        st.download_button(
+            "Download Packet (Text)",
+            data=export_packet_text(packet),
+            file_name=f"{selected_id}_packet.txt",
+            mime="text/plain",
+            use_container_width=True,
+        )
+    ics_payload = export_packet_ics(packet)
+    if ics_payload:
+        st.download_button(
+            "Download Deadline Reminder (.ics)",
+            data=ics_payload,
+            file_name=f"{selected_id}_deadline.ics",
+            mime="text/calendar",
             use_container_width=True,
         )
 
@@ -711,10 +748,25 @@ def _render_tracker_tab(tracker: ApplicationTracker, memory: AgentMemoryManager)
     st.subheader("5. Application Tracker & Audit Trail")
     events = tracker.get_events()
     applied_ids = memory.get_past_application_ids()
+    opportunities = tracker.list_opportunities()
+    reminders = generate_deadline_reminders(opportunities)
 
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
     col1.metric("Recorded Tracker Events", len(events))
     col2.metric("Confirmed Applied Roles", len(applied_ids))
+    col3.metric("Active Deadline Reminders", len(reminders))
+
+    if reminders:
+        st.markdown("#### Upcoming Deadline Reminders")
+        st.dataframe(reminders, use_container_width=True)
+        ics_all = export_deadline_ics(opportunities)
+        if ics_all:
+            st.download_button(
+                "Export All Deadlines (.ics Calendar)",
+                data=ics_all,
+                file_name="interniq_deadlines.ics",
+                mime="text/calendar",
+            )
 
     if events:
         st.dataframe(events, use_container_width=True)

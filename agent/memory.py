@@ -408,11 +408,16 @@ class AgentMemoryManager:
     # Privacy & DPDP Compliance
     # =========================================================================
 
-    def purge_all_data(self) -> int:
+    def purge_all_data(
+        self,
+        checkpointer: Any = None,
+        thread_ids: list[str] | None = None,
+    ) -> int:
         """
         Full DPDP / GDPR local data erasure.
-        Wipes all in-memory profile, preference, episodic, scratchpad, and vector index data,
-        and delegates to ApplicationTracker.delete_all_user_data() to wipe SQLite.
+        Wipes all in-memory profile, preference, episodic, scratchpad, vector index,
+        optional LangGraph checkpointer threads, and delegates to ApplicationTracker
+        to wipe all managed database tables.
         Returns the count of erased tracker events.
         """
         self.profile_memory = None
@@ -420,6 +425,10 @@ class AgentMemoryManager:
         self.episodic_history.clear()
         self.run_scratchpad.clear()
         self.vector_index.clear()
+        if checkpointer is not None:
+            for tid in thread_ids or []:
+                if hasattr(checkpointer, "delete_thread"):
+                    checkpointer.delete_thread(tid)
         return self.tracker.delete_all_user_data()
 
     # =========================================================================

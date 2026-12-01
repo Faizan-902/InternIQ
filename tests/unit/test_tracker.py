@@ -306,3 +306,71 @@ def test_authoritative_idempotency_conflict_and_transactional_writes(tmp_path):
             event=evt2, workspace_id="ws_owner", approval=approval, draft=ungrounded_draft
         )
     assert len(tracker.get_events(workspace_id="ws_owner")) == 1
+
+
+def test_complete_workspace_export_and_deletion_receipt(tmp_path):
+    from tools.schemas import Approval, Preference, UserDecision
+
+    tracker = ApplicationTracker(str(tmp_path / "full_lifecycle.db"))
+    ws = "ws_full"
+    tracker.save_profile(Profile(profile_id="p_full", full_name="Sadiqua", email="s@edu.test", skills=["Python"]), workspace_id=ws)
+    tracker.save_preference(Preference(profile_id="p_full", target_roles=["Backend Intern"]), workspace_id=ws)
+    tracker.save_opportunity(
+        Listing(
+            listing_id="opp_dl",
+            source_id="csv",
+            source_record_id="1",
+            canonical_url="https://example.com/1",
+            title="Backend Intern",
+            organization="Corp",
+            description="Python",
+            deadline="2026-12-20",
+        ),
+        workspace_id=ws,
+    )
+    tracker.save_run("run_full", "p_full", "awaiting_approval", workspace_id=ws)
+    tracker.create_checkpointer().delete_thread("run_full")
+    tracker.save_feedback("opp_dl", "good_match", workspace_id=ws)
+    tracker.record_authoritative_event(
+        event=TrackerEvent(
+            event_id="evt_full",
+            opportunity_id="opp_dl",
+            event_type=TrackerEventType.APPLIED,
+            event_time=datetime.utcnow(),
+            user_confirmed=True,
+            idempotency_key="k_full",
+        ),
+        workspace_id=ws,
+        approval=Approval(
+            run_id="run_full",
+            opportunity_id="opp_dl",
+            action="update_tracker",
+            user_decision=UserDecision.APPROVE,
+        ),
+    )
+
+    exported = tracker.export_all_user_data(workspace_id=ws)
+    assert len(exported["profiles"]) == 1
+    assert len(exported["preferences"]) == 1
+    assert len(exported["opportunities"]) == 1
+    assert len(exported["runs"]) == 1
+    assert len(exported["approvals"]) == 1
+    assert len(exported["tracker_events"]) == 1
+    assert len(exported["feedback"]) == 1
+    assert len(exported["deadline_reminders"]) == 1
+    assert "provider-managed database backups" in exported["export_notice"]
+
+    receipt = tracker.delete_workspace_with_receipt(workspace_id=ws)
+    assert receipt["deleted_counts"]["profiles"] == 1
+    assert receipt["deleted_counts"]["preferences"] == 1
+    assert receipt["deleted_counts"]["opportunities"] == 1
+    assert receipt["deleted_counts"]["runs"] == 1
+    assert receipt["deleted_counts"]["approvals"] == 1
+    assert receipt["deleted_counts"]["tracker_events"] == 1
+    assert receipt["deleted_counts"]["feedback"] == 1
+    assert "already downloaded to your device" in receipt["limits"]
+    assert "provider-managed backups" in receipt["limits"]
+
+    after_export = tracker.export_all_user_data(workspace_id=ws)
+    for key in ("profiles", "preferences", "opportunities", "runs", "drafts", "approvals", "tracker_events", "feedback", "audit_log"):
+        assert after_export[key] == []

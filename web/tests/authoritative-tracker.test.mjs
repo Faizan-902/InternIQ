@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  buildWorkspaceExport,
+  exportDeadlineIcs,
+  exportPacketJson,
+  exportPacketMarkdown,
+} from '../src/lib/reminders.ts';
 
 test('workspace PUT strips client-forged approved=true and overrides trackerItems from authoritative table', () => {
   const workspaceRoute = fs.readFileSync(
@@ -23,4 +29,88 @@ test('authoritative tracker record endpoint validates ownership, confirmation li
   assert.match(recordRoute, /await\s+ownedWorkspace\(\)/);
   assert.match(recordRoute, /interniq_tracker_operations/);
   assert.match(recordRoute, /interniq_tracker_records/);
+});
+
+test('generates ICS deadline reminders, packet exports, and workspace export with backup limits', () => {
+  const ics = exportDeadlineIcs([
+    {
+      id: 'opp-1',
+      company: 'Acme, Labs',
+      role: 'Backend Intern',
+      deadlineDate: '2026-12-15',
+      applyUrl: 'https://example.com/jobs/1',
+    },
+    {
+      id: 'opp-no-date',
+      company: 'NoDate',
+      role: 'Intern',
+      deadlineDate: null,
+    },
+  ]);
+  assert.ok(ics);
+  assert.match(ics, /BEGIN:VCALENDAR/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20261215/);
+  assert.match(ics, /TRIGGER:-P3D/);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 1);
+  assert.equal(exportDeadlineIcs([{ id: 'x', company: 'C', role: 'R', deadlineDate: null }]), null);
+
+  const profile = {
+    name: 'Sadiqua',
+    email: 'sadiqua@example.edu',
+    degree: 'B.Tech',
+    branch: 'CS',
+    graduationYear: 2026,
+    skills: ['Python', 'SQL'],
+    rolesPreference: ['Backend Intern'],
+    locationsPreference: ['Remote'],
+    resumeParsed: true,
+  };
+  const packet = {
+    opportunityId: 'opp-1',
+    tailoredBullets: ['Built Python pipelines.'],
+    coverLetter: 'Dear Hiring Team,',
+    profileFactsVerified: true,
+    approved: true,
+  };
+  const opp = {
+    id: 'opp-1',
+    company: 'Acme',
+    role: 'Backend Intern',
+    location: 'Remote',
+    matchScore: 90,
+    eligible: 'ELIGIBLE',
+    eligibilityReasons: [],
+    scamSignal: false,
+    breakdown: { technical: 90, experience: 80, location: 100 },
+    missingSkills: [],
+    deadline: '14 days left',
+    deadlineDate: '2026-12-15',
+    applyUrl: 'https://example.com/jobs/1',
+    portalVerified: false,
+  };
+
+  const md = exportPacketMarkdown(profile, packet, opp);
+  assert.match(md, /# Application Packet: Backend Intern at Acme/);
+  const jsonText = exportPacketJson(profile, packet, opp);
+  assert.equal(JSON.parse(jsonText).applicant.name, 'Sadiqua');
+
+  const workspaceExport = buildWorkspaceExport({
+    profile,
+    sources: [],
+    packets: { 'opp-1': packet },
+    trackerItems: [{
+      id: 't-1',
+      opportunityId: 'opp-1',
+      company: 'Acme',
+      role: 'Backend Intern',
+      status: 'Applied',
+      timestamp: '2026-12-01T12:00:00.000Z',
+      deadline: '14 days left',
+      deadlineDate: '2026-12-15',
+    }],
+    opportunities: [opp],
+    selectedOpportunity: opp,
+  });
+  assert.equal(workspaceExport.deadlineReminders.length, 1);
+  assert.match(workspaceExport.exportNotice, /provider retention policies/);
 });

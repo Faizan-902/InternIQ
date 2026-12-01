@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { installWorkspaceFlush } from '../lib/workspaceSync';
-import { useAppStore, workspaceSnapshot } from '../store/useAppStore';
+import { triggerTextDownload } from '../lib/downloadResume';
+import { buildWorkspaceExport } from '../lib/reminders';
+import { INITIAL_OPPORTUNITIES, INITIAL_PROFILE, useAppStore, workspaceSnapshot } from '../store/useAppStore';
 
 type StoredWorkspace = { snapshot: ReturnType<typeof workspaceSnapshot> | null; revision: number };
 async function checked(response: Response) {
@@ -115,8 +117,29 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
       const response = await fetch('/api/workspace', { method: 'DELETE' });
       if (!response.ok) throw Error('Deletion failed. Retry.');
       localStorage.removeItem('interniq-student-v2');
+      useAppStore.setState({
+        profile: INITIAL_PROFILE,
+        sources: [],
+        packets: {},
+        trackerItems: [],
+        opportunities: [],
+        selectedOpportunity: INITIAL_OPPORTUNITIES[0],
+        agentLog: [],
+      });
       window.location.assign('/');
     } catch (error) { setStatus((error as Error).message); setFailed(true); setDeleting(false); }
+  }
+
+  async function exportWorkspace() {
+    try {
+      const response = await fetch('/api/workspace');
+      const body = response.ok ? await response.json() as StoredWorkspace : null;
+      const payload = buildWorkspaceExport(body?.snapshot ?? workspaceSnapshot());
+      triggerTextDownload('interniq-workspace-export.json', JSON.stringify(payload, null, 2), 'application/json');
+    } catch (error) {
+      setStatus((error as Error).message || 'Export unavailable. Retry.');
+      setFailed(true);
+    }
   }
 
   return <aside className="workspace-storage" aria-label="Workspace storage">
@@ -126,16 +149,10 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
       : <button className="text-action" onClick={() => retry.current()}>Retry storage connection</button>)}
     <details className="workspace-privacy">
       <summary>Privacy &amp; data</summary>
-      <small>Your workspace is available in this browser for 30 days. Clearing browser data removes access. Original résumé files are not retained. Downloaded documents stay on your device.</small>
-      <button className="text-action" onClick={() => {
-        void fetch('/api/workspace').then(async response => {
-          if (!response.ok) throw Error('Export unavailable. Retry.');
-          const url = URL.createObjectURL(await response.blob());
-          const link = document.createElement('a'); link.href = url; link.download = 'InternIQ_Workspace.json'; link.click(); URL.revokeObjectURL(url);
-        }).catch(error => { setStatus((error as Error).message); setFailed(true); });
-      }}>Export workspace</button>
+      <small>Your private workspace (profile, preferences, imported sources, packets, approvals, and tracker) is stored for 30 days. Original résumé files are not retained. Downloaded files (PDFs, JSON/Markdown exports, .ics reminders) remain on your device, and provider-managed database backups follow Neon’s retention policy.</small>
+      <button className="text-action" type="button" onClick={() => void exportWorkspace()}>Export workspace (.json)</button>
       <button className="text-action" onClick={() => setConfirmDelete(value => !value)} disabled={deleting}>Clear workspace</button>
-      {confirmDelete && <div><p>Delete your saved profile, drafts, imported listings and tracker? Service backups follow the storage provider’s retention policy.</p>
+      {confirmDelete && <div><p>Delete your saved workspace snapshot, server approvals, tracker events, and session cookie? Downloaded device copies and provider backups follow device/provider retention.</p>
       <button className="text-action" disabled={deleting} onClick={() => void erase()}>{deleting ? 'Deleting…' : 'Delete workspace permanently'}</button>
       <button className="text-action" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
       </div>}

@@ -952,11 +952,11 @@ class ApplicationTracker:
     # DPDP / GDPR Deletion & Data Portability
     # =========================================================================
 
-    def delete_all_user_data(self, workspace_id: str | None = None) -> int:
+    def delete_workspace_with_receipt(self, workspace_id: str | None = None) -> dict[str, Any]:
         """
         DPDP compliance: Full data erasure for the target workspace across all managed tables,
         including LangGraph checkpoints associated with runs in that workspace.
-        Returns count of erased tracker events.
+        Returns a structured deletion receipt including explicit external limits.
         """
         ws = self._ws(workspace_id)
         run_rows = self.backend.fetchall(
@@ -964,49 +964,80 @@ class ApplicationTracker:
             (ws,),
         )
         run_ids = [r["run_id"] for r in run_rows]
+        deleted_counts: dict[str, int] = {}
 
         with self.backend.transaction() as conn:
-            cur_events = conn.execute(
-                "SELECT event_id FROM tracker_events WHERE workspace_id = ?", (ws,)
-            )
-            deleted_events_count = len(cur_events.fetchall())
-            for table in (
-                "tracker_events",
-                "profiles",
-                "preferences",
-                "opportunities",
-                "runs",
-                "drafts",
-                "approvals",
-                "feedback",
-                "audit_log",
+            for table, id_col in (
+                ("tracker_events", "event_id"),
+                ("profiles", "profile_id"),
+                ("preferences", "pref_key"),
+                ("opportunities", "opportunity_id"),
+                ("runs", "run_id"),
+                ("drafts", "draft_id"),
+                ("approvals", "approval_id"),
+                ("feedback", "feedback_id"),
+                ("audit_log", "audit_id"),
             ):
+                rows = conn.execute(f"SELECT {id_col} FROM {table} WHERE workspace_id = ?", (ws,)).fetchall()
+                deleted_counts[table] = len(rows)
                 conn.execute(f"DELETE FROM {table} WHERE workspace_id = ?", (ws,))
 
             # Clean durable LangGraph checkpoints for deleted runs if tables exist
             ckpt_cols = self.backend.table_columns("lg_checkpoints")
+            checkpoints_deleted = 0
             if ckpt_cols:
                 for rid in run_ids:
+                    rows = conn.execute(
+                        "SELECT checkpoint_id FROM lg_checkpoints WHERE thread_id = ?", (rid,)
+                    ).fetchall()
+                    checkpoints_deleted += len(rows)
                     for ck_table in ("lg_checkpoints", "lg_checkpoint_blobs", "lg_checkpoint_writes"):
                         conn.execute(f"DELETE FROM {ck_table} WHERE thread_id = ?", (rid,))
+            deleted_counts["langgraph_checkpoints"] = checkpoints_deleted
 
-        return deleted_events_count
+        return {
+            "workspace_id": ws,
+            "deleted_at": datetime.utcnow().isoformat(),
+            "deleted_counts": deleted_counts,
+            "limits": (
+                "All application-managed database records and run checkpoints for this workspace have been deleted. "
+                "Copies already downloaded to your device (PDFs, Markdown/JSON packets, .ics reminders) and "
+                "infrastructure provider-managed backups remain subject to device storage and provider retention policies."
+            ),
+        }
+
+    def delete_all_user_data(self, workspace_id: str | None = None) -> int:
+        """
+        DPDP compliance: Full data erasure for the target workspace across all managed tables.
+        Returns count of erased tracker events.
+        """
+        receipt = self.delete_workspace_with_receipt(workspace_id=workspace_id)
+        return receipt["deleted_counts"].get("tracker_events", 0)
 
     def export_all_user_data(self, workspace_id: str | None = None) -> dict[str, Any]:
         """
-        Data portability: Exports all records for the target workspace as JSON-serializable dict.
+        Data portability: Exports all records and deadline reminders for the target workspace.
         """
         ws = self._ws(workspace_id)
+        opportunities = self.backend.fetchall("SELECT * FROM opportunities WHERE workspace_id = ?", (ws,))
+        from tools.packet import generate_deadline_reminders
+
+        reminders = generate_deadline_reminders(opportunities)
         return {
             "exported_at": datetime.utcnow().isoformat(),
             "workspace_id": ws,
             "tracker_events": self.backend.fetchall("SELECT * FROM tracker_events WHERE workspace_id = ?", (ws,)),
             "profiles": self.backend.fetchall("SELECT * FROM profiles WHERE workspace_id = ?", (ws,)),
             "preferences": self.backend.fetchall("SELECT * FROM preferences WHERE workspace_id = ?", (ws,)),
-            "opportunities": self.backend.fetchall("SELECT * FROM opportunities WHERE workspace_id = ?", (ws,)),
+            "opportunities": opportunities,
             "runs": self.backend.fetchall("SELECT * FROM runs WHERE workspace_id = ?", (ws,)),
             "drafts": self.backend.fetchall("SELECT * FROM drafts WHERE workspace_id = ?", (ws,)),
             "approvals": self.backend.fetchall("SELECT * FROM approvals WHERE workspace_id = ?", (ws,)),
             "feedback": self.backend.fetchall("SELECT * FROM feedback WHERE workspace_id = ?", (ws,)),
             "audit_log": self.backend.fetchall("SELECT * FROM audit_log WHERE workspace_id = ?", (ws,)),
+            "deadline_reminders": reminders,
+            "export_notice": (
+                "Includes all application-managed records for this workspace. "
+                "Local downloaded files and provider-managed database backups are outside application deletion control."
+            ),
         }

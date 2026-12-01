@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { recordDecision, requestPacket, submitRunDecision } from '../../lib/portalApi';
-import { downloadResume, resumeIdentity } from '../../lib/downloadResume';
+import { downloadResume, resumeIdentity, triggerTextDownload } from '../../lib/downloadResume';
+import { exportDeadlineIcs, exportPacketJson, exportPacketMarkdown } from '../../lib/reminders';
 import { Modal } from '../Modal';
 
 export function PortalApplyView() {
@@ -215,6 +216,62 @@ export function PortalApplyView() {
             >
               Copy cover letter
             </button>
+            <button
+              type="button"
+              className="pill"
+              disabled={!packet?.profileFactsVerified || !confirmedProfile}
+              onClick={() => {
+                if (!packet) return;
+                const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
+                triggerTextDownload(
+                  `${slug}-packet.md`,
+                  exportPacketMarkdown(resumeIdentity(profile), packet, opportunity),
+                  'text/markdown',
+                );
+              }}
+            >
+              Export packet (.md)
+            </button>
+            <button
+              type="button"
+              className="pill"
+              disabled={!packet?.profileFactsVerified || !confirmedProfile}
+              onClick={() => {
+                if (!packet) return;
+                const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
+                triggerTextDownload(
+                  `${slug}-packet.json`,
+                  exportPacketJson(resumeIdentity(profile), packet, opportunity),
+                  'application/json',
+                );
+              }}
+            >
+              Export packet (.json)
+            </button>
+            {(() => {
+              const ics = exportDeadlineIcs([
+                {
+                  id: opportunity.id,
+                  company: opportunity.company,
+                  role: opportunity.role,
+                  deadlineDate: opportunity.deadlineDate,
+                  applyUrl: opportunity.applyUrl,
+                },
+              ]);
+              return ics ? (
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => {
+                    const slug = opportunity.company.replace(/[^a-z0-9]+/gi, '-') || 'InternIQ';
+                    triggerTextDownload(`${slug}-deadline.ics`, ics, 'text/calendar');
+                    setMessage('Deadline calendar reminder (.ics) downloaded.');
+                  }}
+                >
+                  Add deadline reminder (.ics)
+                </button>
+              ) : null;
+            })()}
           </div>
           <button
             className="text-action"
