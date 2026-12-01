@@ -521,19 +521,34 @@ def generate_node(state: InternIQAgentState) -> dict[str, Any]:
     """
     Generates role-specific application materials (tailored resume bullets and cover letter)
     for top-ranked eligible opportunities with automated claim verification.
+    Separates max_drafts (total drafts in run) from per-draft repair attempts and
+    tracks wall-clock timeout and token budget consumption.
     """
     errors = list(state.errors or [])
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.start_timer()
 
     if state.profile is None:
         errors.append("Draft generation skipped: Candidate profile is missing.")
         return {
+            "budget": new_budget,
             "drafts_map": {},
             "errors": errors,
             "completion_status": "generated",
         }
 
+    if new_budget.is_timed_out() or not new_budget.can_consume_tokens(1):
+        errors.append("Draft generation skipped: Execution or token budget exhausted.")
+        return {
+            "budget": new_budget,
+            "drafts_map": dict(state.drafts_map or {}),
+            "errors": errors,
+            "completion_status": "partial_budget_exhausted",
+        }
+
     if not state.ranked_listing_ids or not state.listings:
         return {
+            "budget": new_budget,
             "drafts_map": {},
             "errors": errors,
             "completion_status": "generated",
@@ -551,9 +566,14 @@ def generate_node(state: InternIQAgentState) -> dict[str, Any]:
 
     drafts_map = dict(state.drafts_map or {})
     count = 0
+    budget_exhausted = False
 
     for lid in state.ranked_listing_ids:
         if count >= max_drafts:
+            break
+        if new_budget.is_timed_out() or not new_budget.can_consume_tokens(1):
+            budget_exhausted = True
+            errors.append(f"Execution budget reached before generating draft for '{lid}'.")
             break
 
         listing = listings_by_id.get(lid)
@@ -569,23 +589,30 @@ def generate_node(state: InternIQAgentState) -> dict[str, Any]:
             continue
 
         try:
-            if state.budget.max_generation_attempts == 2:
+            if new_budget.max_generation_attempts == 2:
                 draft = generate_application_draft(listing=listing, profile=state.profile)
             else:
                 draft = generate_application_draft(
                     listing=listing,
                     profile=state.profile,
-                    max_regeneration_attempts=state.budget.max_generation_attempts,
+                    max_regeneration_attempts=new_budget.max_generation_attempts,
                 )
+            gen_meta = getattr(draft, "generation_metadata", {}) or {}
+            tokens_used = int(gen_meta.get("input_tokens", 0) or 0) + int(gen_meta.get("output_tokens", 0) or 0)
+            if tokens_used > 0 and not new_budget.try_consume_tokens(tokens_used):
+                budget_exhausted = True
+                errors.append(f"Token budget exceeded during draft generation for '{lid}'.")
+                break
             drafts_map[lid] = draft
             count += 1
         except Exception as exc:
             errors.append(f"Draft generation failed for listing '{lid}': {exc!s}")
 
     return {
+        "budget": new_budget,
         "drafts_map": drafts_map,
         "errors": errors,
-        "completion_status": "generated",
+        "completion_status": "partial_budget_exhausted" if budget_exhausted else "generated",
     }
 
 

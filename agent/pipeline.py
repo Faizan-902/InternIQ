@@ -38,7 +38,6 @@ def validate_run(state: ApplicationState) -> dict[str, Any]:
         return {"completion_status": "failed_validation", "errors": [*state.errors, "Profile and preferences are required."]}
     if state.profile.profile_id != state.preference.profile_id:
         return {"completion_status": "failed_validation", "errors": [*state.errors, "Profile and preferences must belong to the same student."]}
-    state.budget.start_timer()
     return {
         **perceive_node(state), "approval": None, "recorded_event_id": None,
         "eligibility_map": {}, "risk_map": {}, "scores_map": {},
@@ -47,11 +46,13 @@ def validate_run(state: ApplicationState) -> dict[str, Any]:
 
 
 def vet_node(state: ApplicationState) -> dict[str, Any]:
-    state.budget.start_timer()
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.start_timer()
     errors = list(state.errors or [])
-    if state.budget.is_timed_out():
+    if new_budget.is_timed_out():
         errors.append("Budget timeout exceeded before vetting stage.")
         return {
+            "budget": new_budget,
             "eligibility_map": dict(state.eligibility_map or {}),
             "risk_map": dict(state.risk_map or {}),
             "completion_status": "partial_budget_exhausted",
@@ -60,12 +61,15 @@ def vet_node(state: ApplicationState) -> dict[str, Any]:
 
     eligibility = dict(state.eligibility_map or {})
     risks = dict(state.risk_map or {})
-    max_batch = getattr(state.budget, "max_candidate_batch", 50)
+    max_batch = max(1, getattr(new_budget, "max_candidate_batch", 50))
     listings_to_vet = state.listings[:max_batch]
     timed_out = False
 
+    if len(state.listings) > max_batch:
+        errors.append(f"Candidate batch capped at {max_batch} of {len(state.listings)} listings.")
+
     for listing in listings_to_vet:
-        if state.budget.is_timed_out():
+        if new_budget.is_timed_out():
             timed_out = True
             errors.append(f"Budget timeout reached during vetting at listing {listing.listing_id}.")
             break
@@ -75,15 +79,23 @@ def vet_node(state: ApplicationState) -> dict[str, Any]:
         risks[listing.listing_id] = check_scam_signals(listing).flags
 
     status = "partial_budget_exhausted" if timed_out else "vetted"
-    return {"eligibility_map": eligibility, "risk_map": risks, "completion_status": status, "errors": errors}
+    return {
+        "budget": new_budget,
+        "eligibility_map": eligibility,
+        "risk_map": risks,
+        "completion_status": status,
+        "errors": errors,
+    }
 
 
 def rank_node(state: ApplicationState) -> dict[str, Any]:
-    state.budget.start_timer()
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.start_timer()
     errors = list(state.errors or [])
-    if state.budget.is_timed_out():
+    if new_budget.is_timed_out():
         errors.append("Budget timeout exceeded before ranking stage.")
         return {
+            "budget": new_budget,
             "scores_map": dict(state.scores_map or {}),
             "ranked_listing_ids": list(state.ranked_listing_ids or []),
             "completion_status": "partial_budget_exhausted",
@@ -98,7 +110,7 @@ def rank_node(state: ApplicationState) -> dict[str, Any]:
         and state.eligibility_map[listing.listing_id].verdict == EligibilityVerdict.ELIGIBLE
         and not state.risk_map.get(listing.listing_id, [])
     ]
-    max_batch = getattr(state.budget, "max_candidate_batch", 50)
+    max_batch = max(1, getattr(new_budget, "max_candidate_batch", 50))
     candidates = candidates[:max_batch]
     custom_weights = state.custom_weights
     if not custom_weights and state.preference and state.preference.constraints:
@@ -107,6 +119,7 @@ def rank_node(state: ApplicationState) -> dict[str, Any]:
         candidates, state.profile, state.preference, current_date=state.reference_date, custom_weights=custom_weights,
     )
     return {
+        "budget": new_budget,
         "scores_map": {listing.listing_id: score for listing, score in ranked},
         "ranked_listing_ids": [listing.listing_id for listing, score in ranked if score.total_score is not None],
         "completion_status": "ranked",
@@ -115,11 +128,13 @@ def rank_node(state: ApplicationState) -> dict[str, Any]:
 
 
 def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, Any]:
-    state.budget.start_timer()
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.start_timer()
     errors = list(state.errors or [])
-    if state.budget.is_timed_out() or not state.budget.can_generate():
+    if new_budget.is_timed_out() or not new_budget.can_consume_tokens(1):
         errors.append("Budget exhausted before draft generation stage.")
         return {
+            "budget": new_budget,
             "drafts_map": dict(state.drafts_map or {}),
             "packets": dict(state.packets or {}),
             "completion_status": "partial_budget_exhausted",
@@ -128,31 +143,42 @@ def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, An
 
     listings = {listing.listing_id: listing for listing in state.listings}
     drafts, packets = {}, {}
-    timed_out = False
+    budget_exhausted = False
 
+    # Total packets are bounded by state.max_packets; max_generation_attempts bounds
+    # claim-verifier repair retries per individual draft rather than total packets.
     for listing_id in state.ranked_listing_ids[:state.max_packets]:
-        if state.budget.is_timed_out() or not state.budget.can_generate():
-            timed_out = True
-            errors.append(f"Budget limit reached during draft generation at listing {listing_id}.")
+        if new_budget.is_timed_out() or not new_budget.can_consume_tokens(1):
+            budget_exhausted = True
+            reason = new_budget.exhaustion_reason() or "budget_exhausted"
+            errors.append(f"Budget limit ({reason}) reached during draft generation at listing {listing_id}.")
             break
         listing = listings[listing_id]
-        state.budget.record_generation_attempt()
         draft = (draft_generator or generate_application_draft)(
-            listing, state.profile, max_regeneration_attempts=state.budget.max_generation_attempts,
+            listing, state.profile, max_regeneration_attempts=new_budget.max_generation_attempts,
         )
+        gen_meta = getattr(draft, "generation_metadata", {}) or {}
+        tokens_used = int(gen_meta.get("input_tokens", 0) or 0) + int(gen_meta.get("output_tokens", 0) or 0)
+        if tokens_used > 0 and not new_budget.try_consume_tokens(tokens_used):
+            budget_exhausted = True
+            errors.append(f"Token budget exceeded during draft generation at listing {listing_id}.")
+            break
         if draft.is_fully_grounded:
             drafts[listing_id] = draft
             packets[listing_id] = build_application_packet(listing, state.profile, draft, state.scores_map[listing_id])
 
     if packets:
+        new_budget.pause_for_human_review()
         status = "awaiting_approval"
-    elif timed_out:
+    elif budget_exhausted:
         status = "partial_budget_exhausted"
     else:
         status = "no_reviewable_matches"
 
     return {
-        "drafts_map": drafts, "packets": packets,
+        "budget": new_budget,
+        "drafts_map": drafts,
+        "packets": packets,
         "completion_status": status,
         "errors": errors,
     }
@@ -165,15 +191,17 @@ def approve_node(state: ApplicationState) -> dict[str, Any]:
         "message": "Review a packet and confirm save_draft or update_tracker after manual submission.",
         "packets": state.packets,
     })
+    new_budget = state.budget.model_copy(deep=True)
+    new_budget.resume_from_human_review()
     approval = Approval.model_validate(response)
     if approval.run_id != state.run_id or approval.opportunity_id not in state.drafts_map:
-        return {"approval": None, "completion_status": "invalid_approval"}
+        return {"budget": new_budget, "approval": None, "completion_status": "invalid_approval"}
     if approval.action not in {"save_draft", "update_tracker"}:
-        return {"approval": None, "completion_status": "invalid_approval"}
+        return {"budget": new_budget, "approval": None, "completion_status": "invalid_approval"}
     status = "approved" if approval.user_decision == UserDecision.APPROVE else "review_closed"
     if approval.edited_fields:
-        return {"approval": None, "completion_status": "revision_required"}
-    return {"approval": approval, "completion_status": status}
+        return {"budget": new_budget, "approval": None, "completion_status": "revision_required"}
+    return {"budget": new_budget, "approval": approval, "completion_status": status}
 
 
 def build_application_graph(
@@ -241,8 +269,16 @@ def build_application_graph(
     graph.add_conditional_edges("plan", lambda s: "act" if s.completion_status in {"planned", "replanned"} else "vet", {"act": "act", "vet": "vet"})
     graph.add_edge("act", "observe")
     graph.add_conditional_edges("observe", route_after_observe, {"replan": "plan", "sufficient": "vet", "exhausted": "vet"})
-    graph.add_edge("vet", "rank")
-    graph.add_edge("rank", "generate")
+    graph.add_conditional_edges(
+        "vet",
+        lambda s: "stop" if s.completion_status == "partial_budget_exhausted" else "rank",
+        {"stop": END, "rank": "rank"},
+    )
+    graph.add_conditional_edges(
+        "rank",
+        lambda s: "stop" if s.completion_status == "partial_budget_exhausted" else "generate",
+        {"stop": END, "generate": "generate"},
+    )
     graph.add_conditional_edges("generate", lambda s: "review" if s.packets else "stop", {"review": "approve", "stop": END})
     graph.add_conditional_edges("approve", lambda s: "record" if s.completion_status == "approved" else "stop", {"record": "record", "stop": END})
     graph.add_edge("record", END)
