@@ -150,4 +150,18 @@ test('workflow review, workspace reload/delete, and tracker route synchronize Ne
     'utf8',
   );
   assert.match(recordRouteSrc, /forwardTrackerRecordToPython/);
+
+  const persistenceSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/server/trackerPersistence.ts'),
+    'utf8',
+  );
+  assert.match(persistenceSrc, /seenOppIds/);
+  assert.match(persistenceSrc, /normalizeIsoTimestamp/);
+  assert.match(persistenceSrc, /STATUS_STAGE/);
+
+  const streamSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/server/workflow/stream.ts'),
+    'utf8',
+  );
+  assert.match(streamSrc, /sealPacket/);
 });

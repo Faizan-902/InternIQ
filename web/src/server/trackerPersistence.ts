@@ -17,6 +17,14 @@ export function deterministicOperationKey(seed: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+export function normalizeIsoTimestamp(value?: string): string {
+  if (!value || !value.trim()) return new Date().toISOString();
+  const trimmed = value.trim();
+  const hasZone = /(Z|[+-]\d{2}:\d{2})$/i.test(trimmed);
+  const parsed = Date.parse(hasZone ? trimmed : `${trimmed}Z`);
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : new Date().toISOString();
+}
+
 export function buildTrackerRecord(params: {
   listing: Pick<ListingSource, 'id' | 'company' | 'role' | 'deadlineDate'>;
   profile: StudentProfile;
@@ -26,7 +34,7 @@ export function buildTrackerRecord(params: {
   notes?: string;
   current?: TrackerItem;
 }): TrackerItem {
-  const timestamp = params.timestamp || new Date().toISOString();
+  const timestamp = normalizeIsoTimestamp(params.timestamp);
   const isApplied = params.status === 'Applied';
   return {
     id: params.listing.id,
@@ -150,6 +158,15 @@ const PYTHON_STATUS_MAP: Record<string, ApplicationStatus> = {
   saved: 'Saved',
 };
 
+const STATUS_STAGE: Record<ApplicationStatus, number> = {
+  Saved: 0,
+  'Packet Approved': 1,
+  Applied: 2,
+  Shortlisted: 3,
+  Interview: 3,
+  Rejected: 3,
+};
+
 /** Reconciles Python-recorded workspace tracker events into Neon on workspace reload. */
 export async function syncPythonTrackerRecords(
   sessionHash: string,
@@ -199,9 +216,12 @@ export async function syncPythonTrackerRecords(
   `;
   const deletedIds = new Set(deletedRows.map((row) => row.opportunity_id).filter(Boolean));
 
+  const seenOppIds = new Set<string>();
+
   for (const ev of events) {
     const oppId = typeof ev.opportunityId === 'string' ? ev.opportunityId : '';
-    if (!oppId || deletedIds.has(oppId)) continue;
+    if (!oppId || deletedIds.has(oppId) || seenOppIds.has(oppId)) continue;
+    seenOppIds.add(oppId);
 
     const mappedStatus = PYTHON_STATUS_MAP[String(ev.status || '').toLowerCase()] ?? 'Saved';
     const current = existingByOpp.get(oppId);
@@ -209,11 +229,19 @@ export async function syncPythonTrackerRecords(
     const effectiveStatus: ApplicationStatus =
       mappedStatus === 'Saved' && pkt?.approved ? 'Packet Approved' : mappedStatus;
 
-    // Never downgrade an already recorded Applied/Interview/etc. Neon item back to Saved/Packet Approved
+    const normalizedTs = normalizeIsoTimestamp(typeof ev.timestamp === 'string' ? ev.timestamp : undefined);
+    const eventMs = Date.parse(normalizedTs);
+    const currentMs = Date.parse(current?.confirmedAt || current?.timestamp || '') || 0;
+    const isNewerSameStage =
+      Boolean(current) &&
+      STATUS_STAGE[effectiveStatus] === STATUS_STAGE[current!.status] &&
+      eventMs > currentMs;
+
+    // Never downgrade an already recorded Applied/Shortlisted/Interview/Rejected item via older history.
     const needsSync =
       !current ||
       (current.status !== effectiveStatus &&
-        (effectiveStatus === 'Applied' || current.status === 'Saved'));
+        (STATUS_STAGE[effectiveStatus] > STATUS_STAGE[current.status] || isNewerSameStage));
     if (!needsSync) continue;
 
     const listing = listings.find((item) => item.id === oppId) ?? {
@@ -226,7 +254,7 @@ export async function syncPythonTrackerRecords(
       listing,
       profile,
       status: effectiveStatus,
-      timestamp: typeof ev.timestamp === 'string' ? ev.timestamp : undefined,
+      timestamp: normalizedTs,
       packet: pkt?.approved ? pkt : current?.packetSnapshot,
       notes: typeof ev.notes === 'string' ? ev.notes : current?.notes,
       current,
