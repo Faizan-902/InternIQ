@@ -1,8 +1,9 @@
+import { fetchLiveDiscovery } from '../catalog';
 import { importSources, mergeListings } from '../portal';
 import { rankAuthoritative } from '../engine';
 import { sealPacket } from '../packetSeal';
 import { getWorkspaceContext } from './client';
-import { buildOpportunitiesFromState, buildPacketsMap, buildWorkflowPayload } from './mapping';
+import { buildOpportunitiesFromState, buildPacketsMap, buildWorkflowPayload, mergeDiscoveredListings } from './mapping';
 import { createPortalProgressEvent } from './progress';
 import type { AgentProgressEvent, AgentStep, ListingSource, StudentProfile } from '../../types';
 
@@ -14,37 +15,48 @@ export function streamVerificationDiscovery(
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const record = async (step: AgentStep, agent: string, message: string, extra?: Partial<AgentProgressEvent>) => {
+      const record = (step: AgentStep, agent: string, message: string, extra?: Partial<AgentProgressEvent>) => {
         if (signal.aborted) return;
-        const event = { step, agent, message, timestamp: new Date().toISOString(), ...extra };
+        const event = { step, agent, message, timestamp: new Date().toISOString(), degradedMode: true, ...extra };
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
-        await new Promise((resolve) => setTimeout(resolve, 125));
       };
       try {
-        await record(
+        const started = Date.now();
+        record(
           '01 PERCEIVE',
-          'Planner',
-          `Read ${profile.skills.length} profile skills and ${profile.rolesPreference.length} role preferences.`,
+          'Stateless Verifier',
+          `Read ${profile.skills.length} profile skills and ${profile.rolesPreference.length} role preferences (LangGraph orchestrator not configured; running stateless Python verification).`,
+          { fallbackReason: 'stateless_verification_only' },
         );
-        await record('02 PLAN', 'Planner', 'Prepared live Greenhouse boards and imported sources for evaluation.');
-        const listings = await mergeListings(sources);
-        await record('03 ACT', 'Fetcher', `Loaded ${listings.length} opportunities from the selected sources.`);
-        await record('04 OBSERVE', 'Analyzer', `Normalized and deduplicated ${listings.length} records.`);
+        const live = await fetchLiveDiscovery({ profile, signal });
+        const listings = Array.from(
+          new Map([...sources.filter((s) => s.source !== 'catalog'), ...live.listings].map((s) => [s.canonicalUrl || s.url || s.id, s])).values(),
+        );
+        record('02 PLAN', 'Source Registry', `Queried ${live.sourceHealth.length} ATS boards (${live.cached ? '5m cache' : 'live fetch'}).`, {
+          sourceHealth: live.sourceHealth,
+        });
+        record('03 ACT', 'ATS Connectors', `Retrieved ${listings.length} candidate listings across Greenhouse, Lever, and user imports.`, {
+          retrievedCount: listings.length,
+          sourceHealth: live.sourceHealth,
+        });
+        record('04 OBSERVE', 'Normalizer', `Deduplicated ${listings.length} records.`);
         const opportunities = await rankAuthoritative(profile, listings);
         const flagged = opportunities.filter((item) => item.scamSignal).length;
-        await record('05 VET', 'Verification', `Flagged ${flagged} records for manual review.`);
-        await record(
-          '06 RANK',
-          'Ranking',
-          `Scored ${opportunities.length} opportunities using available profile evidence.`,
-        );
-        await record('07 GENERATE', 'Document', 'Select an eligible result to prepare a Python-verified packet.');
-        await record('08 APPROVE', 'Human approval', 'Waiting for the student to review and approve an application packet.');
-        await record('09 RECORD', 'Tracker', 'Discovery complete. Application records require explicit confirmation.', {
-          opportunities,
+        record('05 VET', 'Verification', `Flagged ${flagged} risk signals via Python eligibility & scam checks.`);
+        record('06 RANK', 'Ranking', `Scored ${opportunities.length} opportunities using Python ranker_v2.`, {
+          durationMs: Date.now() - started,
         });
-      } catch {
-        if (!signal.aborted) controller.enqueue(encoder.encode('data: {"error":"Discovery could not finish."}\n\n'));
+        record('07 GENERATE', 'Document', 'Select an eligible result to prepare a Python-verified packet.');
+        record('08 APPROVE', 'Human approval', 'Explicit student confirmation is required before applying or recording.');
+        record('09 RECORD', 'Tracker', 'Stateless verification complete.', {
+          opportunities,
+          sourceHealth: live.sourceHealth,
+          durationMs: Date.now() - started,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Discovery could not finish.';
+        console.error('streamVerificationDiscovery failed:', msg);
+        if (!signal.aborted) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: msg })}\n\n`));
       } finally {
         try {
           controller.close();
@@ -103,6 +115,7 @@ export async function streamPythonGraph(
   let scoresMap: Record<string, Record<string, unknown>> = {};
   let draftsMap: Record<string, Record<string, unknown>> = {};
   let packetsMap: Record<string, Record<string, unknown>> = {};
+  let discoveredPythonListings: unknown[] = [];
   let emittedOpportunities = false;
   let lastRunId = '';
 
@@ -131,6 +144,9 @@ export async function streamPythonGraph(
 
             if (raw.type === 'progress') {
               const node = String(raw.step || 'unknown');
+              if (node === 'act' && Array.isArray(raw.listings)) {
+                discoveredPythonListings = raw.listings;
+              }
               if (node === 'vet') {
                 eligibilityMap = (raw.eligibility_map as Record<string, Record<string, unknown>>) || {};
                 riskMap = (raw.risk_map as Record<string, Record<string, unknown>[]>) || {};
@@ -150,8 +166,9 @@ export async function streamPythonGraph(
             if (raw.type === 'approval_required') {
               const review = (raw.review as Record<string, unknown> | undefined) ?? {};
               const rawPackets = (review.packets as Record<string, Record<string, unknown>> | undefined) ?? packetsMap;
+              const combinedListings = mergeDiscoveredListings(payload.sourceListings, discoveredPythonListings);
               const opportunities = buildOpportunitiesFromState(
-                payload.sourceListings,
+                combinedListings,
                 eligibilityMap,
                 riskMap,
                 scoresMap,
@@ -172,8 +189,9 @@ export async function streamPythonGraph(
             }
 
             if (raw.type === 'complete' && !emittedOpportunities) {
+              const combinedListings = mergeDiscoveredListings(payload.sourceListings, discoveredPythonListings);
               const opportunities = buildOpportunitiesFromState(
-                payload.sourceListings,
+                combinedListings,
                 eligibilityMap,
                 riskMap,
                 scoresMap,

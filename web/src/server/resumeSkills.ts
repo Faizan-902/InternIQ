@@ -89,13 +89,20 @@ function extractInstitution(scope: string): string | undefined {
     .filter(Boolean);
 
   for (const seg of segments) {
+    if (
+      /\b(?:matriculation|intermediate|class\s+x\b|class\s+xii\b|sr\s+sec|high\s+school)\b/i.test(seg) ||
+      /\b(?:exam|degree|qualification|course)\b.*\b(?:institute|university|college|board)\b/i.test(seg) ||
+      /^(?:year|tenure|duration)\b.*\b(?:institute|cgpa|marks|percentage)\b/i.test(seg)
+    ) {
+      continue;
+    }
     const cleaned = seg.replace(/^(?:university|institution|college)\s*[:\-–]\s*/i, '');
-    const named = cleaned.match(
-      /\b([A-Z0-9][A-Za-z0-9&.'’\s-]{2,80}?(?:University|Institute(?:\s+of\s+[A-Za-z\s]+)?|College(?:\s+of\s+[A-Za-z\s]+)?|School\s+of\s+[A-Za-z\s]+|Academy))\b/,
+    const withCampus = cleaned.match(
+      /\b([A-Z][A-Za-z0-9&.'’\s-]{2,80}?(?:University|Institute(?:\s+of\s+[A-Za-z\s]+)?|College(?:\s+of\s+[A-Za-z\s]+)?|School\s+of\s+[A-Za-z\s]+|Academy)(?:\s*,\s*[A-Z][A-Za-z0-9-]{2,30})?)/,
     );
-    if (named) {
-      const value = named[1].replace(/\s{2,}/g, ' ').replace(/^[\s,:-]+|[\s,:-]+$/g, '');
-      if (!/^(?:university|institute|college|school|academy)$/i.test(value)) {
+    if (withCampus) {
+      const value = withCampus[1].replace(/\s{2,}/g, ' ').replace(/^[\s,:-]+|[\s,:-]+$/g, '');
+      if (!/^(?:university|institute|college|school|academy|(?:exam|degree|qualification|board|school)\s+(?:institute|university|college))$/i.test(value)) {
         return value.slice(0, 160);
       }
     }
@@ -107,7 +114,7 @@ function extractInstitution(scope: string): string | undefined {
   return undefined;
 }
 
-function extractGpa(text: string): { gpa?: number; gpaScale?: number } {
+function extractGpa(text: string, eduScope = ''): { gpa?: number; gpaScale?: number } {
   const withScale = text.match(
     /\b(?:CGPA|GPA)\s*[:\-–]?\s*(\d+(?:\.\d{1,2})?)\s*(?:\/|out\s+of)\s*(4(?:\.0)?|10(?:\.0)?)\b/i,
   );
@@ -116,6 +123,18 @@ function extractGpa(text: string): { gpa?: number; gpaScale?: number } {
     const scale = Number(withScale[2]);
     if (Number.isFinite(val) && Number.isFinite(scale) && val >= 0 && val <= scale) {
       return { gpa: val, gpaScale: scale };
+    }
+  }
+
+  // Table-style education rows (e.g. "CGPA/Marks" header on previous line, "8.56/10.0" on row)
+  if (eduScope) {
+    const tableScale = eduScope.match(/\b(\d+\.\d{1,2})\s*\/\s*(4(?:\.0)?|10(?:\.0)?)\b/);
+    if (tableScale) {
+      const val = Number(tableScale[1]);
+      const scale = Number(tableScale[2]);
+      if (Number.isFinite(val) && Number.isFinite(scale) && val >= 0 && val <= scale) {
+        return { gpa: val, gpaScale: scale };
+      }
     }
   }
 
@@ -128,8 +147,8 @@ function extractGpa(text: string): { gpa?: number; gpaScale?: number } {
   if (match) {
     const val = Number(match.raw);
     if (Number.isFinite(val) && val >= 0 && val <= 10) {
-      const scale = val > 4 ? 10 : match.label === 'GPA' ? 4 : 10;
-      return { gpa: val, gpaScale: scale };
+      // Only infer scale when > 4.0 (cannot be 4-point scale); never guess when <= 4.0 without explicit denominator.
+      return val > 4 ? { gpa: val, gpaScale: 10 } : { gpa: val };
     }
   }
   return {};
@@ -184,17 +203,20 @@ export function extractProfileFromText(text: string, filename: string): StudentP
   ).match(/\b20\d{2}\s*[-–—to]+\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(20\d{2})\b/i)?.[1];
   const year = explicitYear || eduRangeYear;
 
-  const gpaInfo = extractGpa(eduText || text);
+  const gpaInfo = extractGpa(eduText || text, eduScope);
   const skills = extractSkillsFromText(text);
 
   const projStart = lines.findIndex((line) => /^(?:academic\s+|key\s+)?projects?\s*:?$/i.test(line));
   const projects: string[] = [];
   if (projStart >= 0) {
     for (const line of lines.slice(projStart + 1)) {
-      if (/^(?:education|skills|technical skills|experience|certifications|achievements|languages|references)\s*:?$/i.test(line)) {
+      if (/^(?:education|skills|technical skills|experience|certifications|achievements|relevant coursework|languages|references)\s*:?$/i.test(line)) {
         break;
       }
-      projects.push(line.replace(/^[•–-]\s*/, '').slice(0, 500));
+      const cleanLine = line.replace(/^[\u0080-\u009f•–\-ˆ\u2022❖▪▸►◦]+\s*/, '').trim();
+      if (cleanLine) {
+        projects.push(cleanLine.slice(0, 500));
+      }
       if (projects.length === 8) break;
     }
   }

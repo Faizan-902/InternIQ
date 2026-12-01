@@ -61,12 +61,14 @@ export function buildWorkflowPayload(
     locations: profile.locationsPreference,
     work_modes: mappedWorkModes,
     min_stipend: profile.minStipend ?? undefined,
+    goal_summary: profile.naturalLanguageGoal || undefined,
     constraints: {
       flexible_stipend: Boolean(profile.allowUnpaid),
       hard_work_mode: Boolean(profile.hardWorkMode),
       hard_min_stipend: Boolean(profile.hardMinStipend),
       allow_unpaid: Boolean(profile.allowUnpaid),
       use_feedback_weights: Boolean(profile.useFeedbackWeights),
+      natural_language_goal: profile.naturalLanguageGoal || undefined,
     },
   };
 
@@ -75,6 +77,9 @@ export function buildWorkflowPayload(
     source_id: item.source === 'catalog' ? 'manual_csv' : item.source,
     source_record_id: item.sourceRecordId || item.id,
     canonical_url: item.canonicalUrl || item.url,
+    retrieved_at: item.retrievedAt,
+    posting_date: item.postingDate,
+    source_evidence: item.sourceEvidence ?? [],
     title: item.role,
     organization: item.company || 'Unverified employer',
     description: item.description,
@@ -166,14 +171,25 @@ export function buildOpportunitiesFromState(
         scamSignal,
         scamReason,
         breakdown: {
-          technical: Math.round(((factors.skills ?? 0) as number) * 100),
-          experience: Math.round(((factors.semantic_fit ?? 0) as number) * 100),
-          location: Math.round(((factors.preference_fit ?? 0) as number) * 100),
+          technical: factors.skills === null || factors.skills === undefined ? null : Math.round(factors.skills * 100),
+          experience:
+            factors.semantic_fit === null || factors.semantic_fit === undefined
+              ? null
+              : Math.round(factors.semantic_fit * 100),
+          location:
+            factors.preference_fit === null || factors.preference_fit === undefined
+              ? null
+              : Math.round(factors.preference_fit * 100),
         },
         matchedSkills,
         missingSkills,
         deadline: src.deadlineDate || 'Deadline unverified',
         deadlineDate: src.deadlineDate,
+        postingDate: src.postingDate ?? null,
+        lastCheckedAt: src.lastCheckedAt,
+        workMode: src.workMode,
+        stipend: src.stipend,
+        stipendCurrency: src.stipendCurrency,
         applyUrl: verified ? canonical : '',
         portalVerified: verified && src.source === 'catalog',
         sourceChecked: verified,
@@ -198,6 +214,45 @@ export function buildOpportunitiesFromState(
         Number(a.eligible !== 'ELIGIBLE') - Number(b.eligible !== 'ELIGIBLE') ||
         b.matchScore - a.matchScore,
     );
+}
+
+export function mergeDiscoveredListings(
+  baseListings: ListingSource[],
+  rawPythonListings: unknown[],
+): ListingSource[] {
+  const byId = new Map(baseListings.map((item) => [item.id, item]));
+  for (const raw of rawPythonListings) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as RawRecord;
+    const id = typeof item.listing_id === 'string' ? item.listing_id : '';
+    if (!id || byId.has(id)) continue;
+    const canonicalUrl = typeof item.canonical_url === 'string' ? item.canonical_url : '';
+    const srcRaw = typeof item.source_id === 'string' ? item.source_id : 'url';
+    const source: ListingSource['source'] = (['greenhouse', 'lever', 'csv', 'url', 'catalog'].includes(srcRaw)
+      ? srcRaw
+      : 'url') as ListingSource['source'];
+    byId.set(id, {
+      id,
+      company: typeof item.organization === 'string' ? item.organization : 'Unverified employer',
+      role: typeof item.title === 'string' ? item.title : 'Internship',
+      location: Array.isArray(item.locations) ? item.locations.map(String).join(' / ') || 'Unspecified' : 'Unspecified',
+      description: typeof item.description === 'string' ? item.description : '',
+      requiredSkills: Array.isArray(item.required_skills) ? item.required_skills.map(String) : [],
+      eligibleYears: Array.isArray(item.eligible_years) ? item.eligible_years.map(Number).filter(Number.isFinite) : [],
+      branches: Array.isArray(item.eligible_branches) ? item.eligible_branches.map(String) : [],
+      deadlineDate: typeof item.deadline === 'string' ? item.deadline : null,
+      postingDate: typeof item.posting_date === 'string' ? item.posting_date : null,
+      workMode: (typeof item.work_mode === 'string' ? item.work_mode : 'unknown') as ListingSource['workMode'],
+      stipend: typeof item.stipend === 'number' ? item.stipend : undefined,
+      url: canonicalUrl,
+      canonicalUrl,
+      source,
+      sourceRecordId: typeof item.source_record_id === 'string' ? item.source_record_id : id,
+      retrievedAt: typeof item.retrieved_at === 'string' ? item.retrieved_at : new Date().toISOString(),
+      sourceEvidence: Array.isArray(item.source_evidence) ? item.source_evidence.map(String) : [],
+    });
+  }
+  return Array.from(byId.values());
 }
 
 export function buildPacketsMap(

@@ -5,9 +5,19 @@ export type ActiveView = ShowcaseView | PortalView;
 export type EligibilityStatus = 'ELIGIBLE' | 'INELIGIBLE' | 'UNKNOWN';
 
 export interface ScoreBreakdown {
-  technical: number;
-  experience: number;
-  location: number;
+  technical: number | null;
+  experience: number | null;
+  location: number | null;
+}
+
+export interface SourceHealth {
+  source: 'greenhouse' | 'lever' | 'url' | 'csv';
+  target: string;
+  status: 'ok' | 'empty' | 'error' | 'rate_limited';
+  count: number;
+  retrievedAt: string;
+  cached?: boolean;
+  error?: string;
 }
 
 export interface InternshipOpportunity {
@@ -41,9 +51,20 @@ export interface InternshipOpportunity {
   sourceRecordId?: string;
   canonicalUrl?: string;
   retrievedAt?: string;
+  postingDate?: string | null;
+  lastCheckedAt?: string;
+  availabilityStatus?: 'active' | 'closed' | 'unknown';
+  workMode?: ListingSource['workMode'];
+  stipend?: number;
+  stipendCurrency?: string;
   deadlineDate?: string | null;
   matchedSkills?: string[];
   evidence?: string[];
+}
+
+export interface FieldEvidence {
+  snippet: string;
+  confidence: 'high' | 'medium' | 'low';
 }
 
 export interface StudentProfile {
@@ -51,8 +72,10 @@ export interface StudentProfile {
   email: string;
   degree: string;
   institution?: string;
+  naturalLanguageGoal?: string;
   factsConfirmed?: boolean;
   absentSkills?: string[];
+  currentYear?: number | null;
   graduationYear: number | null;
   skills: string[];
   rolesPreference: string[];
@@ -69,10 +92,14 @@ export interface StudentProfile {
   rawFilename?: string;
   branch?: string;
   projects?: string[];
+  experience?: string[];
+  certifications?: string[];
+  achievements?: string[];
   customPreferences?: string[];
   skillsPreference?: string[];
   gpa?: number;
   gpaScale?: number;
+  fieldEvidence?: Record<string, FieldEvidence>;
 }
 
 export interface TailoredPacket {
@@ -91,7 +118,16 @@ export interface TailoredPacket {
 
 export type ResumeIdentity = Pick<StudentProfile, 'name' | 'email' | 'degree' | 'branch' | 'graduationYear' | 'skills'>;
 
-export type ApplicationStatus = 'Saved' | 'Packet Approved' | 'Applied' | 'Shortlisted' | 'Interview' | 'Rejected';
+export type ApplicationStatus =
+  | 'Saved'
+  | 'Preparing'
+  | 'Packet Approved'
+  | 'Applied'
+  | 'Shortlisted'
+  | 'Interview'
+  | 'Offer'
+  | 'Rejected'
+  | 'Withdrawn';
 
 export interface TrackerItem {
   id: string;
@@ -133,6 +169,14 @@ export interface AgentProgressEvent {
   packets?: Record<string, TailoredPacket>;
   weightsVersion?: string;
   fallbackReason?: string | null;
+  sourceHealth?: SourceHealth[];
+  toolName?: string;
+  queries?: string[];
+  retrievedCount?: number;
+  duplicateCount?: number;
+  replanReason?: string;
+  durationMs?: number;
+  degradedMode?: boolean;
   error?: string;
 }
 
@@ -144,11 +188,14 @@ export interface ListingSource {
   description: string;
   requiredSkills: string[];
   stipend?: number;
+  stipendCurrency?: string;
   workMode?: 'remote' | 'hybrid' | 'on_site' | 'unknown';
   requiredSkillWeights?: Record<string, number>;
   eligibleYears: number[];
   branches: string[];
   deadlineDate: string | null;
+  postingDate?: string | null;
+  lastCheckedAt?: string;
   minGpa?: number;
   gpaScale?: number;
   url: string;

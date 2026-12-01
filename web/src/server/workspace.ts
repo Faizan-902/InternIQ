@@ -10,7 +10,7 @@ const packet = tailoredPacketSchema;
 const opportunity = opportunitySchema;
 const tracker = z.object({
   id: word, opportunityId: word, company: word, role: word,
-  status: z.enum(['Saved', 'Packet Approved', 'Applied', 'Shortlisted', 'Interview', 'Rejected']),
+  status: z.enum(['Saved', 'Preparing', 'Packet Approved', 'Applied', 'Shortlisted', 'Interview', 'Offer', 'Rejected', 'Withdrawn']),
   timestamp: date, deadline: word, notes: z.string().max(1000).optional(), confirmedAt: date.optional(),
   packetSnapshot: packet.optional(),
   appliedConfirmedAt: date.optional(),

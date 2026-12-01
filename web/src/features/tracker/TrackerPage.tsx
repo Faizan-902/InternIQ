@@ -6,7 +6,17 @@ import { exportDeadlineIcs } from '../../lib/reminders';
 import { useAppStore } from '../../store/useAppStore';
 import type { ApplicationStatus, TrackerItem } from '../../types';
 
-const statuses: ApplicationStatus[] = ['Saved', 'Packet Approved', 'Applied', 'Shortlisted', 'Interview', 'Rejected'];
+const statuses: ApplicationStatus[] = [
+  'Saved',
+  'Preparing',
+  'Packet Approved',
+  'Applied',
+  'Shortlisted',
+  'Interview',
+  'Offer',
+  'Rejected',
+  'Withdrawn',
+];
 type Pending = { item: TrackerItem; status?: ApplicationStatus };
 
 function TrackerNotes({ item }: { item: TrackerItem }) {

@@ -82,7 +82,7 @@ test('extracts university/institution, standalone CGPA, degree, branch, and grad
   assert.equal(profile.projects?.length, 1);
 });
 
-test('extracts IIT/NIT style institution and 4.0 scale GPA', () => {
+test('extracts IIT/NIT style institution and leaves ambiguous <=4 GPA scale undefined', () => {
   const resume = [
     'Priya Nair',
     'Education',
@@ -96,5 +96,60 @@ test('extracts IIT/NIT style institution and 4.0 scale GPA', () => {
   assert.equal(profile.branch, 'Computer Science');
   assert.equal(profile.graduationYear, 2026);
   assert.equal(profile.gpa, 3.85);
+  assert.equal(profile.gpaScale, undefined);
+});
+
+test('extracts explicit 4.0 scale GPA when denominator is stated', () => {
+  const resume = [
+    'Rohan Verma',
+    'Education',
+    'NIT Surathkal',
+    'B.Tech Information Technology, 2023 - 2027',
+    'GPA: 3.72 / 4.0',
+  ].join('\n');
+
+  const profile = extractProfileFromText(resume, 'rohan.pdf');
+  assert.equal(profile.institution, 'NIT Surathkal');
+  assert.equal(profile.gpa, 3.72);
   assert.equal(profile.gpaScale, 4);
+});
+
+test('extracts table-style B.Tech institution, 8.56/10.0 CGPA, skills and projects from user OCR layout', () => {
+  const resume = [
+    'Mohd Faizan Khan',
+    'faizan@example.com | +91 9876543210 | Bengaluru',
+    'EDUCATION',
+    'Year Exam Institute CGPA/Marks',
+    '2025-2029 Bachelor of Technology (Computer Science) Newton School of Technology, S-VYASA (Bengaluru) 8.56/10.0',
+    '2024 Intermediate (Class XII) St. Xavier Sr Sec School 71.4%',
+    '2022 Matriculation (Class X) St. Xavier High School 70.8%',
+    'SKILLS',
+    'Python, JavaScript, SQL, HTML, CSS, React, Node.js, PostgreSQL, Data Structures, Algorithms, Git, Docker',
+    'PROJECTS',
+    'PulseCheck - Full-Stack Health Monitoring App',
+    'ˆ Built real-time vitals dashboard with React and Node.js',
+    'SyncTone - Collaborative Audio Workspace',
+    'ˆ Implemented WebSocket state sync with PostgreSQL persistence',
+    'RELEVANT COURSEWORK',
+    'Operating Systems, DBMS, Computer Networks',
+    'CERTIFICATIONS',
+    'AWS Cloud Practitioner',
+  ].join('\n');
+
+  const profile = extractProfileFromText(resume, 'Resume.pdf');
+  assert.equal(profile.institution, 'Newton School of Technology, S-VYASA');
+  assert.equal(profile.degree, 'Bachelor of Technology');
+  assert.equal(profile.branch, 'Computer Science');
+  assert.equal(profile.graduationYear, 2029);
+  assert.equal(profile.gpa, 8.56);
+  assert.equal(profile.gpaScale, 10);
+  for (const skill of ['Python', 'JavaScript', 'SQL', 'React', 'Node.js', 'PostgreSQL', 'Git', 'Docker']) {
+    assert.ok(
+      profile.skills.some((s) => s.toLowerCase() === skill.toLowerCase()),
+      `Expected skill ${skill} in ${JSON.stringify(profile.skills)}`,
+    );
+  }
+  assert.ok(profile.projects.some((p) => p.includes('PulseCheck')));
+  assert.ok(profile.projects.some((p) => p.includes('SyncTone')));
+  assert.ok(!profile.projects.some((p) => p.includes('Operating Systems')));
 });

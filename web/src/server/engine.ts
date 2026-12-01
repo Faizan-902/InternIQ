@@ -9,7 +9,7 @@ export const opportunitySchema = z.object({
   scoreAvailable: z.boolean().optional(), eligible: z.enum(['ELIGIBLE', 'INELIGIBLE', 'UNKNOWN']),
   eligibilityReasons: words, scamSignal: z.boolean(), scamReason: text.optional(),
   riskEvidence: z.array(z.object({ code: text, severity: text, explanation: text, evidence_snippet: text })).max(30).optional(),
-  breakdown: z.object({ technical: z.number(), experience: z.number(), location: z.number() }),
+  breakdown: z.object({ technical: z.number().nullable(), experience: z.number().nullable(), location: z.number().nullable() }),
   missingSkills: words, matchedSkills: words.optional(), unknownSkills: words.optional(), evidenceCoverage: factor.optional(),
   factorScores: z.record(z.string(), factor).optional(), weightsUsed: z.record(z.string(), z.number()).optional(),
   weightsVersion: text.optional(), semanticBackend: text.nullable().optional(), embeddingRevision: text.nullable().optional(),

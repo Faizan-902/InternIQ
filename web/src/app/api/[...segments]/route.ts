@@ -3,7 +3,8 @@ import { ownedWorkspace, sameOrigin, readJson, RequestInputError } from '../../.
 import { fingerprint, sealPacket } from '../../../server/packetSeal';
 import { draftAuthoritative, rankAuthoritative } from '../../../server/engine';
 import { extractResume, sampleResume } from '../../../server/resume';
-import { importSources, mergeListings, packetSchema, runSchema } from '../../../server/portal';
+import { importSources, mergeListings, packetSchema, resolveListingFromSnapshot, runSchema } from '../../../server/portal';
+import { revalidateLiveListing } from '../../../server/jobBoards';
 import { reviewRun } from '../../../server/workflow/review';
 import { getPythonBackendUrl, getWorkspaceContext } from '../../../server/workflow/client';
 import { streamPythonGraph, streamVerificationDiscovery } from '../../../server/workflow/stream';
@@ -50,9 +51,15 @@ export async function GET(request: Request, { params }: Context) {
   }
   if (path === 'opportunities') {
     try {
+      const refresh = new URL(request.url).searchParams.get('refresh') === '1';
       const owner = await ownedWorkspace();
       const context = owner?.snapshot ? runSchema.parse(owner.snapshot) : { profile: emptyProfile, sources: [] };
-      return Response.json(await rankAuthoritative(context.profile, await mergeListings(context.sources)));
+      const listings = await mergeListings(context.sources, {
+        profile: context.profile,
+        refresh,
+        signal: request.signal,
+      });
+      return Response.json(await rankAuthoritative(context.profile, listings));
     } catch {
       return Response.json({ detail: 'Python verification is unavailable. Please retry later.' }, { status: 503 });
     }
@@ -87,8 +94,12 @@ export async function POST(request: Request, { params }: Context) {
     if (path === 'profile/upload') {
       const data = await request.formData();
       const file = data.get('file');
-      if (!(file instanceof File)) throw new Error('Choose a résumé to upload.');
-      return Response.json(await extractResume(file));
+      if (!(file instanceof File)) throw new RequestInputError('Choose a résumé to upload.', 422);
+      try {
+        return Response.json(await extractResume(file));
+      } catch (err) {
+        throw new RequestInputError(err instanceof Error ? err.message : 'Invalid résumé file.', 422);
+      }
     }
     if (path === 'profile/sample') return Response.json(await extractResume(await sampleResume()));
     if (path === 'sources/ingest') {
@@ -99,7 +110,21 @@ export async function POST(request: Request, { params }: Context) {
           description: z.string().max(4000).optional(),
         })
         .parse(await readJson(request, 600_000));
-      return Response.json({ sources: await importSources(input) });
+      try {
+        return Response.json({ sources: await importSources(input) });
+      } catch (err) {
+        throw new RequestInputError(err instanceof Error ? err.message : 'Invalid source input.', 422);
+      }
+    }
+    if (path === 'sources/check') {
+      const input = z
+        .object({
+          url: z.string().min(1).max(4000),
+          source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever']).optional(),
+          sourceRecordId: z.string().max(160).optional(),
+        })
+        .parse(await readJson(request, 50_000));
+      return Response.json(await revalidateLiveListing(input));
     }
     if (path === 'agent/run') {
       if (!sameOrigin(request)) throw new RequestInputError('Same-origin request required.', 403);
@@ -135,7 +160,7 @@ export async function POST(request: Request, { params }: Context) {
       if (fingerprint(stored.profile) !== fingerprint(profile)) {
         return Response.json({ detail: 'Save current profile facts before preparing a packet.' }, { status: 409 });
       }
-      const selected = (await mergeListings(stored.sources)).find((source) => source.id === opportunityId);
+      const selected = await resolveListingFromSnapshot(owner.snapshot, opportunityId);
       if (!selected) return Response.json({ detail: 'Listing unavailable.' }, { status: 404 });
       const edits =
         path === 'drafts/verify' ? { tailoredBullets: tailoredBullets ?? [], coverLetter: coverLetter ?? '' } : undefined;

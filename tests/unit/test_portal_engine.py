@@ -119,6 +119,38 @@ def test_edited_claims_are_audited_without_silent_repair(context):
     assert not edited["approved"]
 
 
+def test_live_ats_rolling_posting_without_deadline_is_eligible_when_no_other_unknowns(context):
+    profile, listing = context
+    listing.source = "greenhouse"
+    listing.deadlineDate = None
+    output = rank(RankRequest(profile=profile, listings=[listing]))["opportunities"][0]
+    assert output["eligible"] == "ELIGIBLE"
+    assert output["scoreAvailable"] is True
+    assert output["matchScore"] > 0
+    assert any("Open rolling posting" in r for r in output["eligibilityReasons"])
+    # Missing academic criteria still keeps it UNKNOWN even for live ATS feeds.
+    listing.minGpa = 8.0
+    listing.gpaScale = 10.0
+    output_unknown = rank(RankRequest(profile=profile, listings=[listing]))["opportunities"][0]
+    assert output_unknown["eligible"] == "UNKNOWN"
+    assert output_unknown["scoreAvailable"] is False
+
+
+def test_phd_and_high_school_roles_are_ineligible_for_btech_candidate(context):
+    profile, listing = context
+    profile.degree = "Bachelor of Technology"
+    listing.source = "greenhouse"
+    listing.deadlineDate = None
+
+    phd_listing = listing.model_copy(update={"id": "phd-1", "role": "PhD Intern, AI Applied Scientist (2027)"})
+    hs_listing = listing.model_copy(update={"id": "hs-1", "role": "High School Internship, Software Engineering (Summer 2027)"})
+
+    ranked = rank(RankRequest(profile=profile, listings=[phd_listing, hs_listing]))["opportunities"]
+    by_id = {item["id"]: item for item in ranked}
+    assert by_id["phd-1"]["eligible"] == "INELIGIBLE"
+    assert by_id["hs-1"]["eligible"] == "INELIGIBLE"
+
+
 def test_missing_gpa_scale_is_review_only(context):
     profile, listing = context
     listing.minGpa = 3
