@@ -1403,3 +1403,47 @@ def test_compiled_search_loop_graph_preserved(
     assert result["completion_status"] == "observed"
     assert result.get("drafts_map", {}) == {}
     assert result.get("ranked_listing_ids", []) == []
+
+
+def test_plan_node_uses_configured_llm_and_falls_back_safely(
+    monkeypatch,
+    grounded_profile,
+    sample_preference,
+):
+    """Verifies plan_node executes configured LLM planning, validates sources, tracks tokens, and falls back."""
+    import json
+    import agent.graph as graph_mod
+
+    class FakePlannerModel:
+        metadata = {"input_tokens": 120, "output_tokens": 45}
+
+        def __call__(self, prompt: str) -> str:
+            return json.dumps({
+                "target_sources": ["csv", "greenhouse"],
+                "queries": ["Machine Learning Engineer Intern", "Applied ML Intern"],
+                "rationale": "Tailored to candidate ML profile",
+            })
+
+    monkeypatch.setattr(graph_mod, "configured_planner_model", lambda: FakePlannerModel())
+
+    state = InternIQAgentState(
+        run_id="run_llm_plan_node",
+        preference=sample_preference,
+        profile=grounded_profile,
+    )
+    update = plan_node(state)
+    assert update["completion_status"] == "planned"
+    assert update["current_plan"]["planner_type"] == "llm"
+    assert update["current_plan"]["target_sources"] == ["manual_csv", "greenhouse"]
+    assert update["current_plan"]["filters"]["min_stipend"] == sample_preference.min_stipend
+    assert update["budget"].current_tokens == 165
+
+    # Simulate misconfigured / unavailable LLM provider falling back deterministically
+    def failing_config():
+        raise RuntimeError("unsupported_model_provider")
+
+    monkeypatch.setattr(graph_mod, "configured_planner_model", failing_config)
+    fallback_update = plan_node(state)
+    assert fallback_update["completion_status"] == "planned"
+    assert fallback_update["current_plan"]["planner_type"] == "deterministic_fallback"
+    assert fallback_update["current_plan"]["fallback_reason"] == "invalid_model_configuration"
