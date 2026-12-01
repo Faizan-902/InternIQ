@@ -37,6 +37,8 @@ web/
 │       ├── progress.ts           Executed graph node labels
 │       ├── stream.ts             Graph or stateless discovery stream
 │       └── review.ts             Owned run edits, fresh approval checks and resume
+├── src/lib/reminders.ts          Calendar (.ics) exports selected by the student
+├── src/lib/downloadResume.ts     Download helpers for reviewed documents
 ├── src/store/useAppStore.ts      Zustand working state; not an approval authority
 ├── src/types/index.ts            Shared frontend contracts
 └── tests/                        Adapter unit tests and HTTP integration checks

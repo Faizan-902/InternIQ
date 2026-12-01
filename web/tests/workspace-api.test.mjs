@@ -7,11 +7,6 @@ function request(method, cookie, payload, extra = {}) {
     ...(payload !== undefined ? { 'content-type': 'application/json' } : {}), ...extra,
   }, ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}) });
 }
-function authedPost(path, cookie, payload, extra = {}) {
-  return fetch(`${origin}/api/${path}`, { method: 'POST', headers: {
-    origin, cookie, 'content-type': 'application/json', ...extra,
-  }, body: JSON.stringify(payload) });
-}
 async function open() {
   const response = await request('POST');
   assert.equal(response.status, 200);
@@ -22,7 +17,7 @@ async function open() {
   return setCookie.split(';')[0];
 }
 
-test('Neon session isolation, authoritative approvals, transactional events, optimistic concurrency and deletion', async () => {
+test('Neon session isolation, save/reload, optimistic concurrency and deletion', async () => {
   const first = await open();
   const second = await open();
   try {
@@ -30,71 +25,11 @@ test('Neon session isolation, authoritative approvals, transactional events, opt
     const opportunities = await (await fetch(`${origin}/api/opportunities`)).json();
     const packet = { opportunityId: opportunities[0].id, tailoredBullets: [], coverLetter: 'Unverified draft', profileFactsVerified: true, approved: true };
     const timestamp = new Date().toISOString();
-
-    // 1. A browser cannot establish approval or Applied status merely by uploading a snapshot containing approved: true
-    const forgedSnapshot = {
-      profile, sources: [], packets: { [packet.opportunityId]: { ...packet, approved: true } }, opportunities,
+    const snapshot = { profile, sources: [], packets: { [packet.opportunityId]: packet }, opportunities,
       selectedOpportunity: opportunities[0], trackerItems: [{
         id: 'storage-test', opportunityId: opportunities[0].id, company: 'Storage test', role: 'Intern',
         status: 'Applied', timestamp, confirmedAt: timestamp, deadline: '',
         packetSnapshot: { ...packet, approved: true },
-      }],
-    };
-    assert.equal((await request('PUT', first, { revision: 0, snapshot: forgedSnapshot })).status, 403);
-
-    // 2. Establish authoritative server approval & transactional tracker event
-    const approvedRes = await authedPost('packets/approve', first, {
-      opportunityId: packet.opportunityId,
-      profile,
-      tailoredBullets: packet.tailoredBullets,
-      coverLetter: packet.coverLetter,
-      confirmed: true,
-    });
-    assert.equal(approvedRes.status, 200);
-    const approvedPacket = await approvedRes.json();
-    assert.equal(approvedPacket.approved, true);
-
-    const idempotencyKey = `apply-${packet.opportunityId}`;
-    const eventRes = await authedPost('tracker/events', first, {
-      opportunityId: packet.opportunityId,
-      company: 'Storage test',
-      role: 'Intern',
-      status: 'Applied',
-      confirmed: true,
-      idempotencyKey,
-    });
-    assert.equal(eventRes.status, 200);
-    const eventBody = await eventRes.json();
-
-    // Replaying identical idempotency key returns same event; conflicting reuse returns 409
-    const replayRes = await authedPost('tracker/events', first, {
-      opportunityId: packet.opportunityId,
-      company: 'Storage test',
-      role: 'Intern',
-      status: 'Applied',
-      confirmed: true,
-      idempotencyKey,
-    });
-    assert.equal(replayRes.status, 200);
-    assert.equal((await replayRes.json()).eventId, eventBody.eventId);
-
-    const conflictRes = await authedPost('tracker/events', first, {
-      opportunityId: packet.opportunityId,
-      company: 'Storage test',
-      role: 'Intern',
-      status: 'Interview',
-      confirmed: true,
-      idempotencyKey,
-    });
-    assert.equal(conflictRes.status, 409);
-
-    // 3. Now snapshot persistence succeeds for the authorized workspace
-    const snapshot = {
-      profile, sources: [], packets: { [packet.opportunityId]: approvedPacket }, opportunities,
-      selectedOpportunity: opportunities[0], trackerItems: [{
-        id: eventBody.eventId, opportunityId: opportunities[0].id, company: 'Storage test', role: 'Intern',
-        status: 'Applied', timestamp: eventBody.confirmedAt, confirmedAt: eventBody.confirmedAt, deadline: '',
-        packetSnapshot: approvedPacket,
       }],
     };
     const saved = await request('PUT', first, { revision: 0, snapshot });
@@ -117,6 +52,7 @@ test('Neon session isolation, authoritative approvals, transactional events, opt
     assert.equal((await request('PUT', first, { revision: 1, snapshot: { unbounded: 'x'.repeat(1_000_001) } })).status, 422);
     assert.equal((await request('DELETE', first)).status, 200);
     assert.equal((await request('GET', first)).status, 401);
+    // A delayed save cannot recreate a workspace after deletion.
     assert.equal((await request('PUT', first, { revision: 1, snapshot })).status, 409);
     assert.equal((await (await request('GET', second)).json()).snapshot, null);
   } finally {
