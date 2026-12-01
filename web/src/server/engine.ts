@@ -15,7 +15,7 @@ export const opportunitySchema = z.object({
   weightsVersion: text.optional(), semanticBackend: text.nullable().optional(), embeddingRevision: text.nullable().optional(),
   deadline: text, deadlineDate: text.nullable().optional(), applyUrl: text, portalVerified: z.boolean(),
   sourceChecked: z.boolean().optional(), employerLegitimacyGuaranteed: z.boolean().optional(),
-  sourceRecordId: z.string().max(160).optional(), canonicalUrl: text.optional(), retrievedAt: z.string().max(160).optional(),
+  sourceRecordId: z.string().max(160).optional(), canonicalUrl: text.optional(), retrievedAt: z.string().max(160).nullish().transform(value => value ?? undefined),
   description: text.optional(), source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever']).optional(), evidence: words.optional(),
 });
 export const tailoredPacketSchema = z.object({
