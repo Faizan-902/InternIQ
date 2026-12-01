@@ -4,7 +4,7 @@ import { PreferenceFields } from './PreferenceFields';
 import { Check, FileText } from 'lucide-react';
 import { addSource, uploadResume } from '../../lib/api/profile';
 import { runDiscovery } from '../../lib/api/discovery';
-import { useAppStore } from '../../store/useAppStore';
+import { INITIAL_PROFILE, useAppStore } from '../../store/useAppStore';
 
 export function ProfilePage() {
   const {
@@ -62,6 +62,15 @@ export function ProfilePage() {
     } finally {
       setImporting(false);
     }
+  };
+
+  const clearResume = () => {
+    setError('');
+    useAppStore.setState({
+      profile: { ...INITIAL_PROFILE },
+      packets: {},
+      activeRunId: null,
+    });
   };
 
   const validateAndConfirm = () => {
@@ -146,6 +155,16 @@ export function ProfilePage() {
         >
           Use Sample CS Student Resume
         </button>
+        {(profile.resumeParsed || profile.rawFilename || profile.name) && (
+          <button
+            type="button"
+            className="text-action"
+            disabled={uploading || agentRunning}
+            onClick={clearResume}
+          >
+            Remove résumé
+          </button>
+        )}
         <span
           className="apply-badge"
           data-color={profile.profileConfirmed ? 'green' : 'amber'}
