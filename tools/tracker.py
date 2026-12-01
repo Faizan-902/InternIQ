@@ -197,19 +197,20 @@ class ApplicationTracker:
                 )
             """)
 
-            # Additive migrations preserve legacy SQLite/Postgres databases.
-            migrations = (
-                ("profiles", "absent_skills_json", "TEXT NOT NULL DEFAULT '[]'"),
-                ("profiles", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
-                ("opportunities", "required_skill_weights_json", "TEXT NOT NULL DEFAULT '{}'"),
-                ("opportunities", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
-                ("drafts", "generation_metadata_json", "TEXT NOT NULL DEFAULT '{}'"),
-                ("drafts", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
-                ("drafts", "approved_at", "TEXT"),
-                ("tracker_events", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
-                ("feedback", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
-                ("audit_log", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
-            )
+        # Commit table creation before inspecting schema columns (important for Neon HTTP).
+        migrations = (
+            ("profiles", "absent_skills_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("profiles", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
+            ("opportunities", "required_skill_weights_json", "TEXT NOT NULL DEFAULT '{}'"),
+            ("opportunities", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
+            ("drafts", "generation_metadata_json", "TEXT NOT NULL DEFAULT '{}'"),
+            ("drafts", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
+            ("drafts", "approved_at", "TEXT"),
+            ("tracker_events", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
+            ("feedback", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
+            ("audit_log", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
+        )
+        with self.backend.transaction() as conn:
             for table_name, column_name, col_def in migrations:
                 columns = self.backend.table_columns(table_name)
                 if columns and column_name not in columns:

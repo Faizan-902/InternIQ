@@ -357,10 +357,25 @@ class WorkflowService:
 
     async def purge_workspace(self, workspace_id: str) -> list[str]:
         """Deletes all runs, checkpoints, and scoped FAISS vectors for workspace_id."""
+        scopes_to_purge: set[str] = {workspace_id}
         with self._runs_lock:
             for run_id, run in list(self.runs.items()):
-                if run.get("workspace_id") == workspace_id and run.get("status") in {"running", "resuming"}:
-                    raise HTTPException(409, "Wait for active workflow operations to finish before deletion")
+                if run.get("workspace_id") == workspace_id:
+                    if run.get("status") in {"running", "resuming"}:
+                        raise HTTPException(409, "Wait for active workflow operations to finish before deletion")
+                    if run.get("profile_id"):
+                        scopes_to_purge.add(run["profile_id"])
+
+        stored_profile = self.tracker.get_profile(workspace_id=workspace_id)
+        if stored_profile and stored_profile.profile_id:
+            scopes_to_purge.add(stored_profile.profile_id)
+        for stored_run in self.tracker.list_runs(workspace_id=workspace_id):
+            if stored_run.get("profile_id"):
+                scopes_to_purge.add(stored_run["profile_id"])
+        if hasattr(self.checkpointer, "list_workspace_runs"):
+            for ckpt_run in self.checkpointer.list_workspace_runs(workspace_id):
+                if ckpt_run.get("profile_id"):
+                    scopes_to_purge.add(ckpt_run["profile_id"])
 
         deleted_runs: list[str] = []
         if hasattr(self.checkpointer, "adelete_workspace"):
@@ -381,7 +396,8 @@ class WorkflowService:
                     if run_id not in deleted_runs:
                         deleted_runs.append(run_id)
 
-        self.memory_manager.delete_vector_scope(workspace_id)
+        for scope in scopes_to_purge:
+            self.memory_manager.delete_vector_scope(scope)
         return deleted_runs
 
     def stream(self, run_id: str, input_state: Any, *, lock_acquired: bool = False):

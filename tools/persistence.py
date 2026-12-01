@@ -261,10 +261,16 @@ def create_persistence_backend(
     database_url: str | None = None,
 ) -> SQLiteBackend | NeonPostgresBackend:
     """
-    Factory selecting NeonPostgresBackend when `database_url` (or INTERNIQ_DATABASE_URL
-    when using default path) is configured, preserving SQLiteBackend for local usage.
+    Factory selecting NeonPostgresBackend when `database_url` (or
+    INTERNIQ_DATABASE_URL / DATABASE_URL) is configured, preserving
+    SQLiteBackend for local usage.
     """
-    resolved_url = database_url or os.environ.get("INTERNIQ_DATABASE_URL") or None
+    resolved_url = (
+        database_url
+        or os.environ.get("INTERNIQ_DATABASE_URL")
+        or os.environ.get("DATABASE_URL")
+        or None
+    )
     if resolved_url and resolved_url.startswith(("postgres://", "postgresql://")):
         return NeonPostgresBackend(resolved_url)
     return SQLiteBackend(db_path=db_path)

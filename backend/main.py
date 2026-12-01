@@ -475,11 +475,12 @@ async def export_workspace(request: Request):
 async def delete_workspace(workspace_id: str):
     """Deletes workspace persistence rows, LangGraph checkpoints, and FAISS embeddings."""
     deleted_runs = await workflow_service.purge_workspace(workspace_id)
-    tracker.delete_all_user_data(workspace_id=workspace_id)
+    receipt = tracker.delete_workspace_with_receipt(workspace_id=workspace_id)
     return {
         "status": "deleted",
         "workspaceId": workspace_id,
         "deletedRuns": deleted_runs,
+        "deletionReceipt": receipt,
     }
 
 
@@ -488,11 +489,12 @@ async def wipe_profile_data(request: Request):
     """DPDP compliance: wipes workspace checkpoints, FAISS vectors, and database rows."""
     ws_id = extract_workspace_id(request)
     deleted_runs = await workflow_service.purge_workspace(ws_id)
-    tracker.delete_all_user_data(workspace_id=ws_id)
+    receipt = tracker.delete_workspace_with_receipt(workspace_id=ws_id)
     return {
         "status": "deleted",
         "workspaceId": ws_id,
         "deletedRuns": deleted_runs,
+        "deletionReceipt": receipt,
         "message": "Workspace data wiped successfully in compliance with DPDP regulations.",
     }
 

@@ -374,3 +374,13 @@ def test_complete_workspace_export_and_deletion_receipt(tmp_path):
     after_export = tracker.export_all_user_data(workspace_id=ws)
     for key in ("profiles", "preferences", "opportunities", "runs", "drafts", "approvals", "tracker_events", "feedback", "audit_log"):
         assert after_export[key] == []
+
+
+def test_create_persistence_backend_reads_standard_database_url(monkeypatch):
+    from tools.persistence import NeonPostgresBackend, create_persistence_backend
+
+    monkeypatch.delenv("INTERNIQ_DATABASE_URL", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@ep-cool.aws.neon.tech/interniq")
+    backend = create_persistence_backend(db_path=":memory:")
+    assert isinstance(backend, NeonPostgresBackend)
+    assert backend.endpoint == "https://ep-cool.aws.neon.tech/sql"

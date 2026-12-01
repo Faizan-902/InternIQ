@@ -431,3 +431,17 @@ def test_faiss_backed_index_persistence_and_verified_deletion(tmp_path):
     assert idx3.count() == 1
     assert idx3.get("opp_a") is None
     assert idx3.get("opp_c") is not None
+
+
+def test_memory_feedback_weights_isolated_across_workspaces(tmp_path):
+    """Feedback in one workspace never leaks into another workspace's computed ranking weights."""
+    mem = AgentMemoryManager(db_path=str(tmp_path / "ws_fb.db"))
+    mem.record_feedback("opp_1", "good_match", "Strong skills alignment", workspace_id="ws_alpha")
+
+    w_alpha, v_alpha = mem.compute_feedback_weights(workspace_id="ws_alpha")
+    w_beta, v_beta = mem.compute_feedback_weights(workspace_id="ws_beta")
+
+    assert v_alpha == "v1.0-feedback-1"
+    assert w_alpha["skills"] > 0.35
+    assert v_beta == "v1.0-default"
+    assert w_beta["skills"] == 0.35

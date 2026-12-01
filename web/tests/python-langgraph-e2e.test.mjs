@@ -127,11 +127,14 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
   assert.equal(rejectJson.recordedEventId, null);
 
   const trackerAfterReject = await fetch(`${pythonOrigin}/api/tracker/events`, {
-    headers: serviceKey ? { 'X-InternIQ-Service-Key': serviceKey } : {},
+    headers: {
+      'X-InternIQ-Workspace': 'anonymous',
+      ...(serviceKey ? { 'X-InternIQ-Service-Key': serviceKey } : {}),
+    },
   });
   assert.equal((await trackerAfterReject.json()).length, 0);
 
-  // 7. Run a second execution and approve -> records tracker event in Python SQLite
+  // 7. Run a second execution and approve -> records tracker event in Python SQLite under the workspace
   const run2 = await postJson('agent/run', { profile: confirmedProfile, sources });
   const events2 = (await run2.text())
     .trim()
@@ -155,9 +158,21 @@ test('Next.js <-> Python LangGraph real graph execution, edit re-verify, reject,
   assert.ok(approveJson.recordedEventId);
 
   const trackerAfterApprove = await fetch(`${pythonOrigin}/api/tracker/events`, {
-    headers: serviceKey ? { 'X-InternIQ-Service-Key': serviceKey } : {},
+    headers: {
+      'X-InternIQ-Workspace': 'anonymous',
+      ...(serviceKey ? { 'X-InternIQ-Service-Key': serviceKey } : {}),
+    },
   });
   assert.equal((await trackerAfterApprove.json()).length, 1);
+
+  // Separate workspace must remain isolated
+  const otherWorkspaceTracker = await fetch(`${pythonOrigin}/api/tracker/events`, {
+    headers: {
+      'X-InternIQ-Workspace': 'other-student-ws',
+      ...(serviceKey ? { 'X-InternIQ-Service-Key': serviceKey } : {}),
+    },
+  });
+  assert.equal((await otherWorkspaceTracker.json()).length, 0);
 
   // 8. Verify real LangGraph observe -> replan loop when roles do not immediately match
   const narrowProfile = {

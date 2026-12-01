@@ -151,9 +151,13 @@ def test_durable_checkpoint_restart_recovery_and_workspace_purge(tmp_path):
     assert '"recorded"' in resumed.text
     assert len(tracker2.get_events(workspace_id="ws_alice")) == 1
 
-    # Now purge workspace and verify old run checkpoints cannot be read or resumed
+    # Now purge workspace and verify old run checkpoints AND FAISS vectors cannot be read or resumed
     import asyncio
+    dim = service2.memory_manager.vector_index.dimension or 128
+    assert len(service2.memory_manager.vector_index.search([1.0] * dim, top_k=5, user_scope="p_alice")) <= 1
+    assert service2.memory_manager.vector_index.count() >= 1
     asyncio.run(service2.purge_workspace("ws_alice"))
+    assert service2.memory_manager.vector_index.count() == 0
     assert client2.get(f"/api/agent/runs/{run_id}", headers={"X-InternIQ-Workspace": "ws_alice"}).status_code == 404
     assert (
         client2.post(

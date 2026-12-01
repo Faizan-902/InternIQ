@@ -138,7 +138,11 @@ def rank_node(
 
     opted_in_feedback = bool(state.use_feedback_weights or constraints.get("use_feedback_weights"))
     if not custom_weights and opted_in_feedback and memory_manager is not None:
-        fb_weights, fb_version = memory_manager.compute_feedback_weights()
+        ws_id = getattr(state, "workspace_id", None) or "default"
+        try:
+            fb_weights, fb_version = memory_manager.compute_feedback_weights(workspace_id=ws_id)
+        except TypeError:
+            fb_weights, fb_version = memory_manager.compute_feedback_weights()
         if fb_version != "v1.0-default":
             custom_weights = fb_weights
             weights_version = fb_version
@@ -147,7 +151,7 @@ def rank_node(
         candidates, state.profile, state.preference, current_date=state.reference_date, custom_weights=custom_weights,
     )
     recorded_weights = dict(
-        custom_weights or {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.15, "deadline": 0.15}
+        custom_weights or {"skills": 0.35, "semantic_fit": 0.35, "preference_fit": 0.20, "deadline": 0.10}
     )
     return {
         "budget": new_budget,
@@ -264,7 +268,13 @@ def build_application_graph(
         update = validate_run(state)
         if update.get("completion_status") == "failed_validation":
             return update
-        applied_ids = memory.prepare_run(state.profile, state.preference, state.run_id)
+        ws_id = getattr(state, "workspace_id", None) or "default"
+        try:
+            applied_ids = memory.prepare_run(
+                state.profile, state.preference, state.run_id, workspace_id=ws_id
+            )
+        except TypeError:
+            applied_ids = memory.prepare_run(state.profile, state.preference, state.run_id)
         update["applied_listing_ids"] = sorted(applied_ids)
         return update
 
