@@ -22,6 +22,13 @@ from tools.fetchers.greenhouse import (
     strip_html_tags,
 )
 from tools.fetchers.lever import LeverConnector
+from tools.fetchers.sources import (
+    SourcePolicy,
+    get_source_readiness_summary,
+    get_source_register,
+    is_target_permitted,
+    validate_source_slug,
+)
 from tools.fetchers.url_import import import_url_opportunity
 from tools.fetchers.url_safety import is_ip_blocked, validate_safe_url
 from tools.schemas import Listing, WorkMode
@@ -149,15 +156,30 @@ def fetch_opportunities(
 ) -> list[Listing]:
     """
     High-level dispatcher for data ingestion.
-    Supports greenhouse, lever, and manual_csv.
+    Supports permitted live connectors (greenhouse, lever) and controlled CSV fallback.
+    Explicitly refuses unauthorized sources such as AICTE.
     """
     source_lower = source_id.lower().strip()
-    if source_lower == "greenhouse" and target_identifier:
+    if source_lower == "aicte":
+        return []
+    if source_lower == "greenhouse":
+        targets = [target_identifier] if target_identifier else list(get_source_register()["greenhouse"].configured_targets)
+        if not targets:
+            return []
         connector = GreenhouseConnector(timeout=timeout)
-        return connector.fetch_board_jobs(board_token=target_identifier)
-    elif source_lower == "lever" and target_identifier:
+        results: list[Listing] = []
+        for target in targets:
+            results.extend(connector.fetch_board_jobs(board_token=target))
+        return normalize_dedupe(results)
+    elif source_lower == "lever":
+        targets = [target_identifier] if target_identifier else list(get_source_register()["lever"].configured_targets)
+        if not targets:
+            return []
         connector = LeverConnector(timeout=timeout)
-        return connector.fetch_site_postings(site=target_identifier)
+        results = []
+        for target in targets:
+            results.extend(connector.fetch_site_postings(site=target))
+        return normalize_dedupe(results)
     elif source_lower in ("csv", "manual_csv") and csv_content:
         return import_csv(csv_content, source_id=source_id)
     return []
@@ -166,12 +188,17 @@ def fetch_opportunities(
 __all__ = [
     "GreenhouseConnector",
     "LeverConnector",
+    "SourcePolicy",
     "detect_work_mode",
     "fetch_opportunities",
+    "get_source_readiness_summary",
+    "get_source_register",
     "import_csv",
     "import_url_opportunity",
     "is_ip_blocked",
+    "is_target_permitted",
     "normalize_dedupe",
     "strip_html_tags",
     "validate_safe_url",
+    "validate_source_slug",
 ]

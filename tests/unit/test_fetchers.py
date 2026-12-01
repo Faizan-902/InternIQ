@@ -319,3 +319,43 @@ def test_url_import_streaming_limit_and_redirect_validation():
     assert err3 is None and listing3 is not None
     assert listing3.canonical_url == "https://careers.google.com/jobs/final"
     assert listing3.title == "ML Intern"
+
+
+def test_source_authorization_register_and_aicte_exclusion(monkeypatch):
+    from tools.fetchers import (
+        fetch_opportunities,
+        get_source_readiness_summary,
+        get_source_register,
+        is_target_permitted,
+    )
+
+    monkeypatch.delenv("INTERNIQ_GREENHOUSE_BOARDS", raising=False)
+    monkeypatch.delenv("INTERNIQ_LEVER_SITES", raising=False)
+
+    summary_pending = get_source_readiness_summary()
+    assert summary_pending["live_source_status"] == "pending_configuration"
+    assert summary_pending["csv_fallback_active"] is True
+    assert summary_pending["aicte_assumed"] is False
+    assert summary_pending["aicte_permitted"] is False
+
+    # AICTE is explicitly denied
+    ok_aicte, msg_aicte = is_target_permitted("aicte", "any-board")
+    assert not ok_aicte
+    assert "aicte" in msg_aicte.lower()
+    assert fetch_opportunities("aicte", "any-board") == []
+
+    # Invalid/injection slug rejected
+    ok_slug, _ = is_target_permitted("greenhouse", "../etc/passwd")
+    assert not ok_slug
+
+    # Configuring both permitted live sources marks live readiness met
+    monkeypatch.setenv("INTERNIQ_GREENHOUSE_BOARDS", "figma,stripe")
+    monkeypatch.setenv("INTERNIQ_LEVER_SITES", "netlify")
+    summary_ready = get_source_readiness_summary()
+    assert summary_ready["live_source_requirement_met"] is True
+    assert summary_ready["live_source_status"] == "ready"
+    reg = get_source_register()
+    assert reg["greenhouse"].configured_targets == ("figma", "stripe")
+    assert reg["lever"].configured_targets == ("netlify",)
+    assert reg["greenhouse"].submission_endpoint_excluded is True
+    assert reg["lever"].submission_endpoint_excluded is True
