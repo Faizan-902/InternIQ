@@ -2,14 +2,9 @@ import { PDFParse } from 'pdf-parse';
 import mammoth from 'mammoth';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import type { StudentProfile } from '../types';
+import { extractSkillsFromText } from './resumeSkills';
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const vocabulary = [
-  'Python', 'JavaScript', 'TypeScript', 'Java', 'C++', 'C#', 'Go', 'Rust', 'Kotlin', 'Swift', 'SQL',
-  'React', 'Next.js', 'Node.js', 'FastAPI', 'Django', 'Flask', 'HTML', 'CSS', 'Git', 'Linux', 'Docker',
-  'Kubernetes', 'AWS', 'Azure', 'GCP', 'PyTorch', 'TensorFlow', 'Pandas', 'NumPy', 'Machine Learning',
-  'Data Structures', 'Algorithms', 'PostgreSQL', 'MongoDB', 'Redis', 'REST API', 'LangGraph', 'FAISS',
-];
 
 const defaults = {
   rolesPreference: ['SDE Intern', 'AI / ML Intern'],
@@ -70,10 +65,7 @@ function profileFromText(text: string, name: string): StudentProfile {
     .match(/\b20\d{2}\s*[-–—to]+\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(20\d{2})\b/i)?.[1];
   const year = explicitYear || eduRangeYear;
   const gpa = text.match(/\b(?:CGPA|GPA)\s*:?\s*(\d+(?:\.\d+)?)\s*\/\s*(4(?:\.0)?|10(?:\.0)?)\b/i);
-  const skills = vocabulary.filter((skill) => {
-    const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?<![\\w+#])${escaped}(?![\\w+#])`, 'i').test(text);
-  });
+  const skills = extractSkillsFromText(text);
   const start = lines.findIndex((line) => /^projects?\s*:?$/i.test(line));
   const projects: string[] = [];
   if (start >= 0) {
