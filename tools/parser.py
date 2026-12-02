@@ -18,12 +18,12 @@ Guarantees:
 import io
 import re
 import zipfile
-from datetime import datetime
+from datetime import UTC, datetime
 
 import docx
 import pypdf
 
-from tools.schemas import Education, EvidenceFact, Profile, Project
+from tools.schemas import Education, EvidenceFact, Experience, Profile, Project
 
 # File limit: 10 MB
 MAX_RESUME_BYTES = 10 * 1024 * 1024
@@ -185,18 +185,18 @@ def extract_institution(text: str) -> str:
     for line in text.splitlines():
         for part in re.split(r"[,|;\t]", line):
             candidate = part.strip(" :,-•*\t")
-            if not candidate or "@" in candidate or re.search(r"https?://|www\.", candidate, re.I):
+            if not candidate or "@" in candidate or re.search(r"https?://|www\.", candidate, re.IGNORECASE):
                 continue
-            labelled = re.match(r"^(?:institution|university|college|alma mater)\s*:\s*(.+)$", candidate, re.I)
+            labelled = re.match(r"^(?:institution|university|college|alma mater)\s*:\s*(.+)$", candidate, re.IGNORECASE)
             if labelled:
                 candidate = labelled.group(1).strip()
             else:
-                candidate = re.split(r"\s+(?:at|from)\s+", candidate, flags=re.I)[-1].strip()
-                if any(re.search(pattern, candidate, re.I) for pattern, _ in DEGREE_PATTERNS):
+                candidate = re.split(r"\s+(?:at|from)\s+", candidate, flags=re.IGNORECASE)[-1].strip()
+                if any(re.search(pattern, candidate, re.IGNORECASE) for pattern, _ in DEGREE_PATTERNS):
                     continue
-                if not re.search(r"\b(?:University|Institute|College|Academy|School)\b", candidate, re.I) and not re.search(r"\b(?:IIT|IIIT|NIT)\b", candidate):
+                if not re.search(r"\b(?:University|Institute|College|Academy|School)\b", candidate, re.IGNORECASE) and not re.search(r"\b(?:IIT|IIIT|NIT)\b", candidate):
                     continue
-                if re.match(r"^(?:i|we|skills|projects|experience)\b", candidate, re.I):
+                if re.match(r"^(?:i|we|skills|projects|experience)\b", candidate, re.IGNORECASE):
                     continue
             if 3 <= len(candidate) <= 160 and re.search(r"[A-Za-z]", candidate):
                 return candidate
@@ -339,6 +339,83 @@ def extract_projects(text: str, skills: list[str]) -> list[Project]:
     return projects
 
 
+def extract_experience(text: str) -> list[Experience]:
+    """Extracts experience items only when an explicit Experience or Internships section exists."""
+    if not text.strip():
+        return []
+
+    section_match = re.search(
+        r"(?:^|\n)\s*(?:work\s+experience|internship\s+experience|internships|experience|employment)\s*(?::\s*([^\n]*))?\n([\s\S]*?)(?:\n\s*(?:academic\s+projects|key\s+projects|projects|education|skills|certifications|awards|languages|references)\b|$)",
+        text,
+        re.IGNORECASE,
+    )
+    if not section_match:
+        return []
+
+    header_org = (section_match.group(1) or "").strip()
+    body = section_match.group(2).strip()
+    lines = [
+        line.strip(" •-*–\t")
+        for line in body.splitlines()
+        if len(line.strip(" •-*–\t")) >= 4
+    ]
+    if not lines and not header_org:
+        return []
+
+    items: list[Experience] = []
+    if header_org:
+        role_line = lines[0] if lines else ""
+        period: str | None = None
+        role = role_line
+        if "|" in role_line:
+            left, right = role_line.split("|", 1)
+            role = left.strip()
+            period = right.strip() or None
+        desc = " ".join(lines[1:3]).strip()
+        items.append(
+            Experience(
+                organization=header_org[:1200],
+                role=role[:1200],
+                description=desc[:1200],
+                period=period[:1200] if period else None,
+            )
+        )
+        return items
+
+    for raw in lines[:6]:
+        org = ""
+        role = raw
+        period = None
+        period_match = re.search(r"\(([^()]{3,50})\)\s*$", raw)
+        cleaned = raw
+        if period_match:
+            period = period_match.group(1).strip()
+            cleaned = raw[: period_match.start()].strip()
+        if "|" in cleaned:
+            parts = [p.strip() for p in cleaned.split("|") if p.strip()]
+            if len(parts) >= 2:
+                org, role = parts[0], parts[1]
+            if len(parts) >= 3 and not period:
+                period = parts[2]
+        elif " — " in cleaned or " - " in cleaned:
+            sep = " — " if " — " in cleaned else " - "
+            left, right = cleaned.split(sep, 1)
+            org, role = left.strip(), right.strip()
+        elif " at " in cleaned.lower():
+            idx = cleaned.lower().index(" at ")
+            role = cleaned[:idx].strip()
+            org = cleaned[idx + 4 :].strip()
+        items.append(
+            Experience(
+                organization=org[:1200],
+                role=role[:1200],
+                description=raw[:1200],
+                period=period[:1200] if period else None,
+            )
+        )
+    return items
+
+
 def parse_profile(
     file_content: bytes,
     filename: str,
@@ -356,6 +433,7 @@ def parse_profile(
     education = extract_education(raw_text)
     skills = extract_skills(raw_text)
     projects = extract_projects(raw_text, skills)
+    experience = extract_experience(raw_text)
 
     extracted_facts: list[EvidenceFact] = []
 
@@ -444,6 +522,20 @@ def parse_profile(
             )
         )
 
+    for idx, exp in enumerate(experience):
+        label = " — ".join(part for part in (exp.role, exp.organization) if part) or exp.description[:120]
+        if label:
+            extracted_facts.append(
+                EvidenceFact(
+                    fact_id=f"{profile_id}_fact_exp_{idx}",
+                    fact_type="experience",
+                    text=f"Experience: {label}",
+                    source_doc=filename,
+                    confidence=0.85,
+                    confirmed_by_user=False,
+                )
+            )
+
     return Profile(
         confirmed_by_user=False,
         profile_id=profile_id,
@@ -453,6 +545,7 @@ def parse_profile(
         education=education,
         skills=skills,
         projects=projects,
+        experience=experience,
         confirmed_facts=extracted_facts,
-        updated_at=datetime.utcnow(),
+        updated_at=datetime.now(UTC),
     )

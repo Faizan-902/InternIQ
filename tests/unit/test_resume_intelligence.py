@@ -220,3 +220,91 @@ def test_quote_extraction_does_not_turn_unconfirmed_skill_into_supported_claim()
         .status
         == ClaimStatus.SUPPORTED
     )
+
+
+def test_rules_parser_extracts_unconfirmed_experience_parity():
+    profile = parse_profile(DOCUMENT.encode(), "synthetic.txt", profile_id="student")
+    assert len(profile.experience) == 1
+    assert profile.experience[0].organization == "Example Labs"
+    assert profile.experience[0].role == "Software Intern"
+    assert profile.experience[0].period == "June 2025"
+    exp_facts = [f for f in profile.confirmed_facts if f.fact_type == "experience"]
+    assert len(exp_facts) == 1
+    assert exp_facts[0].confirmed_by_user is False
+
+
+def test_blank_pdf_triggers_explicit_ocr_boundary_in_ai_extractor():
+    writer = PdfWriter()
+    writer.add_blank_page(width=595, height=842)
+    buf = io.BytesIO()
+    writer.write(buf)
+    with pytest.raises(ModelFailure, match="resume_text_unavailable_ocr_required"):
+        extract_profile_ai(
+            buf.getvalue(),
+            "scanned_only.pdf",
+            "student",
+            consent_to_hosted_processing=True,
+            model=Model(payload()),
+        )
+
+
+def test_diverse_docx_multi_section_extraction_with_quote_grounding():
+    document = docx.Document()
+    document.add_paragraph("Priya Nair")
+    document.add_paragraph("priya.nair@example.edu | +91 9811122233")
+    tbl = document.add_table(rows=2, cols=2)
+    tbl.cell(0, 0).text = "B.Tech in Information Technology"
+    tbl.cell(0, 1).text = "National Institute of Technology Surat"
+    tbl.cell(1, 0).text = "CGPA: 9.1 / 10"
+    tbl.cell(1, 1).text = "Expected graduation 2027"
+    document.add_paragraph("Skills: Python, FastAPI, PostgreSQL")
+    document.add_paragraph("Experience")
+    document.add_paragraph("FinStack Corp — Backend Intern (May 2025 – July 2025)")
+    document.add_paragraph("Projects")
+    document.add_paragraph("OrderFlow: Built async service with FastAPI and PostgreSQL.")
+    buf = io.BytesIO()
+    document.save(buf)
+
+    raw_bytes = buf.getvalue()
+    rules = parse_profile(raw_bytes, "priya.docx", profile_id="priya")
+    assert rules.full_name == "Priya Nair"
+    assert rules.education[0].cgpa == 9.1 and rules.education[0].max_cgpa == 10.0
+    assert "FastAPI" in rules.skills
+    assert len(rules.experience) == 1
+    assert rules.experience[0].organization == "FinStack Corp"
+    assert rules.experience[0].period == "May 2025 – July 2025"
+
+    # Fabricated experience role outside document text must fail quote verification
+    bad_payload = {
+        "full_name": field("Priya Nair"),
+        "email": field("priya.nair@example.edu"),
+        "phone": field("+91 9811122233"),
+        "education": [
+            {
+                "institution": field("National Institute of Technology Surat"),
+                "degree": field("B.Tech"),
+                "branch": field("Information Technology"),
+                "graduation_year": field("2027", "Expected graduation 2027"),
+                "gpa": field("9.1", "CGPA: 9.1 / 10"),
+                "grading_scale": field("10", "CGPA: 9.1 / 10"),
+            }
+        ],
+        "skills": [field("FastAPI", "Skills: Python, FastAPI, PostgreSQL")],
+        "projects": [],
+        "experience": [
+            {
+                "organization": field("FinStack Corp"),
+                "role": field("Principal Architect"),
+                "description": field("Invented role"),
+                "period": field("May 2025 – July 2025"),
+            }
+        ],
+    }
+    with pytest.raises(ModelFailure, match="resume_evidence_mismatch"):
+        extract_profile_ai(
+            raw_bytes,
+            "priya.docx",
+            "priya",
+            consent_to_hosted_processing=True,
+            model=Model(bad_payload),
+        )
