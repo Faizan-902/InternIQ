@@ -282,3 +282,120 @@ def test_workflow_survives_backend_restart_and_isolates_workspaces(tmp_path):
     assert '"recorded"' in resumed.text
     assert len(tracker2.get_events(workspace_id="ws_student_1")) == 1
     assert len(tracker2.get_events(workspace_id="ws_student_2")) == 0
+
+
+def test_role_specific_ats_packet_matrix_and_claim_audit(tmp_path):
+    """P05: Role-specific ATS drafting, ungrounded edit block, reject=0, save_draft, and update_tracker."""
+    tracker = ApplicationTracker(str(tmp_path / "matrix.db"))
+    service = WorkflowService(tracker)
+    app = FastAPI()
+    app.include_router(service.router)
+
+    deadline = (datetime.utcnow().date() + timedelta(days=15)).isoformat()
+    ml_listing = {
+        "listing_id": "gh_ml_1",
+        "source_id": "greenhouse",
+        "source_record_id": "101",
+        "canonical_url": "https://boards.greenhouse.io/example/jobs/101",
+        "title": "Machine Learning Intern",
+        "organization": "AlphaAI",
+        "description": "Build PyTorch and Python models.",
+        "deadline": deadline,
+        "required_skills": ["Python", "PyTorch"],
+    }
+    be_listing = {
+        "listing_id": "lv_be_1",
+        "source_id": "lever",
+        "source_record_id": "202",
+        "canonical_url": "https://jobs.lever.co/example/202",
+        "title": "Backend API Intern",
+        "organization": "BetaCloud",
+        "description": "Build FastAPI and PostgreSQL services.",
+        "deadline": deadline,
+        "required_skills": ["Python", "SQL"],
+    }
+    profile = {
+        "profile_id": "p_matrix",
+        "full_name": "Samriddhi Raj",
+        "email": "sam@example.edu",
+        "skills": ["Python", "PyTorch", "SQL"],
+        "confirmed_by_user": True,
+    }
+    pref = {"profile_id": "p_matrix", "target_roles": ["Machine Learning Intern", "Backend API Intern"]}
+
+    with TestClient(app) as client:
+        # 1. Start multi-role ATS run
+        run_res = client.post(
+            "/api/agent/run",
+            headers={"X-InternIQ-Workspace": "ws_matrix"},
+            json={"profile": profile, "preference": pref, "listings": [ml_listing, be_listing], "max_packets": 2},
+        )
+        assert run_res.status_code == 200
+        events = [json.loads(line[6:]) for line in run_res.text.splitlines() if line.startswith("data: ")]
+        review = events[-1]
+        assert review["type"] == "approval_required"
+        packets = review["review"]["packets"]
+        assert set(packets.keys()) == {"gh_ml_1", "lv_be_1"}
+        assert "AlphaAI" in packets["gh_ml_1"]["cover_letter"]
+        assert "BetaCloud" in packets["lv_be_1"]["cover_letter"]
+        assert packets["gh_ml_1"]["cover_letter"] != packets["lv_be_1"]["cover_letter"]
+        run_id = review["runId"]
+
+        # 2. Ungrounded claim edit bumps version -> 2 and fails verification; approval blocked (approval_expired)
+        bad_edit = client.post(
+            f"/api/agent/runs/{run_id}/edit",
+            headers={"X-InternIQ-Workspace": "ws_matrix"},
+            json={
+                "opportunity_id": "gh_ml_1",
+                "tailored_bullets": ["Led 42 production deployments across 99 regions."],
+                "cover_letter": packets["gh_ml_1"]["cover_letter"],
+                "profile_id": "p_matrix",
+            },
+        )
+        assert bad_edit.status_code == 200 and bad_edit.json()["profileFactsVerified"] is False
+        assert bad_edit.json()["version"] == 2
+
+        # 3. Stale version rejected cleanly
+        stale = client.post(
+            f"/api/agent/runs/{run_id}/resume",
+            headers={"X-InternIQ-Workspace": "ws_matrix"},
+            json={"run_id": run_id, "opportunity_id": "gh_ml_1", "user_decision": "approve", "action": "save_draft", "packet_version": 1, "profile_id": "p_matrix"},
+        )
+        assert stale.status_code == 409
+
+        # 4. Reject leaves zero tracker events
+        rejected = client.post(
+            f"/api/agent/runs/{run_id}/resume",
+            headers={"X-InternIQ-Workspace": "ws_matrix"},
+            json={"run_id": run_id, "opportunity_id": "gh_ml_1", "user_decision": "reject", "action": "save_draft", "packet_version": 2, "profile_id": "p_matrix"},
+        )
+        assert rejected.status_code == 200
+        assert len(tracker.get_events(workspace_id="ws_matrix")) == 0
+
+        # 5. Selected-packet prepare_packet -> repair -> approve update_tracker records Applied event
+        prep_res = client.post(
+            "/api/agent/run",
+            headers={"X-InternIQ-Workspace": "ws_matrix"},
+            json={"operation": "prepare_packet", "profile": profile, "preference": {"profile_id": "p_matrix"}, "listings": [be_listing], "max_packets": 1},
+        )
+        prep_events = [json.loads(line[6:]) for line in prep_res.text.splitlines() if line.startswith("data: ")]
+        prep_run = prep_events[-1]["runId"]
+        good_edit = client.post(
+            f"/api/agent/runs/{prep_run}/edit",
+            headers={"X-InternIQ-Workspace": "ws_matrix"},
+            json={
+                "opportunity_id": "lv_be_1",
+                "tailored_bullets": ["My skills include Python, SQL."],
+                "cover_letter": "Dear Hiring Team at BetaCloud,\n\nMy skills include Python, SQL.\n\nSincerely,\nSamriddhi Raj",
+                "profile_id": "p_matrix",
+            },
+        )
+        assert good_edit.status_code == 200 and good_edit.json()["profileFactsVerified"] is True
+        approved = client.post(
+            f"/api/agent/runs/{prep_run}/resume",
+            headers={"X-InternIQ-Workspace": "ws_matrix"},
+            json={"run_id": prep_run, "opportunity_id": "lv_be_1", "user_decision": "approve", "action": "update_tracker", "packet_version": 2, "profile_id": "p_matrix"},
+        )
+        assert approved.status_code == 200 and '"recorded"' in approved.text
+        events_saved = tracker.get_events(workspace_id="ws_matrix")
+        assert len(events_saved) == 1 and events_saved[0]["event_type"] == "applied"

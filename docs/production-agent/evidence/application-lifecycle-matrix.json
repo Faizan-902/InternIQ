@@ -1,0 +1,14 @@
+{
+  "role_specific_packets_generated": [
+    "gh_ml_1",
+    "lv_be_1"
+  ],
+  "distinct_cover_letters": true,
+  "ungrounded_edit_version": 2,
+  "ungrounded_edit_verified": false,
+  "stale_version_status": 409,
+  "events_after_reject": 0,
+  "repaired_edit_verified": true,
+  "events_after_approve": 1,
+  "final_event_type": "applied"
+}
