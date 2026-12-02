@@ -105,3 +105,14 @@ tests/unit/test_tracker.py::test_dpdp_full_deletion PASSED
 
 ============================== 50 passed in 6.98s ==============================
 ```
+
+---
+
+## 4. Production Hardening & December 2026 Release Reconciliation (`P02`, `R01`, `P04`, `R02`, `R04`, `R05`)
+
+- **`R01` Original Links & Custom Greenhouse Domain Binding:** Implemented SSRF-safe public HTTPS redirect validation (`allow_any_public_https` in `tools/fetchers/url_safety.py`, `resolve_aggregator_to_original_url()` in `tools/fetchers/application_url.py` & `web/src/server/atsVerification.ts`), tracking-parameter stripping, `?gh_jid=` / `INTERNIQ_GREENHOUSE_CUSTOM_DOMAINS` resolution, and two-way custom-domain HTTPS HTML binding (`hasTwoWayGreenhouseBinding` / `verify_custom_greenhouse_domain()`) setting positive `employer_identity_verified=True` only when the custom host confirms the Greenhouse board/posting.
+- **`P02` Authorized Live Discovery:** Documented Remotive API terms (`github.com/remotive-com/remote-jobs-api`, intentionally held disabled with `REMOTIVE_ENABLED=0` & `REMOTIVE_TERMS_ACKNOWLEDGED=0`), Adzuna credential requirements (`ADZUNA_APP_ID` / `ADZUNA_APP_KEY`, absent locally -> `not_configured`), AICTE exclusion, and live read-only `GreenhouseConnector` checks (`vercel` 84 listings `status=ok`, `stripe` & `cloudflare` cleanly bounded by the `5 MB` limit) in `docs/SOURCE_AUTHORIZATION_REGISTER.md` and `docs/production-agent/evidence/P02_LIVE_DISCOVERY_VERIFICATION.md`.
+- **`P04` Resume Intelligence & OCR Scope:** Added deterministic `extract_experience()` parity to `tools/parser.py`, expanded multi-layout DOCX/PDF/quote-grounding regression tests (`tests/unit/test_resume_intelligence.py`), and documented OCR out-of-scope handling (`ModelFailure("resume_text_unavailable_ocr_required")`) in `docs/production-agent/evidence/P04_RESUME_VERIFICATION.md`.
+- **`R02` Hosted Neon Privacy & Retention Cascades (Joint with Samriddhi):** Applied live Neon migrations (`001`–`003`), verified trigger `interniq_fixed_session_expiry` enforces `workspace_identity_and_expiry_are_immutable` and synthetic expired workspace deletion cascades cleanly across all dependent tables, added `.github/workflows/retention.yml`, and verified built route guardrails (`docs/production-agent/evidence/R02_NEON_PRIVACY_VERIFICATION.md`).
+- **Final Verification Totals:** Full Python suite **`490 / 490 PASSED`**, Next.js unit tests **`54 / 54 PASSED`** (`tsc --noEmit`, `eslint`, and `next build` clean), and benchmark evaluation (`eval/results/evaluation_report.md`: `42/42` eligibility, `20/20` tasks, `10/10` failures, `0/100` unsupported claims).
+- **Explicit Open External Dependencies:** `R04` consented student paired timings & independent human résumé/relevance annotations (`docs/research_collection/`), live `ADZUNA_APP_ID`/`ADZUNA_APP_KEY`, hosted LLM gateway billing/API key, and live cloud dashboard deployment rollout checks on Vercel/Render.
