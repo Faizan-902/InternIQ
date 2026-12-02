@@ -205,6 +205,7 @@ def resolve_and_validate_url(
     *,
     allow_local_fixtures: bool = False,
     approved_hosts: Iterable[str] | None = None,
+    allow_any_public_https: bool = False,
     resolve_fn: Callable[[str, int], list[Any]] | None = None,
 ) -> tuple[ValidatedTarget | None, str | None]:
     """
@@ -242,7 +243,9 @@ def resolve_and_validate_url(
         if hostname in FORBIDDEN_HOSTNAMES or any(hostname.endswith(sfx) for sfx in FORBIDDEN_SUFFIXES):
             return None, f"Access to internal hostname '{hostname}' is forbidden."
 
-    if not is_approved_host(hostname, approved_hosts=approved_hosts, allow_local_fixtures=allow_local_fixtures):
+    if not allow_any_public_https and not is_approved_host(
+        hostname, approved_hosts=approved_hosts, allow_local_fixtures=allow_local_fixtures
+    ):
         return None, f"Hostname '{hostname}' is not in the approved host allowlist."
 
     port = parsed.port
@@ -295,6 +298,7 @@ def validate_safe_url(
     url: str,
     allow_local_fixtures: bool = False,
     approved_hosts: Iterable[str] | None = None,
+    allow_any_public_https: bool = False,
     resolve_fn: Callable[[str, int], list[Any]] | None = None,
 ) -> tuple[bool, str | None]:
     """
@@ -307,6 +311,7 @@ def validate_safe_url(
         url,
         allow_local_fixtures=allow_local_fixtures,
         approved_hosts=approved_hosts,
+        allow_any_public_https=allow_any_public_https,
         resolve_fn=resolve_fn,
     )
     return (target is not None), err
@@ -341,6 +346,7 @@ def safe_stream_get_typed(
     client: httpx.Client | None = None,
     allow_local_fixtures: bool = False,
     approved_hosts: Iterable[str] | None = None,
+    allow_any_public_https: bool = False,
     resolve_fn: Callable[[str, int], list[Any]] | None = None,
     timeout: float = 8.0,
     max_bytes: int = MAX_STREAM_BYTES,
@@ -359,6 +365,7 @@ def safe_stream_get_typed(
             current_url,
             allow_local_fixtures=allow_local_fixtures,
             approved_hosts=approved_hosts,
+            allow_any_public_https=allow_any_public_https,
             resolve_fn=resolve_fn,
         )
         if validated is None:

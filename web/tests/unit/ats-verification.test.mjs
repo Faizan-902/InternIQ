@@ -9,7 +9,7 @@ const urlHelper = dataUrl(compile(await readFile(new URL('../../src/server/appli
 const source = compile(await readFile(new URL('../../src/server/atsVerification.ts', import.meta.url), 'utf8'))
   .replace("'zod'", JSON.stringify(import.meta.resolve('zod')))
   .replace("'./applicationUrl'", JSON.stringify(urlHelper));
-const { inspectAtsListing, resolveAtsReference } = await import(dataUrl(source));
+const { inspectAtsListing, resolveAtsReference, resolveAggregatorToOriginalUrl } = await import(dataUrl(source));
 const id = '01234567-89ab-cdef-0123-456789abcdef';
 const gh = 'https://job-boards.greenhouse.io/synthetic/jobs/123';
 const lever = `https://jobs.lever.co/synthetic/${id}`;
@@ -83,4 +83,59 @@ test('Lever requires its matching hostedUrl, not an invented or unrelated applic
   for (const hostedUrl of [undefined, 'https://example.com/apply', lever.replace('synthetic', 'other'), lever.replace('jobs.lever.co', 'jobs.eu.lever.co')]) {
     assert.equal((await inspectAtsListing(lever, async () => ({ ok: true, data: { ...data, hostedUrl } }))).status, 'unknown');
   }
+});
+
+test('custom Greenhouse domain binds two-way with ?gh_jid= and positively verifies employer identity', async () => {
+  const customUrl = 'https://careers.synthetic.io/openings?gh_jid=123';
+  const ref = resolveAtsReference(customUrl, { customDomains: { 'careers.synthetic.io': 'synthetic' } });
+  assert.equal(ref?.api, 'https://boards-api.greenhouse.io/v1/boards/synthetic/jobs/123');
+  assert.equal(ref?.customHost, 'careers.synthetic.io');
+
+  const verified = await inspectAtsListing(
+    customUrl,
+    async () => ({ ok: true, data: { ...ghJob, absolute_url: customUrl } }),
+    {
+      customDomains: { 'careers.synthetic.io': 'synthetic' },
+      fetchHtml: async () => ({
+        ok: true,
+        status: 200,
+        finalUrl: customUrl,
+        text: '<script src="https://boards.greenhouse.io/embed/job_board?for=synthetic"></script><div>gh_jid=123</div>',
+      }),
+    },
+  );
+  assert.equal(verified.status, 'active');
+  assert.equal(verified.employerIdentityVerified, true);
+  assert.ok(verified.domainVerificationEvidence?.some((item) => item.includes('careers.synthetic.io')));
+
+  const rejected = await inspectAtsListing(
+    customUrl,
+    async () => ({ ok: true, data: { ...ghJob, absolute_url: customUrl } }),
+    {
+      customDomains: { 'careers.synthetic.io': 'synthetic' },
+      fetchHtml: async () => ({
+        ok: true,
+        status: 200,
+        finalUrl: customUrl,
+        text: '<html><body>Unrelated career site without Greenhouse embed</body></html>',
+      }),
+    },
+  );
+  assert.equal(rejected.employerIdentityVerified, false);
+});
+
+test('aggregator URL resolution strips tracking params and resolves direct employer links', async () => {
+  const res = await resolveAggregatorToOriginalUrl(
+    'https://www.adzuna.in/land/ad/123?utm_source=test',
+    async () => ({ ok: true, status: 200, finalUrl: `${gh}?utm_medium=agg`, text: '<html></html>' }),
+  );
+  assert.equal(res.isAggregator, true);
+  assert.equal(res.verifiedOriginal, true);
+  assert.equal(res.resolvedUrl, gh);
+
+  const stuck = await resolveAggregatorToOriginalUrl(
+    'https://www.adzuna.in/land/ad/456',
+    async () => ({ ok: true, status: 200, finalUrl: 'https://www.adzuna.in/details/456', text: '<html></html>' }),
+  );
+  assert.equal(stuck.verifiedOriginal, false);
 });

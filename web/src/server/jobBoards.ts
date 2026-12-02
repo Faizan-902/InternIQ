@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isPublicApplicationReference } from './applicationUrl';
-import { inspectAtsListing } from './atsVerification';
+import { inspectAtsListing, probePublicHtml } from './atsVerification';
 import {
   detectWorkMode,
   extractEligibleBranches,
@@ -360,7 +360,9 @@ export async function revalidateLiveListing(input: {
   source?: ListingSource['source'];
   sourceRecordId?: string;
 }) {
-  const inspection = await inspectAtsListing(input.url, fetchJsonWithRetry);
+  const inspection = await inspectAtsListing(input.url, fetchJsonWithRetry, {
+    fetchHtml: probePublicHtml,
+  });
   // Return only public verification evidence, not the provider's raw job body.
   const evidence = { ...inspection };
   delete evidence.job;

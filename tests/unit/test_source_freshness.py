@@ -131,3 +131,76 @@ def test_unsupported_references_do_not_map_to_an_api(value):
     ("2026-02-30", None), ("20270101", None), ("2027-01-01garbage", None), ("2027-01-01Tgarbage", None)])
 def test_only_explicit_iso_deadlines_are_read(value, expected):
     assert explicit_application_deadline(value) == expected
+
+
+def test_custom_greenhouse_domain_two_way_verification(source_snapshot, monkeypatch):
+    listing, payload = source_snapshot
+    custom_url = "https://careers.synthetic.io/openings?gh_jid=123"
+    listing = listing.model_copy(update={"listing_id": "gh_synthetic_123", "canonical_url": custom_url})
+    payload = {**payload, "absolute_url": custom_url}
+    monkeypatch.setenv("INTERNIQ_GREENHOUSE_CUSTOM_DOMAINS", "careers.synthetic.io=synthetic")
+
+    def handle(request):
+        if request.url.host == "boards-api.greenhouse.io":
+            return httpx.Response(200, json=payload)
+        if request.url.host == "careers.synthetic.io":
+            return httpx.Response(200, text='<script src="https://boards.greenhouse.io/embed/job_board?for=synthetic"></script><div data-gh_jid="123">gh_jid=123</div>')
+        pytest.fail(f"Unexpected host {request.url.host}")
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        result = check_source_freshness(listing, client=client, resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert result.status == "matched"
+    assert result.employer_identity_verified is True
+    assert result.resolved_canonical_url == custom_url
+    assert any("Verified two-way custom Greenhouse binding" in item for item in result.domain_verification_evidence)
+
+
+def test_custom_greenhouse_domain_mismatch_is_rejected(source_snapshot, monkeypatch):
+    listing, payload = source_snapshot
+    custom_url = "https://careers.synthetic.io/openings?gh_jid=123"
+    listing = listing.model_copy(update={"listing_id": "gh_synthetic_123", "canonical_url": custom_url})
+    payload = {**payload, "absolute_url": custom_url}
+    monkeypatch.setenv("INTERNIQ_GREENHOUSE_CUSTOM_DOMAINS", "careers.synthetic.io=synthetic")
+
+    def handle(request):
+        if request.url.host == "boards-api.greenhouse.io":
+            return httpx.Response(200, json=payload)
+        return httpx.Response(200, text="<html><body>Unrelated company career page</body></html>")
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        result = check_source_freshness(listing, client=client, resolve_fn=public_dns, sleep_fn=lambda _: None)
+    assert result.status == "changed"
+    assert result.employer_identity_verified is False
+
+
+def test_aggregator_redirect_resolves_safely_and_blocks_private_hops():
+    from tools.fetchers.application_url import resolve_aggregator_to_original_url
+
+    def handle(request):
+        if request.url.host == "www.adzuna.in":
+            return httpx.Response(302, headers={"location": "https://job-boards.greenhouse.io/synthetic/jobs/123?utm_source=adzuna"})
+        if request.url.host == "job-boards.greenhouse.io":
+            return httpx.Response(200, text="<html>Posting</html>")
+        pytest.fail(f"Unexpected host {request.url.host}")
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        res = resolve_aggregator_to_original_url(
+            "https://www.adzuna.in/land/ad/123?utm_campaign=spring",
+            client=client,
+            resolve_fn=public_dns,
+        )
+    assert res.is_aggregator is True
+    assert res.verified_original is True
+    assert res.resolved_url == "https://job-boards.greenhouse.io/synthetic/jobs/123"
+
+    def ssrf_handle(request):
+        return httpx.Response(302, headers={"location": "https://127.0.0.1/internal"})
+
+    with httpx.Client(transport=httpx.MockTransport(ssrf_handle)) as client:
+        blocked = resolve_aggregator_to_original_url(
+            "https://www.adzuna.in/land/ad/999",
+            client=client,
+            resolve_fn=public_dns,
+        )
+    assert blocked.verified_original is False
+    assert blocked.resolved_url is None

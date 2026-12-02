@@ -226,3 +226,32 @@ def test_query_cache_shares_responses_and_quotas_across_instances(tmp_path):
     finally:
         instance_a.close()
         instance_b.close()
+
+
+def test_search_opportunities_resolves_original_url_when_enabled(configured, monkeypatch):
+    from tools.fetchers.application_url import UrlResolutionResult
+
+    monkeypatch.setattr(
+        "tools.fetchers.job_search.resolve_aggregator_to_original_url",
+        lambda url, *, client=None: UrlResolutionResult(
+            source_url=url,
+            resolved_url="https://job-boards.greenhouse.io/synthetic/jobs/123",
+            is_aggregator=True,
+            verified_original=True,
+            reason="Resolved aggregator link safely to non-aggregator host 'job-boards.greenhouse.io'.",
+        ),
+    )
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda r: httpx.Response(200, json={"results": [source_response()]})
+        )
+    ) as client:
+        result = search_opportunities(
+            SearchQuery(query="Python internship"),
+            client=client,
+            cache=configured,
+            resolve_original_urls=True,
+        )
+    assert result.status == "ok"
+    assert result.listings[0].canonical_url == "https://job-boards.greenhouse.io/synthetic/jobs/123"
+    assert any("job-boards.greenhouse.io" in ev for ev in result.listings[0].source_evidence)

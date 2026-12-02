@@ -19,7 +19,10 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
-from tools.fetchers.application_url import is_public_https_reference
+from tools.fetchers.application_url import (
+    is_public_https_reference,
+    resolve_aggregator_to_original_url,
+)
 from tools.fetchers.greenhouse import strip_html_tags
 from tools.schemas import Listing, WorkMode
 
@@ -181,7 +184,11 @@ _https_url = is_public_https_reference
 
 
 def search_opportunities(
-    request: SearchQuery, *, client=None, cache=None
+    request: SearchQuery,
+    *,
+    client=None,
+    cache=None,
+    resolve_original_urls: bool = False,
 ) -> SearchResult:
     remotive = request.provider == "remotive"
     result = SearchResult(
@@ -313,12 +320,21 @@ def search_opportunities(
                     (item.get("location") or {}).get("display_name", "Unspecified")
                 )
             )
+            canonical_url = source_url
+            url_notice = "Source-returned aggregator link; original employer URL and identity remain unverified."
+            if resolve_original_urls:
+                resolution = resolve_aggregator_to_original_url(
+                    source_url, client=client
+                )
+                if resolution.verified_original and resolution.resolved_url:
+                    canonical_url = resolution.resolved_url
+                    url_notice = resolution.reason
             result.listings.append(
                 Listing(
                     listing_id=f"{request.provider}_{source_id}",
                     source_id=request.provider,
                     source_record_id=source_id,
-                    canonical_url=source_url,
+                    canonical_url=canonical_url,
                     title=title,
                     organization=organization,
                     description=description,
@@ -328,7 +344,7 @@ def search_opportunities(
                     source_evidence=[
                         result.attribution,
                         result.freshness_notice,
-                        "Source-returned aggregator link; original employer URL and identity remain unverified.",
+                        url_notice,
                     ],
                     retrieved_at=datetime.now(UTC),
                     content_hash=hashlib.sha256(
