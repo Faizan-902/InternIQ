@@ -31,7 +31,7 @@ from tools.eligibility import check_eligibility
 from tools.fetchers import import_csv, normalize_dedupe
 from tools.fetchers.url_safety import validate_safe_url
 from tools.parser import parse_profile
-from tools.llm import ModelFailure
+from tools.llm import HOSTED_PROVIDERS, ModelFailure
 from tools.runtime import configured_provider, production_mode
 from tools.ranker import score_opportunity
 from tools.scam_check import check_scam_signals
@@ -283,7 +283,7 @@ async def upload_resume(request: Request, file: UploadFile = File(...), hosted_p
         extraction_metadata = {"backend": "rules", "requires_confirmation": True}
         extraction_warnings = []
         field_evidence = {}
-        if production_mode() or configured_provider() in {"vercel", "openai", "openai_compatible"}:
+        if production_mode() or configured_provider() in HOSTED_PROVIDERS:
             from tools.resume_intelligence import extract_profile_ai
             extraction = await run_in_threadpool(extract_profile_ai, content, filename,
                 _workspace_profile_id(ws_id), consent_to_hosted_processing=hosted_processing_consent)

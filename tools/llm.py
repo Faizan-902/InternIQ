@@ -164,13 +164,18 @@ class OllamaDraftModel:
                 client.close()
 
 
+HOSTED_PROVIDERS = frozenset(
+    {"vercel", "openai", "openai_compatible", "gemini", "groq", "openrouter"}
+)
+
+
 def configured_draft_model():
     provider = configured_provider()
     if provider in {"deterministic", "mock", "none", ""}:
         if production_mode():
             raise ModelFailure("deterministic_production_mode_forbidden")
         return None
-    if provider in {"vercel", "openai", "openai_compatible"}:
+    if provider in HOSTED_PROVIDERS:
         from tools.hosted_llm import HostedDraftModel
         return HostedDraftModel.from_env()
     if provider != "ollama":
@@ -245,7 +250,7 @@ def configured_planner_model():
         if production_mode():
             raise ModelFailure("deterministic_production_mode_forbidden")
         return None
-    if provider in {"vercel", "openai", "openai_compatible"}:
+    if provider in HOSTED_PROVIDERS:
         from tools.hosted_llm import HostedPlannerModel
         return HostedPlannerModel.from_env()
     if provider != "ollama":

@@ -171,3 +171,54 @@ def test_hosted_identity_and_usage_are_not_invented_when_absent(missing):
 
     with pytest.raises(ModelFailure, match="model_identity_or_usage_unavailable"):
         model(HostedDraftModel, handler)("confirmed evidence")
+
+
+@pytest.mark.parametrize(
+    "provider,env_var,expected_host",
+    [
+        ("gemini", "GEMINI_API_KEY", "generativelanguage.googleapis.com"),
+        ("groq", "GROQ_API_KEY", "api.groq.com"),
+        ("openrouter", "OPENROUTER_API_KEY", "openrouter.ai"),
+        ("openai", "OPENAI_API_KEY", "api.openai.com"),
+        ("vercel", "AI_GATEWAY_API_KEY", "ai-gateway.vercel.sh"),
+    ],
+)
+def test_alternative_hosted_provider_presets_from_env(monkeypatch, provider, env_var, expected_host):
+    from urllib.parse import urlparse
+    from tools.hosted_llm import HostedModel, hosted_provider_status
+
+    for key in (
+        "AI_GATEWAY_API_KEY",
+        "VERCEL_OIDC_TOKEN",
+        "OPENAI_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GROQ_API_KEY",
+        "OPENROUTER_API_KEY",
+        "LLM_API_KEY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    monkeypatch.setenv("INTERNIQ_RUNTIME_MODE", "production")
+    monkeypatch.setenv("LLM_PROVIDER", provider)
+    monkeypatch.setenv("LLM_MODEL", "verified-model-v1")
+    monkeypatch.setenv(env_var, "synthetic-test-secret")
+
+    status = hosted_provider_status()
+    assert status["ready"] is True
+    assert status["provider"] == provider
+    assert status["endpoint_host"] == expected_host
+
+    configured = HostedModel.from_env()
+    assert urlparse(configured.base_url).hostname == expected_host
+    assert configured.provider == provider
+    assert configured_draft_model().provider == provider
+
+
+def test_unsupported_hosted_provider_fails_closed(monkeypatch):
+    from tools.hosted_llm import HostedModel
+
+    monkeypatch.setenv("LLM_PROVIDER", "unknown_cloud")
+    monkeypatch.setenv("LLM_MODEL", "any")
+    with pytest.raises(ModelFailure, match="unsupported_model_provider"):
+        HostedModel.from_env()

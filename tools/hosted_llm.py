@@ -22,6 +22,95 @@ from tools.llm import DraftOutput, ModelFailure, PlanOutput
 
 PROMPT_VERSION = "interniq-hosted-evidence-v1"
 
+HOSTED_PROVIDER_PRESETS: dict[str, dict[str, object]] = {
+    "vercel": {
+        "base_url": "https://ai-gateway.vercel.sh/v1",
+        "key_envs": ("AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN"),
+    },
+    "openai": {
+        "base_url": "https://api.openai.com/v1",
+        "key_envs": ("OPENAI_API_KEY", "LLM_API_KEY"),
+    },
+    "gemini": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "key_envs": ("GEMINI_API_KEY", "GOOGLE_API_KEY", "LLM_API_KEY"),
+    },
+    "groq": {
+        "base_url": "https://api.groq.com/openai/v1",
+        "key_envs": ("GROQ_API_KEY", "LLM_API_KEY"),
+    },
+    "openrouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "key_envs": ("OPENROUTER_API_KEY", "LLM_API_KEY"),
+    },
+}
+
+DEFAULT_ALLOWED_HOSTED_HOSTS = frozenset(
+    {
+        "api.openai.com",
+        "ai-gateway.vercel.sh",
+        "generativelanguage.googleapis.com",
+        "api.groq.com",
+        "openrouter.ai",
+    }
+)
+
+
+def hosted_provider_status() -> dict[str, object]:
+    """Return secret-free hosted AI readiness diagnostics for health/ops endpoints."""
+    from tools.runtime import configured_provider, production_mode
+
+    provider = configured_provider()
+    model = os.getenv("LLM_MODEL", "").strip()
+    if provider in {"deterministic", "mock", "none", ""}:
+        return {
+            "provider": provider or "deterministic",
+            "mode": "deterministic",
+            "ready": not production_mode(),
+            "credentials_configured": False,
+            "model_configured": False,
+            "reason": "deterministic_production_mode_forbidden" if production_mode() else None,
+        }
+    if provider == "ollama":
+        return {
+            "provider": "ollama",
+            "mode": "local_ollama",
+            "ready": bool(model),
+            "credentials_configured": True,
+            "model_configured": bool(model),
+            "reason": None if model else "local_model_missing",
+        }
+    preset = HOSTED_PROVIDER_PRESETS.get(provider)
+    key_envs = preset["key_envs"] if preset else ("LLM_API_KEY", "OPENAI_API_KEY")
+    has_key = any(bool(os.getenv(k, "").strip()) for k in key_envs)
+    base_url = (
+        str(preset["base_url"])
+        if preset
+        else os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
+    )
+    host = urlparse(base_url).hostname or ""
+    allowed = DEFAULT_ALLOWED_HOSTED_HOSTS | {
+        name.strip().lower()
+        for name in os.getenv("LLM_ALLOWED_HOSTS", "").split(",")
+        if name.strip()
+    }
+    host_allowed = host in allowed and base_url.startswith("https://")
+    ready = bool(model) and has_key and host_allowed
+    reason = None
+    if not host_allowed:
+        reason = "invalid_hosted_model_endpoint"
+    elif not has_key or not model:
+        reason = "hosted_model_credentials_or_model_missing"
+    return {
+        "provider": provider,
+        "mode": "hosted",
+        "ready": ready,
+        "credentials_configured": has_key,
+        "model_configured": bool(model),
+        "endpoint_host": host or None,
+        "reason": reason,
+    }
+
 
 def strict_schema(model: type[BaseModel]) -> dict:
     """Convert Pydantic defaults to the strict provider schema subset."""
@@ -56,7 +145,7 @@ class HostedModel:
 
     def __post_init__(self):
         parsed = urlparse(self.base_url)
-        allowed = {"api.openai.com", "ai-gateway.vercel.sh"} | {
+        allowed = set(DEFAULT_ALLOWED_HOSTED_HOSTS) | {
             name.strip().lower()
             for name in os.getenv("LLM_ALLOWED_HOSTS", "").split(",")
             if name.strip()
@@ -89,13 +178,16 @@ class HostedModel:
 
     @classmethod
     def from_env(cls, *, client=None):
-        provider = os.getenv("LLM_PROVIDER", "vercel").lower()
-        if provider == "vercel":
-            key = os.getenv("AI_GATEWAY_API_KEY") or os.getenv("VERCEL_OIDC_TOKEN")
-            base = "https://ai-gateway.vercel.sh/v1"
-        else:
+        provider = os.getenv("LLM_PROVIDER", "vercel").strip().lower()
+        preset = HOSTED_PROVIDER_PRESETS.get(provider)
+        if preset:
+            key = next((os.getenv(k) for k in preset["key_envs"] if os.getenv(k)), None)
+            base = str(preset["base_url"])
+        elif provider == "openai_compatible":
             key = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY")
             base = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
+        else:
+            raise ModelFailure("unsupported_model_provider")
         try:
             return cls(
                 model=os.getenv("LLM_MODEL", ""),
@@ -106,6 +198,8 @@ class HostedModel:
                 max_output_tokens=int(os.getenv("LLM_MAX_OUTPUT_TOKENS", "1200")),
                 client=client,
             )
+        except ModelFailure:
+            raise
         except (ValueError, TypeError):
             raise ModelFailure("invalid_hosted_model_configuration") from None
 
