@@ -28,6 +28,7 @@ export function buildWorkflowPayload(
   );
   const pyProfile = {
     profile_id: profileId,
+    confirmed_by_user: confirmed,
     full_name: profile.name || 'Student',
     email: profile.email || '',
     education:
@@ -39,7 +40,7 @@ export function buildWorkflowPayload(
               institution: profile.institution || '',
               graduation_year: profile.graduationYear ?? null,
               cgpa: profile.gpa,
-              max_cgpa: profile.gpaScale ?? 10.0,
+              max_cgpa: profile.gpaScale ?? null,
               is_verified: true,
             },
           ]
@@ -47,6 +48,7 @@ export function buildWorkflowPayload(
     skills: confirmed ? profile.skills : [],
     absent_skills: confirmed ? profile.absentSkills ?? [] : [],
     projects,
+    experience: confirmed ? (profile.experience ?? []).map((description) => ({ description, organization: '', role: '' })) : [],
     confirmed_facts: [],
   };
 
@@ -114,7 +116,9 @@ export function buildOpportunitiesFromState(
   eligibilityMap: Record<string, RawRecord>,
   riskMap: Record<string, RawRecord[]>,
   scoresMap: Record<string, RawRecord>,
+  rankedListingIds: string[] = [],
 ): InternshipOpportunity[] {
+  const rankedOrder = new Map(rankedListingIds.map((id, index) => [id, index]));
   return sourceListings
     .map((src) => {
       const elig = eligibilityMap[src.id];
@@ -203,7 +207,7 @@ export function buildOpportunitiesFromState(
           ...explanations,
           ...(src.sourceEvidence ?? []),
           ...(verified && src.source !== 'catalog'
-            ? ['Source checked; employer legitimacy is not guaranteed — verify on the official portal.']
+            ? ['URL format checked; live availability and employer identity require independent verification.']
             : []),
         ],
       };
@@ -212,7 +216,10 @@ export function buildOpportunitiesFromState(
       (a, b) =>
         Number(a.scamSignal) - Number(b.scamSignal) ||
         Number(a.eligible !== 'ELIGIBLE') - Number(b.eligible !== 'ELIGIBLE') ||
-        b.matchScore - a.matchScore,
+        (rankedOrder.has(a.id) && rankedOrder.has(b.id)
+          ? rankedOrder.get(a.id)! - rankedOrder.get(b.id)!
+          : (b.scoreAvailable ? Number(scoresMap[b.id]?.total_score) : -1)
+            - (a.scoreAvailable ? Number(scoresMap[a.id]?.total_score) : -1)),
     );
 }
 
@@ -228,7 +235,7 @@ export function mergeDiscoveredListings(
     if (!id || byId.has(id)) continue;
     const canonicalUrl = typeof item.canonical_url === 'string' ? item.canonical_url : '';
     const srcRaw = typeof item.source_id === 'string' ? item.source_id : 'url';
-    const source: ListingSource['source'] = (['greenhouse', 'lever', 'csv', 'url', 'catalog'].includes(srcRaw)
+    const source: ListingSource['source'] = (['greenhouse', 'lever', 'csv', 'url', 'catalog', 'adzuna', 'remotive'].includes(srcRaw)
       ? srcRaw
       : 'url') as ListingSource['source'];
     byId.set(id, {
@@ -255,6 +262,17 @@ export function mergeDiscoveredListings(
   return Array.from(byId.values());
 }
 
+export function mapSourceVerification(value: unknown): TailoredPacket['sourceVerification'] {
+  if (!value || typeof value !== 'object') return undefined;
+  const item = value as RawRecord;
+  if (!['matched', 'changed', 'unknown', 'manual_unverified'].includes(String(item.status)) ||
+      typeof item.reason !== 'string' || typeof item.checked_at !== 'string' ||
+      !Number.isFinite(Date.parse(item.checked_at)) || item.employer_identity_verified !== false ||
+      item.status === 'matched' && (typeof item.digest !== 'string' || !/^[a-f0-9]{64}$/.test(item.digest))) return undefined;
+  return { status: item.status as NonNullable<TailoredPacket['sourceVerification']>['status'],
+    reason: item.reason.slice(0, 1000), checkedAt: item.checked_at, employerIdentityVerified: false };
+}
+
 export function buildPacketsMap(
   rawPackets: Record<string, RawRecord>,
   runId: string,
@@ -274,6 +292,7 @@ export function buildPacketsMap(
       approved: Boolean(draft.approved_at),
       version: typeof draft.version === 'number' ? draft.version : 1,
       runId,
+      sourceVerification: mapSourceVerification(pkt.source_verification),
       generationMetadata: (pkt.generation_metadata ?? draft.generation_metadata) as Record<string, unknown> | undefined,
       claims: Array.isArray(auditSummary.audited_claims)
         ? auditSummary.audited_claims.map((raw) => {

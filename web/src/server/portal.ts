@@ -28,17 +28,20 @@ export const profileSchema = z.object({
   experience: z.array(safeText).max(15).optional(),
   certifications: z.array(word).max(20).optional(),
   achievements: z.array(safeText).max(15).optional(),
+  fieldEvidence: z.record(z.string().max(80), z.object({ snippet: z.string().max(2000), confidence: z.enum(['high', 'medium', 'low']) })).optional(),
+  extractionMetadata: z.object({ backend: z.string().max(100), provider: z.string().max(100).optional(), actual_model: z.string().max(160).optional() }).passthrough().optional(),
+  extractionWarnings: z.array(z.string().max(1000)).max(6).optional(),
   rawFilename: word.optional(),
   customPreferences: words.optional(), skillsPreference: words.optional(),
-  gpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(10).optional(),
+  gpa: z.number().min(0).max(100).optional(), gpaScale: z.number().min(1).max(100).optional(),
 });
 const sourceSchema = z.object({
   id: word, company: word, role: word, location: word, description: safeText, requiredSkills: words,
   eligibleYears: z.array(z.number().int()).max(20), branches: words, deadlineDate: dateText,
   requiredSkillWeights: z.record(z.string().max(160), z.number().positive().finite()).optional(),
-  minGpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(10).optional(),
+  minGpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(100).optional(),
   stipend: z.number().nonnegative().optional(), workMode: z.enum(['remote', 'hybrid', 'on_site', 'unknown']).optional(),
-  url: safeText, source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever']),
+  url: safeText, source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive']),
   sourceRecordId: word.optional(), canonicalUrl: safeText.optional(), retrievedAt: word.optional(),
   sourceEvidence: z.array(safeText).max(20).optional(),
 });
@@ -92,7 +95,7 @@ export async function importSources(input: { url?: string; csv_text?: string; de
       sourceRecordId: job?.sourceRecordId ?? createHash('sha256').update(url.href).digest('hex').slice(0, 12),
       retrievedAt,
       sourceEvidence: [
-        `Source checked (${sourceKind}) at ${retrievedAt}.`,
+        `Source imported (${sourceKind}) at ${retrievedAt}; live availability unverified.`,
         'HTTPS URL syntax and risk heuristics checked; employer legitimacy is not guaranteed.',
       ],
     })];
@@ -126,7 +129,7 @@ export async function importSources(input: { url?: string; csv_text?: string; de
       deadlineDate: row.deadline && dateMs(row.deadline) !== null ? row.deadline : null,
       url: canonicalUrl, canonicalUrl, source: 'csv', sourceRecordId: recordId, retrievedAt,
       sourceEvidence: [
-        `Source checked (CSV import, record ${recordId}) at ${retrievedAt}.`,
+        `CSV imported (record ${recordId}) at ${retrievedAt}; live availability unverified.`,
         'CSV syntax and risk heuristics checked; employer legitimacy is not guaranteed.',
       ],
       requiredSkills: split(row.required_skills),

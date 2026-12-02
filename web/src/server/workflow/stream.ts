@@ -1,5 +1,5 @@
 import { fetchLiveDiscovery } from '../catalog';
-import { importSources, mergeListings } from '../portal';
+import { importSources } from '../portal';
 import { rankAuthoritative } from '../engine';
 import { sealPacket } from '../packetSeal';
 import { getWorkspaceContext } from './client';
@@ -22,39 +22,16 @@ export function streamVerificationDiscovery(
       };
       try {
         const started = Date.now();
-        const goalNote = profile.naturalLanguageGoal?.trim()
-          ? ` | Goal: "${profile.naturalLanguageGoal.trim().slice(0, 120)}"`
-          : '';
-        record(
-          '01 PERCEIVE',
-          'Perception Agent',
-          `Parsed ${profile.skills.length} skills, ${profile.degree || 'degree'}, ${profile.rolesPreference.length} target roles${goalNote}.`,
-        );
         const live = await fetchLiveDiscovery({ profile, signal });
         const listings = Array.from(
           new Map([...sources.filter((s) => s.source !== 'catalog'), ...live.listings].map((s) => [s.canonicalUrl || s.url || s.id, s])).values(),
         );
-        record('02 PLAN', 'Discovery Planner', `Planned live discovery across ${live.sourceHealth.length} dynamic feeds & ATS boards (${live.cached ? '5m cache' : 'live fetch'}).`, {
-          sourceHealth: live.sourceHealth,
+        record('03 ACT', 'Public feed preview', `Retrieved ${listings.length} feed/import records. This preview does not run the AI planner or approval workflow.`, {
+          retrievedCount: listings.length, sourceHealth: live.sourceHealth,
         });
-        record('03 ACT', 'Live Discovery Agent', `Fetched ${listings.length} real-time openings across dynamically discovered companies (SimplifyJobs, Arbeitnow, Greenhouse, Lever, and user imports).`, {
-          retrievedCount: listings.length,
-          sourceHealth: live.sourceHealth,
-        });
-        record('04 OBSERVE', 'Normalizer Agent', `Normalized and deduplicated ${listings.length} live records with provenance.`);
         const opportunities = await rankAuthoritative(profile, listings);
-        const flagged = opportunities.filter((item) => item.scamSignal).length;
-        const eligibleCount = opportunities.filter((item) => item.eligible === 'ELIGIBLE').length;
-        record('05 VET', 'Eligibility & Risk Agent', `Verified ${eligibleCount} eligible openings and flagged ${flagged} risk signals via Python rules.`);
-        record('06 RANK', 'Ranking Agent', `Ranked ${opportunities.length} opportunities using Python ranker_v2.`, {
-          durationMs: Date.now() - started,
-        });
-        record('07 GENERATE', 'Packet Agent', 'Select any eligible opening to generate a grounded, claim-verified application packet.');
-        record('08 APPROVE', 'Human Approval Gate', 'Explicit student confirmation is required before applying or recording.');
-        record('09 RECORD', 'Tracker Agent', `Discovery complete: ${eligibleCount} eligible roles ready for review.`, {
-          opportunities,
-          sourceHealth: live.sourceHealth,
-          durationMs: Date.now() - started,
+        record('06 RANK', 'Python verification preview', `Checked and scored ${opportunities.length} records. Employer legitimacy and continued availability are not guaranteed.`, {
+          opportunities, sourceHealth: live.sourceHealth, durationMs: Date.now() - started, status: 'preview_complete',
         });
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Discovery could not finish.';
@@ -83,28 +60,40 @@ export async function streamPythonGraph(
   profile: StudentProfile,
   sources: ListingSource[],
   signal: AbortSignal,
+  reconnectRunId?: string,
+  operation: 'discover' | 'prepare_packet' = 'discover',
 ) {
   const ctx = await getWorkspaceContext();
-  const payload = buildWorkflowPayload(profile, await mergeListings(sources), ctx.workspaceId);
+  const payload = buildWorkflowPayload(profile, sources.filter(source => source.source !== 'catalog'), ctx.workspaceId);
   const verifiedPackets = (rawPackets: Record<string, Record<string, unknown>>, runId: string, drafts: Record<string, Record<string, unknown>>) => {
     const mapped = buildPacketsMap(rawPackets, runId, drafts);
     for (const [id, packet] of Object.entries(mapped)) {
-      const listing = payload.sourceListings.find(item => item.id === id);
+      const listing = mergeDiscoveredListings(payload.sourceListings, discoveredPythonListings).find(item => item.id === id);
       if (listing) mapped[id] = sealPacket(ctx.owner.id, profile, listing, packet);
     }
     return mapped;
   };
-  const upstream = await fetch(`${pythonUrl}/api/agent/run`, {
-    method: 'POST',
+  if (reconnectRunId) {
+    const statusResponse = await fetch(`${pythonUrl}/api/agent/runs/${encodeURIComponent(reconnectRunId)}`, {
+      headers: ctx.headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const status = await statusResponse.json();
+    if (!statusResponse.ok || status.profileId !== payload.profile.profile_id) throw Error('This run is unavailable or belongs to an earlier profile revision.');
+  }
+  const upstream = reconnectRunId ? await fetch(`${pythonUrl}/api/agent/runs/${encodeURIComponent(reconnectRunId)}/events`, {
+    headers: ctx.headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(150000)]),
+  }) : await fetch(`${pythonUrl}/api/agent/run`, {
+    method: 'POST', cache: 'no-store', redirect: 'error',
     headers: { 'Content-Type': 'application/json', ...ctx.headers },
     body: JSON.stringify({
+      operation,
       profile: payload.profile,
       preference: payload.preference,
       listings: payload.listings,
-      max_packets: payload.max_packets,
+      max_packets: operation === 'prepare_packet' ? 1 : payload.max_packets,
       use_feedback_weights: payload.use_feedback_weights,
     }),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(35_000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(150_000)]),
   });
 
   if (!upstream.ok || !upstream.body) {
@@ -118,9 +107,10 @@ export async function streamPythonGraph(
   let scoresMap: Record<string, Record<string, unknown>> = {};
   let draftsMap: Record<string, Record<string, unknown>> = {};
   let packetsMap: Record<string, Record<string, unknown>> = {};
+  let rankedListingIds: string[] = [];
   let discoveredPythonListings: unknown[] = [];
   let emittedOpportunities = false;
-  let lastRunId = '';
+  let lastRunId = reconnectRunId || upstream.headers.get('x-interniq-run-id') || '';
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -134,28 +124,40 @@ export async function streamPythonGraph(
           const records = buffer.split('\n\n');
           buffer = records.pop() || '';
           for (const rec of records) {
-            if (!rec.startsWith('data: ')) continue;
-            const raw = JSON.parse(rec.slice(6)) as Record<string, unknown>;
+            const dataLine = rec.split('\n').find(line => line.startsWith('data: '));
+            if (!dataLine) continue;
+            const raw = JSON.parse(dataLine.slice(6)) as Record<string, unknown>;
             if (typeof raw.runId === 'string') lastRunId = raw.runId;
 
+            if (raw.type === 'queued' || raw.type === 'worker_started') {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify(createPortalProgressEvent(String(raw.type), { ...raw, runId: lastRunId }))}\n\n`));
+              continue;
+            }
             if (raw.type === 'error') {
               controller.enqueue(
-                encoder.encode(`data: ${JSON.stringify({ error: raw.message || 'Workflow execution failed.' })}\n\n`),
+                encoder.encode(`data: ${JSON.stringify({ error: raw.message || 'Workflow execution failed.', runId: lastRunId })}\n\n`),
               );
               continue;
             }
 
             if (raw.type === 'progress') {
               const node = String(raw.step || 'unknown');
+              if (typeof raw.completion_status === 'string' && raw.completion_status.startsWith('failed_')) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: 'AI workflow stopped before completion. Check model and source configuration.', runId: lastRunId })}\n\n`));
+                continue;
+              }
               if (node === 'act' && Array.isArray(raw.listings)) {
                 discoveredPythonListings = raw.listings;
               }
-              if (node === 'vet') {
+              if (raw.eligibility_map) {
                 eligibilityMap = (raw.eligibility_map as Record<string, Record<string, unknown>>) || {};
+              }
+              if (raw.risk_map) {
                 riskMap = (raw.risk_map as Record<string, Record<string, unknown>[]>) || {};
               }
               if (node === 'rank') {
                 scoresMap = (raw.scores_map as Record<string, Record<string, unknown>>) || {};
+                rankedListingIds = Array.isArray(raw.ranked_listing_ids) ? raw.ranked_listing_ids.filter((id): id is string => typeof id === 'string') : [];
               }
               if (node === 'generate') {
                 draftsMap = (raw.drafts_map as Record<string, Record<string, unknown>>) || {};
@@ -175,6 +177,7 @@ export async function streamPythonGraph(
                 eligibilityMap,
                 riskMap,
                 scoresMap,
+                rankedListingIds,
               );
               const packets = verifiedPackets(rawPackets, lastRunId, draftsMap);
               emittedOpportunities = true;
@@ -198,10 +201,11 @@ export async function streamPythonGraph(
                 eligibilityMap,
                 riskMap,
                 scoresMap,
+                rankedListingIds,
               );
               emittedOpportunities = true;
               const portalEvent = createPortalProgressEvent(
-                'record',
+                'complete',
                 { ...raw, runId: lastRunId },
                 {
                   opportunities,
@@ -215,7 +219,7 @@ export async function streamPythonGraph(
         }
       } catch {
         if (!signal.aborted) {
-          controller.enqueue(encoder.encode('data: {"error":"Python workflow stream interrupted."}\n\n'));
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({error: 'Workflow stream interrupted. Reconnect to the existing run; execution is retained.', runId: lastRunId})}\n\n`));
         }
       } finally {
         await reader.cancel().catch(() => {});

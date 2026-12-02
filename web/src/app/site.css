@@ -278,3 +278,16 @@ summary { cursor: pointer; font-weight: 520; padding-block: 4px; }
 .profile-review input, .profile-review textarea, .profile-review select { width: 100%; padding: .6rem .75rem; border: 1px solid #ccc; border-radius: 7px; background: #fffdf8; }
 .profile-review .profile-confirm { display: flex; align-items: center; gap: .6rem; padding-top: .25rem; }
 .profile-review input[type=checkbox] { width: auto; }
+
+.profile-ai-consent { display: flex; align-items: flex-start; gap: .6rem; margin-block: .8rem; color: var(--ink); font-size: .875rem; line-height: 1.5; }
+.profile-ai-consent input { flex-shrink: 0; margin-top: .25rem; }
+
+.preparation-panel { margin-block: 1.5rem; max-width: 60rem; }
+.preparation-panel > summary { font-size: 1.125rem; }
+.preparation-panel .inline-check { display: flex; gap: .6rem; align-items: flex-start; margin-block: 1rem; line-height: 1.5; }
+.preparation-panel .inline-check input { flex-shrink: 0; margin-top: .25rem; }
+.preparation-question { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ink); }
+.preparation-question > label { display: grid; gap: .5rem; margin-block: 1rem; }
+.preparation-question textarea { width: 100%; min-height: 8rem; resize: vertical; padding: .75rem; border: 1px solid var(--muted); border-radius: .4rem; color: var(--ink); background: var(--paper, #fff8ef); font: inherit; }
+.preparation-feedback { padding-block: 1rem; overflow-wrap: anywhere; }
+.preparation-feedback blockquote { margin: .5rem 0; padding-left: 1rem; border-left: 2px solid var(--muted); }

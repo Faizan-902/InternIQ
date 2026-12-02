@@ -8,9 +8,34 @@ const source = await readFile(new URL('../../src/server/workflow/mapping.ts', im
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { buildWorkflowPayload, buildOpportunitiesFromState, buildPacketsMap, deriveProfileId, mergeDiscoveredListings } = await import(
+const { buildWorkflowPayload, buildOpportunitiesFromState, buildPacketsMap, deriveProfileId, mergeDiscoveredListings, mapSourceVerification } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
+
+test('source evidence preserves unknown/manual status and never asserts employer identity', () => {
+  const evidence = { status: 'manual_unverified', reason: 'Manual import', checked_at: '2026-12-02T00:00:00Z', employer_identity_verified: false };
+  assert.equal(mapSourceVerification(evidence).status, 'manual_unverified');
+  assert.equal(mapSourceVerification({ ...evidence, employer_identity_verified: true }), undefined);
+  assert.equal(mapSourceVerification({ ...evidence, checked_at: 'invalid' }), undefined);
+  assert.equal(mapSourceVerification({ ...evidence, status: 'matched' }), undefined);
+  assert.equal(mapSourceVerification({ ...evidence, status: 'matched', digest: 'a'.repeat(64) }).status, 'matched');
+});
+
+test('display rounding cannot reorder close Python ranking scores', () => {
+  const listings = ['lower', 'higher'].map(id => ({ id, company: 'Synthetic', role: 'Intern', location: 'Remote', description: '', requiredSkills: [], eligibleYears: [], branches: [], deadlineDate: null, url: '', source: 'csv' }));
+  const eligible = { lower: { verdict: 'eligible' }, higher: { verdict: 'eligible' } };
+  const scores = { lower: { total_score: 0.801 }, higher: { total_score: 0.804 } };
+  const result = buildOpportunitiesFromState(listings, eligible, {}, scores);
+  assert.equal(result[0].matchScore, result[1].matchScore);
+  assert.deepEqual(result.map(item => item.id), ['higher', 'lower']);
+});
+
+test('the authoritative graph ranking preserves its explicit tie order', () => {
+  const listings = ['first-input', 'first-ranked'].map(id => ({ id, company: 'Synthetic', role: 'Intern', location: 'Remote', description: '', requiredSkills: [], eligibleYears: [], branches: [], deadlineDate: null, url: '', source: 'csv' }));
+  const eligible = Object.fromEntries(listings.map(item => [item.id, { verdict: 'eligible' }]));
+  const scores = Object.fromEntries(listings.map(item => [item.id, { total_score: 0.8 }]));
+  assert.deepEqual(buildOpportunitiesFromState(listings, eligible, {}, scores, ['first-ranked', 'first-input']).map(item => item.id), ['first-ranked', 'first-input']);
+});
 
 const profile = {
   name: 'Test Student',

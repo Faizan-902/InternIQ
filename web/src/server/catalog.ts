@@ -116,15 +116,19 @@ export async function fetchLiveDiscovery(options?: {
   if (!inflight) {
     inflight = (async () => {
       const [simplify, arbeitnow] = await Promise.all([
-        fetchSimplifyJobsDiscovery({ profile: options?.profile, maxDirectJobs: 30, maxBoards: 8, signal: options?.signal }),
-        fetchArbeitnowInternships({ profile: options?.profile, maxJobs: 15, signal: options?.signal }),
+        process.env.INTERNIQ_SIMPLIFY_TERMS_ACKNOWLEDGED === '1'
+          ? fetchSimplifyJobsDiscovery({ maxDirectJobs: 30, maxBoards: 8, signal: options?.signal })
+          : Promise.resolve({ listings: [], greenhouseBoards: [], leverSites: [], health: { source: 'url' as const, target: 'simplify-internships', status: 'pending_authorization' as const, count: 0, retrievedAt: new Date().toISOString(), error: 'Disabled pending source access and redistribution terms review.' } }),
+        process.env.INTERNIQ_ARBEITNOW_TERMS_ACKNOWLEDGED === '1'
+          ? fetchArbeitnowInternships({ maxJobs: 15, signal: options?.signal })
+          : Promise.resolve({ listings: [], health: { source: 'url' as const, target: 'arbeitnow', status: 'pending_authorization' as const, count: 0, retrievedAt: new Date().toISOString(), error: 'Disabled pending API usage and attribution terms review.' } }),
       ]);
 
       const ghBoards = Array.from(new Set([...envGhBoards, ...simplify.greenhouseBoards])).slice(0, 8);
       const leverSites = Array.from(new Set([...envLeverSites, ...simplify.leverSites])).slice(0, 4);
 
       const tasks = [
-        ...ghBoards.map((token) => () => fetchGreenhouseBoard(token, { maxJobs: 8, profile: options?.profile, signal: options?.signal })),
+        ...ghBoards.map((token) => () => fetchGreenhouseBoard(token, { maxJobs: 8, signal: options?.signal })),
         ...leverSites.map((site) => () => fetchLeverSite(site, { maxJobs: 8, signal: options?.signal })),
       ];
       const atsResults = tasks.length ? await runBounded(tasks, MAX_CONCURRENCY) : [];

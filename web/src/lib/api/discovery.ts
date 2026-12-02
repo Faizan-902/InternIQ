@@ -3,7 +3,7 @@ import { flushWorkspace } from '../workspaceSync';
 import { INITIAL_PROFILE, useAppStore } from '../../store/useAppStore';
 import type { AgentProgressEvent } from '../../types';
 
-export async function runDiscovery(preview = false) {
+export async function runDiscovery(preview = false, reconnectRunId?: string) {
   const {
     profile,
     sources,
@@ -17,10 +17,10 @@ export async function runDiscovery(preview = false) {
   } = useAppStore.getState();
   if (!preview) await flushWorkspace();
   setAgentRunning(true);
-  if (!preview) setActiveRunId(null);
+  if (!preview && !reconnectRunId) setActiveRunId(null);
 
   try {
-    const response = await api(
+    const response = reconnectRunId ? await api(`agent/runs/${encodeURIComponent(reconnectRunId)}/events`) : await api(
       'agent/run',
       preview ? { profile: INITIAL_PROFILE, sources: [], preview: true } : { profile, sources },
     );
@@ -38,10 +38,10 @@ export async function runDiscovery(preview = false) {
         for (const record of records) {
           if (!record.startsWith('data: ')) continue;
           const event = JSON.parse(record.slice(6)) as AgentProgressEvent;
-          if (event.error) throw new Error(event.error);
           if (!preview && event.runId) setActiveRunId(event.runId);
+          if (event.error) throw new Error(event.error);
           setActiveAgentStep(event.step);
-          addAgentLog(event);
+          if (!event.eventId || !useAppStore.getState().agentLog.some(previous => previous.runId === event.runId && previous.eventId === event.eventId)) addAgentLog(event);
           if (!preview && event.packets) {
             for (const pkt of Object.values(event.packets)) {
               updatePacket(pkt);

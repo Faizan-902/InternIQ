@@ -21,6 +21,7 @@ export function ProfilePage() {
   } = useAppStore();
 
   const [uploading, setUploading] = useState(false);
+  const [hostedConsent, setHostedConsent] = useState(false);
   const [importing, setImporting] = useState(false);
   const [source, setSource] = useState('');
   const [description, setDescription] = useState('');
@@ -31,7 +32,7 @@ export function ProfilePage() {
     setUploading(true);
     setProfileParsing(true);
     try {
-      const parsed = await uploadResume(file);
+      const parsed = await uploadResume(file, hostedConsent);
       updateProfile({
         branch: undefined,
         institution: undefined,
@@ -158,6 +159,16 @@ export function ProfilePage() {
             : 'Or click to upload'}
         </span>
       </label>
+
+      <label className="profile-ai-consent">
+        <input type="checkbox" checked={hostedConsent} disabled={uploading}
+          onChange={(event) => setHostedConsent(event.target.checked)} />
+        Allow the configured AI provider to process my résumé text for profile extraction. I will review the extracted fields before confirming them.
+      </label>
+      {profile.extractionMetadata && (
+        <p role="status">Extraction: {profile.extractionMetadata.backend}{profile.extractionMetadata.actual_model ? ` · ${profile.extractionMetadata.actual_model}` : ''}. Fields require your review.</p>
+      )}
+      {profile.extractionWarnings?.map((warning) => <p key={warning} role="status">{warning}</p>)}
 
       <div className="portal-inline-actions" style={{ marginTop: 10 }}>
         <button

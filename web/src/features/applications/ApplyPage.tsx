@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { recordDecision } from '../../lib/api/tracker';
 import { requestPacket, submitRunDecision } from '../../lib/api/packets';
 import { downloadResume, resumeIdentity, triggerTextDownload } from '../../lib/downloadResume';
 import { exportDeadlineIcs, exportPacketJson, exportPacketMarkdown } from '../../lib/reminders';
 import { Modal } from '../../components/Modal';
+import { PreparationPanel } from '../preparation/PreparationPanel';
 
 export function ApplyPage() {
   const {
     selectedOpportunity: opportunity,
     packets,
-    activeRunId,
     profile,
     updatePacket,
     trackerItems,
@@ -19,7 +18,7 @@ export function ApplyPage() {
     setView,
   } = useAppStore();
   const packet = packets[opportunity.id];
-  const runId = packet?.runId || activeRunId;
+  const runId = packet?.runId;
   const alreadyApplied = trackerItems.some(
     (item) => item.opportunityId === opportunity.id && item.status === 'Applied',
   );
@@ -51,10 +50,11 @@ export function ApplyPage() {
           sourceRecordId: opportunity.sourceRecordId,
         }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { status: 'active' | 'closed' | 'unknown'; checkedAt: string; reason: string };
-        setAvailability(data);
-      }
+      if (!res.ok) throw new Error('Listing availability could not be checked. Retry later.');
+      const data = (await res.json()) as { status: 'active' | 'closed' | 'unknown'; checkedAt: string; reason: string };
+      setAvailability(data);
+    } catch {
+      setAvailability({ status: 'unknown', checkedAt: new Date().toISOString(), reason: 'Listing verification was unavailable. No closure or active status was inferred.' });
     } finally {
       setCheckingLive(false);
     }
@@ -64,7 +64,9 @@ export function ApplyPage() {
   const legitimacyLabel = opportunity.portalVerified
     ? 'Practice catalog · Illustrative'
     : verified
-      ? 'Source checked · Employer legitimacy not guaranteed'
+      ? opportunity.source === 'csv' || opportunity.source === 'url'
+        ? 'Imported listing · Live availability unverified'
+        : 'Source retrieved · Employer legitimacy not guaranteed'
       : 'Unverified source';
 
   useEffect(() => {
@@ -104,7 +106,8 @@ export function ApplyPage() {
         });
         syncedRecord = decisionResult.trackerRecord ?? null;
       }
-      const record = syncedRecord ?? (await recordDecision(opportunity.id, 'Applied', audited));
+      if (!syncedRecord) throw new Error('The workflow did not confirm an application record. Reload the review before retrying.');
+      const record = syncedRecord;
       if (record.packetSnapshot) {
         updatePacket({ ...record.packetSnapshot, runId: undefined });
       }
@@ -315,7 +318,7 @@ export function ApplyPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Apply on official portal ↗
+                Open application link ↗
               </a>
             )}
             <button
@@ -352,11 +355,15 @@ export function ApplyPage() {
           {!verified && <p>{availability.status === 'closed' ? 'This listing appears closed or removed on the employer ATS.' : opportunity.scamReason || 'The employer link is unverified.'}</p>}
         </section>
       </div>
+      <PreparationPanel opportunityId={opportunity.id} />
       {packet?.generationMetadata && (
         <p className="match-note">
           Generation: {String(packet.generationMetadata.backend || 'deterministic')}
           {packet.generationMetadata.backend === 'deterministic' && ' (profile-grounded template; no hosted LLM)'}.
         </p>
+      )}
+      {packet?.sourceVerification && (
+        <p className="match-note">Source check: {packet.sourceVerification.reason} · {packet.sourceVerification.checkedAt}</p>
       )}
       {message && (
         <div className="portal-toast" role="status">

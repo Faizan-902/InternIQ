@@ -173,7 +173,7 @@ export function PreferenceFields({ disabled }: { disabled: boolean }) {
         </label>
       </div>
       <p className="match-note" id="hosted-ranking-policy">
-        The hosted portal uses the fixed documented ranking weights. Feedback-based adjustment and automated re-planning are not active in this interface.
+        Ranking uses the fixed documented weights; feedback-based adjustment is unavailable here. When the AI workflow is connected, discovery can refine its search within its execution limits.
       </p>
     </fieldset>
   );

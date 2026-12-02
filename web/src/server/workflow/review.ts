@@ -5,7 +5,7 @@ import { profileSchema, resolveListingFromSnapshot, runSchema } from '../portal'
 import { readJson, RequestInputError, sameOrigin, trackerRecords } from '../records';
 import { buildTrackerRecord, deterministicOperationKey, persistTrackerRecordToNeon } from '../trackerPersistence';
 import { getPythonBackendUrl, getWorkspaceContext } from './client';
-import { buildPacketsMap, deriveProfileId } from './mapping';
+import { buildPacketsMap, deriveProfileId, mapSourceVerification } from './mapping';
 import type { ListingSource, TailoredPacket, TrackerItem } from '../../types';
 
 /** Review is scoped to the cookie owner and the currently saved profile revision. */
@@ -109,7 +109,7 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
       }
       approvedListing = listing;
       verifiedPacket = {
-        ...sealPacket(ctx.owner.id, stored.profile, listing, audited),
+        ...sealPacket(ctx.owner.id, stored.profile, listing, { ...audited, sourceVerification: packet.sourceVerification }),
         approved: true,
         version: body.packetVersion,
       };
@@ -136,7 +136,8 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
     const text = await upstream.text();
     const events = text
       .split('\n\n')
-      .filter((line) => line.startsWith('data: '))
+      .map(record => record.split('\n').find(line => line.startsWith('data: ')))
+      .filter((line): line is string => Boolean(line))
       .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>);
     const lastProgress = [...events].reverse().find((ev) => ev.type === 'progress');
     const errEvent = events.find((ev) => ev.type === 'error');
@@ -144,8 +145,20 @@ export async function reviewRun(request: Request, runId: string, action: 'edit' 
       return Response.json({ detail: errEvent.message || 'Resume failed.' }, { status: 422 });
     }
 
+    const recorded = lastProgress?.completion_status === 'recorded' && typeof lastProgress.recorded_event_id === 'string';
+    if (body.userDecision === 'approve' && !recorded) {
+      const detail = lastProgress?.completion_status === 'source_refresh_required'
+        ? 'The source could not be verified against the prepared packet or has changed. Refresh discovery and review a new packet before approval.'
+        : 'The backend did not record approval. Reload the run and review its current eligibility, source freshness and claim audit.';
+      return Response.json({ detail, runId }, { status: 409 });
+    }
+    if (recorded && approvedListing && verifiedPacket) {
+      const checks = lastProgress?.source_verification as Record<string, unknown> | undefined;
+      const latest = mapSourceVerification(checks?.[approvedListing.id]);
+      if (latest) verifiedPacket = sealPacket(ctx.owner.id, stored.profile, approvedListing, { ...verifiedPacket, sourceVerification: latest });
+    }
     let trackerRecord: TrackerItem | null = null;
-    if (body.userDecision === 'approve' && approvedListing && verifiedPacket && process.env.DATABASE_URL) {
+    if (recorded && body.userDecision === 'approve' && approvedListing && verifiedPacket && process.env.DATABASE_URL) {
       const targetStatus = body.action === 'update_tracker' ? 'Applied' : 'Packet Approved';
       const currentItem = (await trackerRecords(ctx.owner.id)).find((item) => item.opportunityId === approvedListing!.id);
       const record = buildTrackerRecord({

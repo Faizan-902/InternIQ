@@ -13,7 +13,7 @@ export interface ScoreBreakdown {
 export interface SourceHealth {
   source: 'greenhouse' | 'lever' | 'url' | 'csv';
   target: string;
-  status: 'ok' | 'empty' | 'error' | 'rate_limited';
+  status: 'ok' | 'empty' | 'error' | 'rate_limited' | 'pending_authorization';
   count: number;
   retrievedAt: string;
   cached?: boolean;
@@ -100,6 +100,8 @@ export interface StudentProfile {
   gpa?: number;
   gpaScale?: number;
   fieldEvidence?: Record<string, FieldEvidence>;
+  extractionMetadata?: { backend: string; provider?: string; actual_model?: string };
+  extractionWarnings?: string[];
 }
 
 export interface TailoredPacket {
@@ -113,6 +115,12 @@ export interface TailoredPacket {
   audit?: string[];
   verificationToken?: string;
   generationMetadata?: Record<string, unknown>;
+  sourceVerification?: {
+    status: 'matched' | 'changed' | 'unknown' | 'manual_unverified';
+    reason: string;
+    checkedAt: string;
+    employerIdentityVerified: false;
+  };
   claims?: { claim_text: string; status: string; supporting_fact_ids: string[] }[];
 }
 
@@ -146,6 +154,7 @@ export interface TrackerItem {
 }
 
 export type AgentStep =
+  | '00 QUEUED'
   | '01 PERCEIVE'
   | '02 PLAN'
   | '03 ACT'
@@ -157,6 +166,7 @@ export type AgentStep =
   | '09 RECORD';
 
 export interface AgentProgressEvent {
+  eventId?: number;
   step: AgentStep;
   agent: string;
   message: string;
@@ -171,6 +181,8 @@ export interface AgentProgressEvent {
   fallbackReason?: string | null;
   sourceHealth?: SourceHealth[];
   toolName?: string;
+  toolEvents?: { tool: string; provider: string; query: string; status: string; count: number; duration_ms: number; cached: boolean; attribution: string; freshness_notice: string }[];
+  sourceStatus?: Record<string, string>;
   queries?: string[];
   retrievedCount?: number;
   duplicateCount?: number;
@@ -199,7 +211,7 @@ export interface ListingSource {
   minGpa?: number;
   gpaScale?: number;
   url: string;
-  source: 'catalog' | 'csv' | 'url' | 'greenhouse' | 'lever';
+  source: 'catalog' | 'csv' | 'url' | 'greenhouse' | 'lever' | 'adzuna' | 'remotive';
   sourceRecordId?: string;
   canonicalUrl?: string;
   retrievedAt?: string;

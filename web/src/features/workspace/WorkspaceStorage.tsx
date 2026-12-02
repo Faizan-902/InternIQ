@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { installWorkspaceFlush } from '../../lib/workspaceSync';
+import { installWorkspaceFlush, flushWorkspace } from '../../lib/workspaceSync';
 import { triggerTextDownload } from '../../lib/downloadResume';
 import { buildWorkspaceExport } from '../../lib/reminders';
 import { EMPTY_OPPORTUNITY, INITIAL_PROFILE, useAppStore, workspaceSnapshot } from '../../store/useAppStore';
@@ -132,9 +132,13 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
 
   async function exportWorkspace() {
     try {
+      await flushWorkspace();
       const response = await fetch('/api/workspace');
-      const body = response.ok ? await response.json() as StoredWorkspace : null;
-      const payload = buildWorkspaceExport(body?.snapshot ?? workspaceSnapshot());
+      if (!response.ok) throw Error('Saved workspace export is unavailable. Retry.');
+      const body = await response.json() as StoredWorkspace;
+      const backend = await fetch('/api/backend/export');
+      if (!backend.ok) throw Error('Backend export is unavailable. Retry to include practice sessions and saved answers.');
+      const payload = { ...buildWorkspaceExport(body.snapshot ?? workspaceSnapshot()), backend: await backend.json() };
       triggerTextDownload('interniq-workspace-export.json', JSON.stringify(payload, null, 2), 'application/json');
     } catch (error) {
       setStatus((error as Error).message || 'Export unavailable. Retry.');
@@ -149,7 +153,7 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
       : <button className="text-action" onClick={() => retry.current()}>Retry storage connection</button>)}
     <details className="workspace-privacy">
       <summary>Privacy &amp; data</summary>
-      <small>Your private workspace (profile, preferences, imported sources, packets, approvals, and tracker) is stored for 30 days. Original résumé files are not retained. Downloaded files (PDFs, JSON/Markdown exports, .ics reminders) remain on your device, and provider-managed database backups follow Neon’s retention policy.</small>
+      <small>Your private workspace (profile, preferences, imported sources, packets, approvals, tracker, and interview practice) is stored for 30 days. Original résumé files are not retained. Downloaded files (PDFs, JSON/Markdown exports, .ics reminders) remain on your device, and provider-managed database backups follow Neon’s retention policy.</small>
       <button className="text-action" type="button" onClick={() => void exportWorkspace()}>Export workspace (.json)</button>
       <button className="text-action" onClick={() => setConfirmDelete(value => !value)} disabled={deleting}>Clear workspace</button>
       {confirmDelete && <div><p>Delete your saved workspace snapshot, server approvals, tracker events, and session cookie? Downloaded device copies and provider backups follow device/provider retention.</p>

@@ -11,7 +11,7 @@ function signature(owner: string, profile: StudentProfile, listing: ListingSourc
   if (!key) throw Error('Verification is unavailable.');
   return createHmac('sha256', key).update(stable({ owner, profile, listing, expires,
     opportunityId: packet.opportunityId, tailoredBullets: packet.tailoredBullets, coverLetter: packet.coverLetter,
-    verified: packet.profileFactsVerified, audit: packet.audit, claims: packet.claims, generationMetadata: packet.generationMetadata,
+    verified: packet.profileFactsVerified, audit: packet.audit, claims: packet.claims, generationMetadata: packet.generationMetadata, sourceVerification: packet.sourceVerification,
   })).digest('hex');
 }
 export function sealPacket(owner: string, profile: StudentProfile, listing: ListingSource, packet: TailoredPacket) {

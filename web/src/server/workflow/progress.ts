@@ -2,6 +2,9 @@ import type { AgentProgressEvent, AgentStep } from '../../types';
 
 export function mapNodeToPortalStep(node: string): [AgentStep, string] {
   switch (node) {
+    case 'queued':
+    case 'worker_started':
+      return ['00 QUEUED', 'Workflow worker'];
     case 'perceive':
       return ['01 PERCEIVE', 'Planner'];
     case 'plan':
@@ -28,17 +31,21 @@ export function mapNodeToPortalStep(node: string): [AgentStep, string] {
 type RawRecord = Record<string, unknown>;
 
 export function formatNodeMessage(node: string, payload: RawRecord): string {
+  if (node === 'queued') return 'Run saved to the durable queue. Waiting for a workflow worker.';
+  if (node === 'worker_started') return `Worker started ${payload.operation === 'resume' ? 'the approved continuation' : 'the saved workflow'} (attempt ${payload.attempt ?? 1}${payload.recovered ? ', recovering from a durable checkpoint' : ''}).`;
+  if (node === 'complete') return 'Workflow execution ended. Review the returned results and any unresolved eligibility or source warnings.';
   if (node === 'plan') {
     const plan = (payload.current_plan as RawRecord | undefined) ?? {};
     const attempt = typeof payload.iteration === 'number' ? payload.iteration : 1;
     const pType = plan.planner_type === 'llm' ? 'LLM planner' : 'deterministic planner';
-    return attempt > 1
-      ? `Re-plan Attempt #${attempt} (${pType}): broadened queries.`
-      : `Initial plan (${pType}) targeting ${(Array.isArray(plan.target_sources) ? plan.target_sources : []).join(', ') || 'sources'}.`;
+    const queries = Array.isArray(plan.search_queries) ? plan.search_queries.map(String).join('; ') : 'No query supplied';
+    return `${attempt > 1 ? `Re-plan attempt ${attempt}` : 'Initial plan'} (${pType}), sources: ${(Array.isArray(plan.target_sources) ? plan.target_sources : []).join(', ') || 'none'}. Queries: ${queries}`;
   }
   if (node === 'act') {
     const count = Array.isArray(payload.listings) ? payload.listings.length : 0;
-    return `Fetched and deduplicated ${count} listings across configured sources.`;
+    const events = Array.isArray(payload.tool_events) ? payload.tool_events as RawRecord[] : [];
+    const executed = events.slice(-3).map(event => `${event.provider}: ${event.query} → ${event.status} (${event.count} results)`).join('; ');
+    return `Fetched and deduplicated ${count} listings across configured sources.${executed ? ` ${executed}` : ''}`;
   }
   if (node === 'observe') {
     const ev = (payload.evaluation as RawRecord | undefined) ?? {};
@@ -78,6 +85,7 @@ export function createPortalProgressEvent(
   return {
     step,
     agent,
+    eventId: typeof payload.eventId === 'number' ? payload.eventId : undefined,
     message: formatNodeMessage(node, payload),
     timestamp: new Date().toISOString(),
     node,
@@ -85,6 +93,10 @@ export function createPortalProgressEvent(
     iteration: typeof payload.iteration === 'number' ? payload.iteration : undefined,
     status: typeof payload.completion_status === 'string' ? payload.completion_status : undefined,
     weightsVersion: typeof payload.ranking_weights_version === 'string' ? payload.ranking_weights_version : undefined,
+    queries: node === 'plan' && typeof payload.current_plan === 'object' && payload.current_plan !== null && Array.isArray((payload.current_plan as RawRecord).search_queries)
+      ? ((payload.current_plan as RawRecord).search_queries as string[]) : undefined,
+    toolEvents: Array.isArray(payload.tool_events) ? payload.tool_events as AgentProgressEvent['toolEvents'] : undefined,
+    sourceStatus: typeof payload.source_status === 'object' && payload.source_status !== null ? payload.source_status as Record<string, string> : undefined,
     ...extras,
   };
 }

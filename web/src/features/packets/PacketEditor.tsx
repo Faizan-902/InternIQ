@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '../../components/Modal';
-import { recordDecision } from '../../lib/api/tracker';
 import { requestPacket, submitRunDecision } from '../../lib/api/packets';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -9,7 +8,6 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
     selectedOpportunity: opportunity,
     profile,
     packets,
-    activeRunId,
     updatePacket,
     setView,
   } = useAppStore();
@@ -43,7 +41,7 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
     };
   }, [confirmedProfile, existing, opportunity.id, profile.resumeParsed, updatePacket]);
 
-  const runId = existing?.runId || activeRunId;
+  const runId = existing?.runId;
 
   const save = async (approve: boolean) => {
     setWorking(true);
@@ -56,16 +54,16 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
       });
       updatePacket({ ...packet, approved: false });
 
-      if (!approve) {
-        setNotice(`Draft v${packet.version ?? 1} re-verified. Explicit approval is required before saving to tracker.`);
-        if (modal) onClose?.();
-        return;
-      }
-
       if (!packet.profileFactsVerified) {
         setError(
           `Review unsupported edits before approval: ${packet.audit?.slice(0, 3).join(' · ') || 'The draft lacks verified evidence.'}`,
         );
+        return;
+      }
+
+      if (!approve) {
+        setNotice(`Draft v${packet.version ?? 1} re-verified. Explicit approval is required before saving to tracker.`);
+        if (modal) onClose?.();
         return;
       }
 
@@ -81,7 +79,8 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
         syncedRecord = decisionResult.trackerRecord ?? null;
       }
 
-      const record = syncedRecord ?? (await recordDecision(opportunity.id, 'Packet Approved', packet));
+      if (!syncedRecord) throw new Error('The workflow did not confirm a tracker record. Reload the review before retrying.');
+      const record = syncedRecord;
       if (record.packetSnapshot) {
         updatePacket({ ...record.packetSnapshot, runId: undefined });
       }
@@ -181,6 +180,9 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
               </ul>
             </details>
           )}
+          {existing?.sourceVerification && (
+            <p className="match-note">Source check: {existing.sourceVerification.reason} · {existing.sourceVerification.checkedAt}</p>
+          )}
           {error && (
             <p className="upload-error" role="alert">
               {error}
@@ -211,7 +213,7 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
               disabled={working || !letter.trim() || opportunity.scamSignal || opportunity.eligible !== 'ELIGIBLE'}
               onClick={() => void save(true)}
             >
-              {working ? 'Verifying & resuming…' : 'Approve & record'}
+              {working ? 'Verifying…' : 'Approve & record'}
             </button>
           </div>
         </>

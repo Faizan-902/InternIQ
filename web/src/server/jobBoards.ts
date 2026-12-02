@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { isPublicApplicationReference } from './applicationUrl';
+import { inspectAtsListing } from './atsVerification';
 import {
   detectWorkMode,
   extractEligibleBranches,
@@ -8,16 +10,6 @@ import {
 } from './listingMetadata';
 import { extractSkillsFromText } from './resumeSkills';
 import type { ListingSource, SourceHealth, StudentProfile } from '../types';
-
-const publicJob = z.object({
-  title: z.string().optional(),
-  text: z.string().optional(),
-  description: z.string().optional(),
-  descriptionPlain: z.string().optional(),
-  content: z.string().optional(),
-  location: z.object({ name: z.string().optional() }).optional(),
-  categories: z.object({ location: z.string().optional() }).optional(),
-});
 
 const greenhouseListSchema = z.object({
   jobs: z
@@ -84,6 +76,7 @@ async function fetchJsonWithRetry(
         cache: 'no-store',
       });
       if (response.status === 429 || response.status >= 500) {
+        await response.body?.cancel().catch(() => {});
         if (attempt === 0) {
           await new Promise((r) => setTimeout(r, 250));
           continue;
@@ -96,6 +89,7 @@ async function fetchJsonWithRetry(
         };
       }
       if (!response.ok || !response.body) {
+        await response.body?.cancel().catch(() => {});
         return { ok: false, status: response.status, rateLimited: false, error: `HTTP ${response.status}` };
       }
       const reader = response.body.getReader();
@@ -133,40 +127,7 @@ async function fetchJsonWithRetry(
 }
 
 export async function readKnownJob(url: URL) {
-  const path = url.pathname.split('/').filter(Boolean);
-  const [tenant, slug, id] = path;
-  if (!tenant || !/^[a-zA-Z0-9_-]{1,80}$/.test(tenant)) return undefined;
-  let api: URL;
-  let provider: 'greenhouse' | 'lever';
-  let recordId: string;
-  if (['boards.greenhouse.io', 'job-boards.greenhouse.io'].includes(url.hostname)
-    && slug === 'jobs' && id && /^\d{1,20}$/.test(id)) {
-    api = new URL(`https://boards-api.greenhouse.io/v1/boards/${tenant}/jobs/${id}`);
-    provider = 'greenhouse';
-    recordId = id;
-  } else if (['jobs.lever.co', 'jobs.eu.lever.co'].includes(url.hostname) && slug && /^[a-f\d-]{36}$/i.test(slug)) {
-    const host = url.hostname === 'jobs.eu.lever.co' ? 'api.eu.lever.co' : 'api.lever.co';
-    api = new URL(`https://${host}/v0/postings/${tenant}/${slug}`);
-    api.searchParams.set('mode', 'json');
-    provider = 'lever';
-    recordId = slug;
-  } else return undefined;
-
-  const res = await fetchJsonWithRetry(api.href, 3500, 256_000);
-  if (!res.ok) return undefined;
-  const parsed = publicJob.safeParse(res.data);
-  if (!parsed.success) return undefined;
-  const job = parsed.data;
-  return {
-    source: provider,
-    sourceRecordId: recordId,
-    canonicalUrl: url.href,
-    retrievedAt: new Date().toISOString(),
-    role: plainText(job.title ?? job.text ?? '').slice(0, 160),
-    company: tenant,
-    location: plainText(job.location?.name ?? job.categories?.location ?? '').slice(0, 160),
-    description: plainText(job.descriptionPlain ?? job.content ?? job.description ?? '').slice(0, 4000),
-  };
+  return (await inspectAtsListing(url.href, fetchJsonWithRetry)).job;
 }
 
 function internTitleRelevance(title: string, location: string, profile?: StudentProfile): number {
@@ -257,7 +218,8 @@ export async function fetchGreenhouseBoard(
           options.signal,
         );
         const detail = detailRes.ok ? greenhouseDetailSchema.safeParse(detailRes.data).data : null;
-        const canonicalUrl = detail?.absolute_url || job.absolute_url || `https://boards.greenhouse.io/${token}/jobs/${idStr}`;
+        const canonicalUrl = detail?.absolute_url || job.absolute_url;
+        if (!isPublicApplicationReference(canonicalUrl)) return null;
         const description = plainText(detail?.content ?? '').slice(0, 4000);
         const location = plainText(detail?.location?.name ?? job.location?.name ?? '').slice(0, 160) || 'Unspecified';
         const gpa = extractMinGpa(description);
@@ -348,10 +310,10 @@ export async function fetchLeverSite(
   }
 
   const companyName = site.charAt(0).toUpperCase() + site.slice(1);
-  const listings: ListingSource[] = internJobs.map((job) => {
+  const listings: ListingSource[] = internJobs.filter(job => isPublicApplicationReference(job.hostedUrl)).map((job) => {
     const description = plainText(job.descriptionPlain ?? job.description ?? '').slice(0, 4000);
     const location = plainText(job.categories?.location ?? '').slice(0, 160) || 'Unspecified';
-    const canonicalUrl = job.hostedUrl || `https://jobs.lever.co/${site}/${job.id}`;
+    const canonicalUrl = job.hostedUrl!;
     const gpa = extractMinGpa(description);
     const postingDate = job.createdAt ? new Date(job.createdAt).toISOString().slice(0, 10) : null;
 
@@ -397,41 +359,12 @@ export async function revalidateLiveListing(input: {
   url: string;
   source?: ListingSource['source'];
   sourceRecordId?: string;
-}): Promise<{ status: 'active' | 'closed' | 'unknown'; checkedAt: string; reason: string }> {
-  const checkedAt = new Date().toISOString();
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(input.url);
-  } catch {
-    return { status: 'closed', checkedAt, reason: 'Invalid listing URL.' };
-  }
-
-  const job = await readKnownJob(parsedUrl);
-  if (job) {
-    return {
-      status: 'active',
-      checkedAt,
-      reason: `Confirmed active ${job.source} record (${job.sourceRecordId}) for ${job.role}.`,
-    };
-  }
-
-  if (
-    ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'jobs.lever.co', 'jobs.eu.lever.co'].includes(
-      parsedUrl.hostname,
-    )
-  ) {
-    return {
-      status: 'closed',
-      checkedAt,
-      reason: 'Listing is no longer available or has closed on the ATS board.',
-    };
-  }
-
-  return {
-    status: 'unknown',
-    checkedAt,
-    reason: 'External URL syntax checked; active status could not be verified via an ATS API.',
-  };
+}) {
+  const inspection = await inspectAtsListing(input.url, fetchJsonWithRetry);
+  // Return only public verification evidence, not the provider's raw job body.
+  const evidence = { ...inspection };
+  delete evidence.job;
+  return evidence;
 }
 
 const simplifyListingSchema = z.object({
