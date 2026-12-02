@@ -1447,3 +1447,131 @@ def test_plan_node_uses_configured_llm_and_falls_back_safely(
     assert fallback_update["completion_status"] == "planned"
     assert fallback_update["current_plan"]["planner_type"] == "deterministic_fallback"
     assert fallback_update["current_plan"]["fallback_reason"] == "invalid_model_configuration"
+
+
+def test_distinct_goals_trigger_distinct_tool_queries_and_three_round_replan_bound(
+    monkeypatch,
+    grounded_profile,
+):
+    """P03: Distinct goals drive distinct queries/outcomes; insufficient sources halt after 3 replans."""
+    import json
+    import agent.graph as graph_mod
+    from tools.fetchers.job_search import SearchResult
+
+    queries_by_run: dict[str, list[str]] = {}
+    current_key = "ml"
+
+    class DistinctGoalPlanner:
+        metadata = {"input_tokens": 25, "output_tokens": 15}
+
+        def __call__(self, prompt: str) -> str:
+            if "Quantum Compiler" in prompt:
+                return json.dumps({
+                    "target_sources": ["job_search"],
+                    "queries": ["Quantum Compiler Intern"],
+                    "rationale": "Sparse niche search expecting replan relaxation",
+                })
+            if "Frontend React" in prompt:
+                return json.dumps({
+                    "target_sources": ["job_search"],
+                    "queries": ["Frontend React TypeScript Intern"],
+                    "rationale": "Frontend specialization",
+                })
+            return json.dumps({
+                "target_sources": ["job_search"],
+                "queries": ["Machine Learning PyTorch Intern"],
+                "rationale": "ML specialization",
+            })
+
+    def fake_search(request):
+        queries_by_run.setdefault(current_key, []).append(request.query)
+        if current_key == "niche":
+            return SearchResult(
+                provider=request.provider,
+                query=request.query,
+                status="empty",
+                listings=[],
+                attribution="Adzuna",
+                freshness_notice="Check employer directly.",
+            )
+        title = (
+            "Frontend React Intern"
+            if "React" in request.query
+            else "Machine Learning PyTorch Intern"
+        )
+        return SearchResult(
+            provider=request.provider,
+            query=request.query,
+            status="ok",
+            listings=[
+                Listing(
+                    listing_id=f"{current_key}_{i}",
+                    source_id="adzuna",
+                    source_record_id=str(i),
+                    canonical_url=f"https://www.adzuna.in/details/{i}",
+                    title=title,
+                    organization=(
+                        f"Verified AI Lab {i}" if current_key == "ml" else f"Verified Web Studio {i}"
+                    ),
+                    description=f"Build AI and web systems for {title}.",
+                    work_mode=WorkMode.REMOTE,
+                )
+                for i in range(1, 4)
+            ],
+            attribution="Adzuna",
+            freshness_notice="Check employer directly.",
+        )
+
+    monkeypatch.setattr(graph_mod, "configured_planner_model", lambda: DistinctGoalPlanner())
+    monkeypatch.setattr("tools.fetchers.job_search.search_opportunities", fake_search)
+
+    app = build_search_loop_graph()
+
+    current_key = "ml"
+    res_ml = app.invoke({
+        "run_id": "p03_ml",
+        "profile": grounded_profile,
+        "preference": Preference(
+            profile_id=grounded_profile.profile_id,
+            target_roles=["Machine Learning Intern"],
+            domains=["AI"],
+            min_stipend=25000.0,
+            constraints={"natural_language_goal": "Machine Learning Intern remote"},
+        ),
+    })
+    assert res_ml["budget"].current_replan_count == 0
+    assert res_ml["current_plan"]["filters"]["min_stipend"] == 25000.0
+    assert any("PyTorch" in q for q in queries_by_run["ml"])
+
+    current_key = "fe"
+    res_fe = app.invoke({
+        "run_id": "p03_fe",
+        "profile": grounded_profile,
+        "preference": Preference(
+            profile_id=grounded_profile.profile_id,
+            target_roles=["Frontend React Intern"],
+            domains=["Web"],
+            min_stipend=20000.0,
+            constraints={"natural_language_goal": "Frontend React Intern Bengaluru"},
+        ),
+    })
+    assert queries_by_run["fe"] != queries_by_run["ml"]
+    assert res_fe["listings"][0].title != res_ml["listings"][0].title
+
+    current_key = "niche"
+    res_niche = app.invoke({
+        "run_id": "p03_niche",
+        "profile": grounded_profile,
+        "preference": Preference(
+            profile_id=grounded_profile.profile_id,
+            target_roles=["Quantum Compiler Architect Intern"],
+            locations=["Remote"],
+            min_stipend=30000.0,
+            constraints={"natural_language_goal": "Quantum Compiler research role"},
+        ),
+    })
+    # 1 initial search + strictly 3 bounded re-plan rounds (4 total attempts)
+    assert res_niche["budget"].current_replan_count == 3
+    assert res_niche["iteration"] == 4
+    assert res_niche["current_plan"]["filters"]["min_stipend"] == 30000.0
+    assert len(res_niche["tool_events"]) == 4

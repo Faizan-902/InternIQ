@@ -1,0 +1,44 @@
+{
+  "mode": "structured_planner_and_mock_search_transport",
+  "goals": {
+    "ml": {
+      "executed_queries": [
+        "Machine Learning PyTorch Intern"
+      ],
+      "replans_used": 0,
+      "tool_calls": 1,
+      "min_stipend_preserved": 25000.0,
+      "listing_titles": [
+        "Machine Learning PyTorch Intern",
+        "Machine Learning PyTorch Intern",
+        "Machine Learning PyTorch Intern"
+      ]
+    },
+    "frontend": {
+      "executed_queries": [
+        "Frontend React TypeScript Intern"
+      ],
+      "replans_used": 0,
+      "tool_calls": 1,
+      "min_stipend_preserved": 20000.0,
+      "listing_titles": [
+        "Frontend React TypeScript Intern",
+        "Frontend React TypeScript Intern",
+        "Frontend React TypeScript Intern"
+      ]
+    },
+    "failing_niche_replan_bound": {
+      "executed_queries": [
+        "Quantum Compiler Intern",
+        "Quantum Compiler Intern",
+        "Quantum Compiler Intern",
+        "Quantum Compiler Intern"
+      ],
+      "replans_used": 3,
+      "iterations": 4,
+      "tool_calls": 4,
+      "min_stipend_preserved": 30000.0,
+      "completion_status": "observed"
+    }
+  }
+}
