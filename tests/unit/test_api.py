@@ -247,3 +247,57 @@ def test_api_workspace_isolation_and_restart_survival(tmp_path, monkeypatch):
     assert client.delete("/api/profile/data", headers={"X-Workspace-Id": "ws_alice"}).status_code == 200
     assert client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_alice"}).status_code == 409
     assert "Bob Student" in client.get("/api/drafts/opp-google-sde", headers={"X-Workspace-Id": "ws_bob"}).json()["coverLetter"]
+
+
+def test_truthful_health_readiness_ops_metrics_and_container_manifest(monkeypatch):
+    from pathlib import Path
+
+    import yaml
+
+    # Production without model credentials reports degraded health and 503 under strict readiness
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("INTERNIQ_BACKEND_API_KEY", "ops-secret-token")
+    monkeypatch.setenv("LLM_PROVIDER", "vercel")
+    for env_key in ("AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "LLM_MODEL"):
+        monkeypatch.delenv(env_key, raising=False)
+
+    non_strict = client.get("/api/health")
+    assert non_strict.status_code == 200
+    assert non_strict.json()["status"] == "degraded"
+    assert non_strict.json()["ready"] is False
+    assert non_strict.json()["model_ready"] is False
+
+    strict = client.get("/api/health?strict=true")
+    assert strict.status_code == 503
+    assert strict.json()["status"] == "degraded"
+
+    # When hosted preset credentials & model are set, readiness reflects configured AI state
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "synthetic-gemini-key")
+    monkeypatch.setenv("LLM_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("INTERNIQ_INLINE_WORKER", "1")
+    configured_health = client.get("/api/health")
+    assert configured_health.json()["model_ready"] is True
+    assert configured_health.json()["model_provider"]["endpoint_host"] == "generativelanguage.googleapis.com"
+
+    # Operational telemetry endpoint requires service auth and exposes PII-free metrics
+    assert client.get("/api/ops/metrics").status_code == 401
+    metrics = client.get(
+        "/api/ops/metrics",
+        headers={"X-InternIQ-Service-Key": "ops-secret-token"},
+    )
+    assert metrics.status_code == 200
+    body = metrics.json()
+    assert body["http_requests_total"] >= 1
+    assert "jobs_by_status" in body
+    assert "worker_lease_ttl_seconds" in body
+
+    # Verify Linux container packaging parity (API + separate worker sharing /data)
+    root = Path(__file__).resolve().parents[2]
+    compose = yaml.safe_load((root / "docker-compose.production.yml").read_text(encoding="utf-8"))
+    assert "backend" in compose["services"] and "worker" in compose["services"]
+    assert compose["services"]["worker"]["command"] == ["python", "-m", "backend.worker"]
+    dockerfile = (root / "backend" / "Dockerfile").read_text(encoding="utf-8")
+    assert "INTERNIQ_INLINE_WORKER=0" in dockerfile
+    assert "HEALTHCHECK" in dockerfile
+    assert "requirements.txt" in dockerfile

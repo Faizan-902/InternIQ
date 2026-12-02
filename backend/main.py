@@ -1,10 +1,14 @@
-import hmac
 import asyncio
+import hmac
+import logging
 from contextlib import asynccontextmanager
 import os
+import sqlite3
 import sys
-from datetime import datetime
+import time
+from datetime import UTC, datetime
 from pathlib import Path
+from threading import Lock
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -47,6 +51,8 @@ from tools.schemas import (
 )
 from tools.tracker import ApplicationTracker
 
+logger = logging.getLogger("interniq.api")
+
 
 def require_open_request_workspace(request: Request) -> None:
     if request.url.path.startswith((
@@ -67,7 +73,7 @@ def require_open_request_workspace(request: Request) -> None:
             require_open_workspace(tracker.backend, workspace_id)
 
 
-def require_service_auth(request: Request) -> None:
+def _verify_service_key(request: Request) -> None:
     """Enforces authenticated service-to-service access when configured or in production."""
     configured_key = os.getenv("INTERNIQ_BACKEND_API_KEY", "").strip()
     if not configured_key:
@@ -76,7 +82,6 @@ def require_service_auth(request: Request) -> None:
                 status_code=503,
                 detail="Service authentication key is not configured.",
             )
-        require_open_request_workspace(request)
         return
 
     provided = (request.headers.get("x-interniq-service-key") or "").strip()
@@ -87,6 +92,10 @@ def require_service_auth(request: Request) -> None:
 
     if not provided or not hmac.compare_digest(provided, configured_key):
         raise HTTPException(status_code=401, detail="Unauthorized service access")
+
+
+def require_service_auth(request: Request) -> None:
+    _verify_service_key(request)
     require_open_request_workspace(request)
 
 
@@ -109,6 +118,26 @@ app = FastAPI(
     description="Flagship Agentic Internship & Verification Intelligence Platform",
     version="1.0.0",
 )
+
+_telemetry_lock = Lock()
+_telemetry = {"requests_total": 0, "server_errors": 0, "total_latency_ms": 0.0}
+
+
+@app.middleware("http")
+async def record_telemetry_middleware(request: Request, call_next):
+    started = time.monotonic()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        elapsed_ms = (time.monotonic() - started) * 1000.0
+        with _telemetry_lock:
+            _telemetry["requests_total"] += 1
+            if status_code >= 500:
+                _telemetry["server_errors"] += 1
+            _telemetry["total_latency_ms"] += elapsed_ms
 
 app.include_router(portal_ranking_router, dependencies=[Depends(require_service_auth)])
 app.mount("/verification", verification_app)
@@ -250,15 +279,114 @@ def load_workspace_opportunities(ws_id: str) -> list[dict[str, Any]]:
 # API Routes
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
-async def health_check():
-    db_status = "neon_postgres_ready" if tracker.backend.dialect == "postgres" else "sqlite_ready"
-    return {
-        "status": "healthy",
-        "timestamp": datetime.utcnow().isoformat(),
+async def health_check(strict: bool = False):
+    from tools.hosted_llm import hosted_provider_status
+
+    db_ok = True
+    try:
+        tracker.backend.fetchone("SELECT 1 AS ok")
+    except (sqlite3.Error, RuntimeError, OSError, ValueError):
+        db_ok = False
+
+    db_status = (
+        ("neon_postgres_ready" if tracker.backend.dialect == "postgres" else "sqlite_ready")
+        if db_ok
+        else "unavailable"
+    )
+    auth_configured = bool(os.getenv("INTERNIQ_BACKEND_API_KEY", "").strip())
+    model_provider = hosted_provider_status()
+    model_ready = bool(model_provider.get("ready"))
+    embedding_ready = bool(getattr(workflow_service, "embedding_model_ready", False))
+    inline_worker = os.getenv("INTERNIQ_INLINE_WORKER", "1" if not production_mode() else "0").strip() == "1"
+    worker_lease_row = None
+    if db_ok:
+        try:
+            worker_lease_row = tracker.backend.fetchone(
+                "SELECT lease_until FROM workflow_worker_lease WHERE lease_name='graph_writer'"
+            )
+        except (sqlite3.Error, RuntimeError, OSError, ValueError):
+            worker_lease_row = None
+    worker_alive = inline_worker or (
+        worker_lease_row is not None and float(worker_lease_row.get("lease_until", 0)) > time.time()
+    )
+    checkpointer_kind = (
+        "postgres_durable"
+        if tracker.backend.dialect == "postgres" and workflow_service.checkpointer is not None
+        else ("sqlite_durable" if workflow_service.checkpointer is not None else "in_memory")
+    )
+    shared_cache = (
+        "postgres"
+        if bool(os.getenv("INTERNIQ_DATABASE_URL") or os.getenv("DATABASE_URL"))
+        else "sqlite"
+    )
+    if production_mode():
+        ready = (
+            db_ok
+            and auth_configured
+            and model_ready
+            and embedding_ready
+            and worker_alive
+            and checkpointer_kind != "in_memory"
+        )
+    else:
+        ready = db_ok
+
+    payload = {
+        "status": "healthy" if ready else "degraded",
+        "ready": ready,
+        "runtime_mode": "production" if production_mode() else "development",
+        "timestamp": datetime.now(UTC).isoformat(),
         "database": db_status,
+        "database_ok": db_ok,
         "agent_runtime": "langgraph_active",
-        "checkpointer": "sqlite_durable" if workflow_service.checkpointer is not None else "in_memory",
-        "auth_configured": bool(os.getenv("INTERNIQ_BACKEND_API_KEY", "").strip()),
+        "checkpointer": checkpointer_kind,
+        "auth_configured": auth_configured,
+        "model_ready": model_ready,
+        "model_provider": model_provider,
+        "embedding_ready": embedding_ready,
+        "inline_worker": inline_worker,
+        "worker_alive": worker_alive,
+        "shared_cache_backend": shared_cache,
+    }
+    if strict and not ready:
+        return JSONResponse(payload, status_code=503)
+    return payload
+
+
+@app.get("/api/ops/metrics", dependencies=[Depends(_verify_service_key)])
+async def ops_metrics():
+    """Return PII-free operational queue, lease, quota, and HTTP telemetry."""
+    jobs_by_status: dict[str, int] = {}
+    lease_ttl = 0.0
+    quota_total = 0
+    try:
+        for row in tracker.backend.fetchall(
+            "SELECT status, COUNT(*) AS cnt FROM workflow_jobs GROUP BY status"
+        ):
+            jobs_by_status[str(row["status"])] = int(row["cnt"])
+        lease = tracker.backend.fetchone(
+            "SELECT lease_until FROM workflow_worker_lease WHERE lease_name='graph_writer'"
+        )
+        if lease:
+            lease_ttl = max(0.0, float(lease["lease_until"]) - time.time())
+        q = tracker.backend.fetchone("SELECT COALESCE(SUM(used), 0) AS total FROM service_quotas")
+        if q:
+            quota_total = int(q["total"])
+    except (sqlite3.Error, RuntimeError, OSError, ValueError) as exc:
+        logger.debug("Metrics query skipped: %s", type(exc).__name__)
+    with _telemetry_lock:
+        req_count = _telemetry["requests_total"]
+        err_count = _telemetry["server_errors"]
+        avg_ms = (_telemetry["total_latency_ms"] / req_count) if req_count else 0.0
+    return {
+        "timestamp": datetime.now(UTC).isoformat(),
+        "database_dialect": tracker.backend.dialect,
+        "jobs_by_status": jobs_by_status,
+        "worker_lease_ttl_seconds": round(lease_ttl, 2),
+        "quota_reservations_total": quota_total,
+        "http_requests_total": req_count,
+        "http_server_errors": err_count,
+        "http_avg_latency_ms": round(avg_ms, 2),
     }
 
 

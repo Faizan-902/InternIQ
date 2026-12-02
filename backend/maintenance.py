@@ -19,14 +19,15 @@ logger = logging.getLogger("interniq.maintenance")
 
 def purge_public_source_cache():
     path = Path(os.getenv("INTERNIQ_SOURCE_CACHE_DB", "data/source_cache.sqlite3"))
-    if path.is_file():
+    has_pg = bool(os.getenv("INTERNIQ_DATABASE_URL") or os.getenv("DATABASE_URL"))
+    if has_pg or path.is_file():
         from tools.fetchers.job_search import QueryCache
 
-        cache = QueryCache(str(path))
+        cache = QueryCache(None if has_pg else str(path))
         try:
             cache.purge_expired()
         finally:
-            cache.db.close()
+            cache.close()
 
 
 async def run_preparation_retention(service: PreparationService, workflows=None):

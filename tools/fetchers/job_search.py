@@ -59,79 +59,122 @@ class SearchResult(BaseModel):
     freshness_notice: str
 
 
+class _InMemoryCacheBackend:
+    dialect = "sqlite"
+
+    def __init__(self):
+        self.conn = sqlite3.connect(":memory:", timeout=5, check_same_thread=False)
+
+    def execute(self, sql: str, params: tuple = ()) -> int:
+        with self.conn:
+            cur = self.conn.execute(sql, params)
+            return cur.rowcount
+
+    def fetchone(self, sql: str, params: tuple = ()):
+        cur = self.conn.execute(sql, params)
+        row = cur.fetchone()
+        if row is None:
+            return None
+        cols = [col[0] for col in cur.description]
+        return dict(zip(cols, row, strict=False))
+
+    def close(self) -> None:
+        self.conn.close()
+
+
 class QueryCache:
     """Durable public-response cache and atomic daily provider request reservation."""
 
-    def __init__(self, path=None):
+    def __init__(self, path=None, *, backend=None):
         self.path = path or os.getenv(
             "INTERNIQ_SOURCE_CACHE_DB", "data/source_cache.sqlite3"
         )
-        if self.path != ":memory:":
+        if backend is not None:
+            self.backend = backend
+            self._owns_backend = False
+        elif path is None and (
+            os.getenv("INTERNIQ_DATABASE_URL") or os.getenv("DATABASE_URL")
+        ):
+            from tools.persistence import NeonPostgresBackend
+
+            db_url = os.getenv("INTERNIQ_DATABASE_URL") or os.getenv("DATABASE_URL") or ""
+            self.backend = NeonPostgresBackend(db_url)
+            self._owns_backend = False
+        elif self.path == ":memory:":
+            self.backend = _InMemoryCacheBackend()
+            self._owns_backend = True
+        else:
+            from tools.persistence import SQLiteBackend
+
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(self.path, timeout=5)
-        self.db.execute(
-            "CREATE TABLE IF NOT EXISTS responses(key TEXT PRIMARY KEY,payload TEXT NOT NULL,expires REAL NOT NULL)"
+            self.backend = SQLiteBackend(self.path)
+            self._owns_backend = False
+
+        self.db = getattr(self.backend, "conn", self.backend)
+        self.backend.execute(
+            "CREATE TABLE IF NOT EXISTS responses(key TEXT PRIMARY KEY,payload TEXT NOT NULL,expires DOUBLE PRECISION NOT NULL)"
         )
-        self.db.execute(
-            "CREATE TABLE IF NOT EXISTS quota(provider TEXT,day TEXT,calls INTEGER NOT NULL,PRIMARY KEY(provider,day))"
+        self.backend.execute(
+            "CREATE TABLE IF NOT EXISTS quota(provider TEXT NOT NULL,day TEXT NOT NULL,calls INTEGER NOT NULL,PRIMARY KEY(provider,day))"
         )
-        self.db.execute(
-            "CREATE TABLE IF NOT EXISTS provider_interval(provider TEXT PRIMARY KEY,last_call REAL NOT NULL)"
+        self.backend.execute(
+            "CREATE TABLE IF NOT EXISTS provider_interval(provider TEXT PRIMARY KEY,last_call DOUBLE PRECISION NOT NULL)"
         )
-        self.db.commit()
 
     def purge_expired(self):
-        with self.db:
-            self.db.execute("DELETE FROM responses WHERE expires<=?", (time.time(),))
-            self.db.execute(
-                "DELETE FROM quota WHERE day<?",
-                ((datetime.now(UTC) - timedelta(days=7)).date().isoformat(),),
-            )
+        self.backend.execute("DELETE FROM responses WHERE expires<=?", (time.time(),))
+        self.backend.execute(
+            "DELETE FROM quota WHERE day<?",
+            ((datetime.now(UTC) - timedelta(days=7)).date().isoformat(),),
+        )
 
     def load(self, key):
         self.purge_expired()
-        row = self.db.execute(
+        row = self.backend.fetchone(
             "SELECT payload FROM responses WHERE key=? AND expires>?",
             (key, time.time()),
-        ).fetchone()
-        return SearchResult.model_validate_json(row[0]) if row else None
+        )
+        return SearchResult.model_validate_json(row["payload"]) if row else None
 
     def reserve(self, provider, daily_limit, min_interval_seconds=0):
         day = datetime.now(UTC).date().isoformat()
-        with self.db:
-            self.db.execute(
-                "INSERT OR IGNORE INTO quota VALUES(?,?,0)", (provider, day)
-            )
-            previous = self.db.execute(
-                "SELECT last_call FROM provider_interval WHERE provider=?", (provider,)
-            ).fetchone()
-            if previous and time.time() - previous[0] < min_interval_seconds:
-                return False
-            result = self.db.execute(
-                "UPDATE quota SET calls=calls+1 WHERE provider=? AND day=? AND calls<?",
-                (provider, day, daily_limit),
-            )
-            if result.rowcount == 1:
-                self.db.execute(
-                    "INSERT OR REPLACE INTO provider_interval VALUES(?,?)",
-                    (provider, time.time()),
-                )
-                return True
+        now = time.time()
+        self.backend.execute(
+            "INSERT INTO quota(provider,day,calls) VALUES(?,?,0) ON CONFLICT(provider,day) DO NOTHING",
+            (provider, day),
+        )
+        previous = self.backend.fetchone(
+            "SELECT last_call FROM provider_interval WHERE provider=?", (provider,)
+        )
+        if previous and now - float(previous["last_call"]) < min_interval_seconds:
             return False
+        updated = self.backend.execute(
+            "UPDATE quota SET calls=calls+1 WHERE provider=? AND day=? AND calls<?",
+            (provider, day, daily_limit),
+        )
+        if updated == 1:
+            self.backend.execute(
+                """INSERT INTO provider_interval(provider,last_call) VALUES(?,?)
+                ON CONFLICT(provider) DO UPDATE SET last_call=excluded.last_call""",
+                (provider, now),
+            )
+            return True
+        return False
 
     def store(self, key, result):
-        with self.db:
-            self.db.execute(
-                "INSERT OR REPLACE INTO responses VALUES(?,?,?)",
-                (
-                    key,
-                    result.model_copy(update={"query": ""}).model_dump_json(),
-                    time.time() + 6 * 3600,
-                ),
-            )
+        self.backend.execute(
+            """INSERT INTO responses(key,payload,expires) VALUES(?,?,?)
+            ON CONFLICT(key) DO UPDATE SET payload=excluded.payload, expires=excluded.expires""",
+            (
+                key,
+                result.model_copy(update={"query": ""}).model_dump_json(),
+                time.time() + 6 * 3600,
+            ),
+        )
 
     def close(self):
-        self.db.close()
+        if self._owns_backend and hasattr(self.backend, "close"):
+            self.backend.close()
 
 
 _https_url = is_public_https_reference

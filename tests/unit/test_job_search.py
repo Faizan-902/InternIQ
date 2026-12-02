@@ -199,3 +199,30 @@ def test_null_fields_are_not_stringified_into_invented_values(configured):
         )
     assert result.status == "empty"
     assert result.listings == []
+
+
+def test_query_cache_shares_responses_and_quotas_across_instances(tmp_path):
+    from tools.fetchers.job_search import SearchResult
+    from tools.persistence import SQLiteBackend
+
+    shared_db = str(tmp_path / "shared_cache.sqlite3")
+    instance_a = QueryCache(backend=SQLiteBackend(shared_db))
+    instance_b = QueryCache(backend=SQLiteBackend(shared_db))
+    try:
+        res = SearchResult(
+            provider="adzuna",
+            query="Python intern",
+            status="ok",
+            listings=[],
+            attribution="Adzuna",
+            freshness_notice="Check employer.",
+        )
+        assert instance_a.reserve("adzuna", 1, 0) is True
+        # Second instance sharing DB observes exhausted daily quota immediately
+        assert instance_b.reserve("adzuna", 1, 0) is False
+        instance_a.store("shared-k1", res)
+        loaded = instance_b.load("shared-k1")
+        assert loaded is not None and loaded.status == "ok" and loaded.query == ""
+    finally:
+        instance_a.close()
+        instance_b.close()
