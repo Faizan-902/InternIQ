@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import ts from 'typescript';
+
+const compile = text => ts.transpileModule(text, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const dataUrl = text => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
+const urlHelper = dataUrl(compile(await readFile(new URL('../../src/server/applicationUrl.ts', import.meta.url), 'utf8')));
+const source = compile(await readFile(new URL('../../src/server/atsVerification.ts', import.meta.url), 'utf8'))
+  .replace("'zod'", JSON.stringify(import.meta.resolve('zod')))
+  .replace("'./applicationUrl'", JSON.stringify(urlHelper));
+const { inspectAtsListing, resolveAtsReference } = await import(dataUrl(source));
+const id = '01234567-89ab-cdef-0123-456789abcdef';
+const gh = 'https://job-boards.greenhouse.io/synthetic/jobs/123';
+const lever = `https://jobs.lever.co/synthetic/${id}`;
+const ghJob = { id: 123, title: 'Python Intern', company_name: 'Synthetic Employer', absolute_url: gh, content: '<p>Python tools</p>' };
+
+test('only documented exact ATS paths map to fixed read-only API origins', () => {
+  assert.equal(resolveAtsReference(gh).api, 'https://boards-api.greenhouse.io/v1/boards/synthetic/jobs/123');
+  assert.equal(resolveAtsReference(lever + '/apply').api, `https://api.lever.co/v0/postings/synthetic/${id}?mode=json`);
+  assert.equal(resolveAtsReference(lever.replace('jobs.lever.co', 'jobs.eu.lever.co')).api, `https://api.eu.lever.co/v0/postings/synthetic/${id}?mode=json`);
+});
+
+test('unsafe or unsupported destinations never reach the network', async () => {
+  for (const value of [gh.replace('https:', 'http:'), gh.replace('://', '://user:pass@'), gh.replace('.io/', '.io:444/'),
+    gh + '/extra', gh.replace('/synthetic/', '/%2e%2e/'), 'https://127.0.0.1/job', 'https://example.com/jobs/1',
+    'https://jobs.lever.co/synthetic/' + '-'.repeat(36), lever + '/other', 'not a url']) {
+    const result = await inspectAtsListing(value, () => assert.fail(`Unexpected egress for ${value}`));
+    assert.equal(result.status, 'unknown');
+    assert.equal(result.employerIdentityVerified, false);
+  }
+});
+
+for (const status of [0, 403, 404, 410, 429, 500]) {
+  test(`HTTP ${status} cannot be reported as closure or active employment`, async () => {
+    const result = await inspectAtsListing(gh, async () => ({ ok: false, status, rateLimited: status === 429, error: 'Private upstream detail must not be echoed' }));
+    assert.equal(result.status, 'unknown');
+    assert.equal(result.httpStatus, status);
+    assert.equal(result.job, undefined);
+    assert.doesNotMatch(result.reason, /Private upstream/);
+  });
+}
+
+test('thrown transport errors remain sanitized unknown availability', async () => {
+  const result = await inspectAtsListing(gh, async () => { throw new Error('private token'); });
+  assert.equal(result.status, 'unknown');
+  assert.doesNotMatch(result.reason, /private token/);
+});
+
+test('valid Greenhouse record returns source-provided link and does not verify employer identity', async () => {
+  const result = await inspectAtsListing(gh, async (url, timeout, maxBytes) => {
+    assert.equal(url, resolveAtsReference(gh).api);
+    assert.equal(timeout, 3500); assert.equal(maxBytes, 256000);
+    return { ok: true, data: ghJob };
+  });
+  assert.equal(result.status, 'active');
+  assert.equal(result.canonicalUrl, ghJob.absolute_url);
+  assert.equal(result.job.company, 'Synthetic Employer');
+  assert.equal(result.job.description, 'Python tools');
+  assert.equal(result.employerIdentityVerified, false);
+});
+
+test('malformed or mismatched source payloads never become verified records', async () => {
+  for (const data of [{}, { ...ghJob, id: 124 }, { ...ghJob, title: '' }, { ...ghJob, absolute_url: undefined },
+    { ...ghJob, absolute_url: 'http://example.com/job' }, { ...ghJob, absolute_url: gh.replace('/123', '/124') },
+    { ...ghJob, absolute_url: gh.replace('synthetic', 'another-employer') }]) {
+    const result = await inspectAtsListing(gh, async () => ({ ok: true, data }));
+    assert.equal(result.status, 'unknown');
+    assert.equal(result.job, undefined);
+  }
+});
+
+test('custom Greenhouse careers links retain source provenance without domain ownership claims', async () => {
+  const result = await inspectAtsListing(gh, async () => ({ ok: true, data: { ...ghJob, absolute_url: 'https://careers.example.com/?gh_jid=123' } }));
+  assert.equal(result.status, 'active');
+  assert.equal(result.employerIdentityVerified, false);
+  assert.match(result.reason, /custom-domain ownership/);
+});
+
+test('Lever requires its matching hostedUrl, not an invented or unrelated application URL', async () => {
+  const data = { id, text: 'Data Intern', hostedUrl: lever, descriptionPlain: 'SQL tools' };
+  assert.equal((await inspectAtsListing(lever + '/apply', async () => ({ ok: true, data }))).status, 'active');
+  for (const hostedUrl of [undefined, 'https://example.com/apply', lever.replace('synthetic', 'other'), lever.replace('jobs.lever.co', 'jobs.eu.lever.co')]) {
+    assert.equal((await inspectAtsListing(lever, async () => ({ ok: true, data: { ...data, hostedUrl } }))).status, 'unknown');
+  }
+});

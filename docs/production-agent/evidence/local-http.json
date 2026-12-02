@@ -1,0 +1,37 @@
+{
+  "scope": "Synthetic development-mode HTTP checks; not hosted AI or full agent acceptance",
+  "checks": [
+    {
+      "route": "owned r\u00e9sum\u00e9 upload",
+      "status": 200,
+      "institution_found": true,
+      "gpa": 8.4,
+      "gpaScale": null,
+      "profileConfirmed": false,
+      "backend": "rules"
+    },
+    {
+      "route": "mounted canonical ranker",
+      "status": 200,
+      "eligibility": "UNKNOWN",
+      "scoreAvailable": false,
+      "source": "greenhouse"
+    },
+    {
+      "route": "synthetic private workspace",
+      "status": 200
+    },
+    {
+      "route": "Next.js \u2192 owned Python r\u00e9sum\u00e9 upload",
+      "status": 200,
+      "backend": "rules",
+      "gpa": 8.4,
+      "gpaScale_present": false,
+      "profileConfirmed": false
+    },
+    {
+      "route": "cross-origin upload rejected",
+      "status": 403
+    }
+  ]
+}

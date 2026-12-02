@@ -127,7 +127,7 @@ export async function forwardTrackerRecordToPython(params: {
   const pythonStatus = params.status === 'Packet Approved' ? 'Saved' : params.status;
   const res = await fetch(`${pythonUrl}/api/tracker/events`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...workspaceServiceHeaders(params.sessionHash) },
+    headers: { 'Content-Type': 'application/json', ...await workspaceServiceHeaders(params.sessionHash) },
     body: JSON.stringify({
       opportunityId: params.opportunityId,
       company: params.company,
@@ -190,7 +190,7 @@ export async function syncPythonTrackerRecords(
   }>;
   try {
     const res = await fetch(`${pythonUrl}/api/tracker/events`, {
-      headers: workspaceServiceHeaders(sessionHash),
+      headers: await workspaceServiceHeaders(sessionHash),
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(4_000),

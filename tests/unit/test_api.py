@@ -31,6 +31,31 @@ def test_api_health():
     assert data["agent_runtime"] == "langgraph_active"
 
 
+def test_trusted_session_deadline_requires_auth_and_cannot_be_extended(monkeypatch):
+    import time
+    import backend.main as backend
+
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("INTERNIQ_BACKEND_API_KEY", "synthetic-private-service-key")
+    scope = "synthetic-deadline-owner"
+    headers = {"X-InternIQ-Workspace": scope, "X-InternIQ-Service-Key": "wrong",
+               "X-InternIQ-Workspace-Expires-At": "1"}
+    assert client.get("/api/tracker/events", headers=headers).status_code == 401
+    assert backend.tracker.backend.fetchone("SELECT * FROM workspace_lifecycle WHERE workspace_id=?", (scope,)) is None
+    headers["X-InternIQ-Service-Key"] = "synthetic-private-service-key"
+    deadline = int(time.time()) + 3600
+    headers["X-InternIQ-Workspace-Expires-At"] = str(deadline)
+    assert client.get("/api/tracker/events", headers=headers).status_code == 200
+    headers["X-InternIQ-Workspace-Expires-At"] = str(deadline + 3600)
+    assert client.get("/api/tracker/events", headers=headers).status_code == 200
+    row = backend.tracker.backend.fetchone("SELECT expires_at FROM workspace_lifecycle WHERE workspace_id=?", (scope,))
+    assert row["expires_at"] == deadline
+    headers["X-InternIQ-Workspace-Expires-At"] = "1"
+    assert client.get("/api/tracker/events", headers=headers).status_code == 410
+    headers.pop("X-InternIQ-Workspace-Expires-At")
+    assert client.get("/api/tracker/events", headers=headers).status_code == 400
+
+
 def test_api_opportunities():
     """Verifies that opportunities endpoint returns populated and vetted listing objects."""
     res = client.get("/api/opportunities")
@@ -171,8 +196,8 @@ def test_api_service_auth_and_production_fail_closed(monkeypatch):
     # Missing or invalid service keys rejected
     assert client.get("/api/opportunities").status_code == 401
     assert client.get("/api/opportunities", headers={"X-InternIQ-Service-Key": "wrong"}).status_code == 401
-    assert client.get("/api/opportunities", headers={"X-InternIQ-Service-Key": "super-secret-token"}).status_code == 200
-    assert client.get("/api/opportunities", headers={"Authorization": "Bearer super-secret-token"}).status_code == 200
+    assert client.get("/api/opportunities", headers={"X-InternIQ-Service-Key": "super-secret-token", "X-InternIQ-Workspace": "synthetic-owner"}).status_code == 200
+    assert client.get("/api/opportunities", headers={"Authorization": "Bearer super-secret-token", "X-InternIQ-Workspace": "synthetic-owner"}).status_code == 200
 
     # Production without configured key fails closed (503)
     monkeypatch.delenv("INTERNIQ_BACKEND_API_KEY")

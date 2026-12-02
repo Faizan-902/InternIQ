@@ -1,0 +1,47 @@
+{
+  "observed_at": "2026-12-02T06:41:07.345297+00:00",
+  "scope": "Actual local HTTP/process protocol, synthetic engineering fixtures, explicit offline development generation; not hosted LLM or user-study acceptance",
+  "checks": [
+    {
+      "check": "trusted_deadline_requires_auth_and_cannot_be_extended",
+      "passed": true
+    },
+    {
+      "check": "HTTP_disconnect_retains_queued_input",
+      "passed": true
+    },
+    {
+      "check": "API_process_restart_retains_queue",
+      "passed": true
+    },
+    {
+      "check": "separate_worker_reaches_real_LangGraph_interrupt_without_tracker_write",
+      "passed": true
+    },
+    {
+      "check": "worker_restart_consumes_persisted_explicit_approval_once",
+      "passed": true,
+      "tracker_events": 1
+    },
+    {
+      "check": "ordered_cursor_replay_and_cross_workspace_denial",
+      "passed": true,
+      "replayed_events": 12
+    },
+    {
+      "check": "API_deletes_separate_worker_semantic_vectors_checkpoints_and_tracker",
+      "passed": true
+    },
+    {
+      "check": "closed_workspace_HTTP_replay_and_recreation_rejected",
+      "passed": true
+    },
+    {
+      "check": "standalone_retention_CLI_erases_expired_workspace_and_public_cache",
+      "passed": true
+    }
+  ],
+  "all_passed": true,
+  "automatic_application_submission": false,
+  "test_log_directory": "/var/folders/57/dh8qd9fn6_d2q49_1rdzv0440000gn/T/interniq-durable-7wwgb2s3"
+}

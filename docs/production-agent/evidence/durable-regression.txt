@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/mohdfaizankhan/Documents/ChatGPT/AI project/InternIQ_Production_Agent_Worktree
+configfile: pyproject.toml
+testpaths: tests
+plugins: langsmith-0.14.17, cov-7.1.0, anyio-4.16.0
+collected 392 items
+
+tests/scenarios/test_scenarios.py .............                          [  3%]
+tests/unit/test_api.py ............                                      [  6%]
+tests/unit/test_docgen_verifier.py ................                      [ 10%]
+tests/unit/test_durable_jobs.py .........                                [ 12%]
+tests/unit/test_eligibility.py .........                                 [ 15%]
+tests/unit/test_evaluation_protocols.py .....                            [ 16%]
+tests/unit/test_evidence_persistence.py ..                               [ 16%]
+tests/unit/test_fetchers.py ......................                       [ 22%]
+tests/unit/test_graph.py ...........................................     [ 33%]
+tests/unit/test_hosted_llm.py .............                              [ 36%]
+tests/unit/test_job_search.py ...............                            [ 40%]
+tests/unit/test_label_review.py ..                                       [ 41%]
+tests/unit/test_limits.py ...........                                    [ 43%]
+tests/unit/test_local_llm.py ...........                                 [ 46%]
+tests/unit/test_memory.py ................                               [ 50%]
+tests/unit/test_packet.py ..                                             [ 51%]
+tests/unit/test_parser.py .....                                          [ 52%]
+tests/unit/test_pilot_study.py ....................                      [ 57%]
+tests/unit/test_pipeline.py .................                            [ 61%]
+tests/unit/test_planner.py .......................................       [ 71%]
+tests/unit/test_portal_engine.py ..................                      [ 76%]
+tests/unit/test_preparation.py ....................                      [ 81%]
+tests/unit/test_production_discovery.py ......                           [ 83%]
+tests/unit/test_ranker.py .........                                      [ 85%]
+tests/unit/test_resume_intelligence.py ............                      [ 88%]
+tests/unit/test_scam_check.py .......                                    [ 90%]
+tests/unit/test_skill_evidence.py .............                          [ 93%]
+tests/unit/test_tracker.py ..........                                    [ 96%]
+tests/unit/test_ui.py ......                                             [ 97%]
+tests/unit/test_web_contract.py .....                                    [ 98%]
+tests/unit/test_workflows_api.py ....                                    [100%]
+
+============================= 392 passed in 12.39s =============================

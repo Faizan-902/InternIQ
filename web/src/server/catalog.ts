@@ -1,19 +1,11 @@
-import { fetchGreenhouseBoard, fetchLeverSite } from './jobBoards';
+import {
+  fetchArbeitnowInternships,
+  fetchGreenhouseBoard,
+  fetchLeverSite,
+  fetchSimplifyJobsDiscovery,
+} from './jobBoards';
 import type { ListingSource, SourceHealth, StudentProfile } from '../types';
 
-const DEFAULT_GREENHOUSE_BOARDS = [
-  'figma',
-  'stripe',
-  'cloudflare',
-  'databricks',
-  'anthropic',
-  'coinbase',
-  'airbnb',
-  'roblox',
-  'duolingo',
-  'reddit',
-];
-const DEFAULT_LEVER_SITES: string[] = [];
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CONCURRENCY = 5;
 const MAX_TOTAL_LIVE_JOBS = 60;
@@ -32,9 +24,10 @@ let inflight: Promise<{
   retrievedAt: string;
 }> | null = null;
 
-function parseTargets(envVar: string | undefined, defaults: string[]): string[] {
-  const list = envVar?.trim() ? envVar.split(',') : defaults;
-  return list
+function parseTargets(envVar: string | undefined): string[] {
+  if (!envVar?.trim()) return [];
+  return envVar
+    .split(',')
     .map((s) => s.trim())
     .filter((s) => /^[a-zA-Z0-9_-]{1,80}$/.test(s))
     .slice(0, 12);
@@ -117,19 +110,39 @@ export async function fetchLiveDiscovery(options?: {
     };
   }
 
-  const ghBoards = parseTargets(process.env.INTERNIQ_GREENHOUSE_BOARDS, DEFAULT_GREENHOUSE_BOARDS);
-  const leverSites = parseTargets(process.env.INTERNIQ_LEVER_SITES, DEFAULT_LEVER_SITES);
+  const envGhBoards = parseTargets(process.env.INTERNIQ_GREENHOUSE_BOARDS);
+  const envLeverSites = parseTargets(process.env.INTERNIQ_LEVER_SITES);
 
   if (!inflight) {
     inflight = (async () => {
+      const [simplify, arbeitnow] = await Promise.all([
+        process.env.INTERNIQ_SIMPLIFY_TERMS_ACKNOWLEDGED === '1'
+          ? fetchSimplifyJobsDiscovery({ maxDirectJobs: 30, maxBoards: 8, signal: options?.signal })
+          : Promise.resolve({ listings: [], greenhouseBoards: [], leverSites: [], health: { source: 'url' as const, target: 'simplify-internships', status: 'pending_authorization' as const, count: 0, retrievedAt: new Date().toISOString(), error: 'Disabled pending source access and redistribution terms review.' } }),
+        process.env.INTERNIQ_ARBEITNOW_TERMS_ACKNOWLEDGED === '1'
+          ? fetchArbeitnowInternships({ maxJobs: 15, signal: options?.signal })
+          : Promise.resolve({ listings: [], health: { source: 'url' as const, target: 'arbeitnow', status: 'pending_authorization' as const, count: 0, retrievedAt: new Date().toISOString(), error: 'Disabled pending API usage and attribution terms review.' } }),
+      ]);
+
+      const ghBoards = Array.from(new Set([...envGhBoards, ...simplify.greenhouseBoards])).slice(0, 8);
+      const leverSites = Array.from(new Set([...envLeverSites, ...simplify.leverSites])).slice(0, 4);
+
       const tasks = [
-        ...ghBoards.map((token) => () => fetchGreenhouseBoard(token, { maxJobs: 10, profile: options?.profile, signal: options?.signal })),
-        ...leverSites.map((site) => () => fetchLeverSite(site, { maxJobs: 10, signal: options?.signal })),
+        ...ghBoards.map((token) => () => fetchGreenhouseBoard(token, { maxJobs: 8, signal: options?.signal })),
+        ...leverSites.map((site) => () => fetchLeverSite(site, { maxJobs: 8, signal: options?.signal })),
       ];
-      const results = await runBounded(tasks, MAX_CONCURRENCY);
+      const atsResults = tasks.length ? await runBounded(tasks, MAX_CONCURRENCY) : [];
       const retrievedAt = new Date().toISOString();
-      const listings = deduplicateListings(results.flatMap((r) => r.listings));
-      const sourceHealth = results.map((r) => r.health);
+      const listings = deduplicateListings([
+        ...atsResults.flatMap((r) => r.listings),
+        ...simplify.listings,
+        ...arbeitnow.listings,
+      ]);
+      const sourceHealth = [
+        simplify.health,
+        arbeitnow.health,
+        ...atsResults.map((r) => r.health),
+      ];
       if (listings.length > 0) {
         cached = {
           expiresAt: Date.now() + CACHE_TTL_MS,

@@ -26,7 +26,10 @@ class SourcePolicy(BaseModel):
     source_id: str
     provider_name: str
     permitted: bool
-    status: str = Field(..., description="configured, pending_configuration, fallback_ready, or not_authorized")
+    status: str = Field(
+        ...,
+        description="configured, pending_configuration, fallback_ready, or not_authorized",
+    )
     access_route: str
     http_method: str = "GET"
     submission_endpoint_excluded: bool = True
@@ -64,7 +67,11 @@ def _parse_env_targets(env_var: str) -> tuple[str, ...]:
     targets: list[str] = []
     for item in raw.split(","):
         cleaned = item.strip()
-        if cleaned and SOURCE_SLUG_PATTERN.fullmatch(cleaned) and cleaned not in targets:
+        if (
+            cleaned
+            and SOURCE_SLUG_PATTERN.fullmatch(cleaned)
+            and cleaned not in targets
+        ):
             targets.append(cleaned)
     return tuple(targets)
 
@@ -76,8 +83,38 @@ def get_source_register() -> dict[str, SourcePolicy]:
     """
     gh_boards = _parse_env_targets("INTERNIQ_GREENHOUSE_BOARDS")
     lever_sites = _parse_env_targets("INTERNIQ_LEVER_SITES")
+    query_provider = os.getenv("JOB_SEARCH_PROVIDER", "adzuna")
+    query_ready = (
+        bool(os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"))
+        if query_provider == "adzuna"
+        else query_provider == "remotive"
+        and os.getenv("REMOTIVE_ENABLED") == "1"
+        and os.getenv("REMOTIVE_TERMS_ACKNOWLEDGED") == "1"
+    )
 
     return {
+        "job_search": SourcePolicy(
+            source_id="job_search",
+            provider_name="Authorized query search: Adzuna or Remotive",
+            permitted=query_ready,
+            status="configured" if query_ready else "pending_configuration",
+            access_route="https://api.adzuna.com/v1/api/jobs/{country}/search/1"
+            if query_provider == "adzuna"
+            else "https://remotive.com/api/remote-jobs",
+            approved_hosts=("api.adzuna.com",)
+            if query_provider == "adzuna"
+            else ("remotive.com",),
+            timeout_seconds=12,
+            max_response_bytes=3_000_000,
+            max_listings_per_fetch=50,
+            max_retries=0,
+            notes=(
+                "Read-only query API; Adzuna credentials and applicable usage rights required. "
+                "Remotive requires explicit enabling, attribution/link back, ungated listing access, "
+                "and at most four uncached requests/day; its listings are delayed 24 hours. "
+                "Aggregator links are not verified original employer links."
+            ),
+        ),
         "greenhouse": SourcePolicy(
             source_id="greenhouse",
             provider_name="Greenhouse Job Board API",
@@ -86,7 +123,11 @@ def get_source_register() -> dict[str, SourcePolicy]:
             access_route="https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true",
             http_method="GET",
             submission_endpoint_excluded=True,
-            approved_hosts=("boards-api.greenhouse.io", "boards.greenhouse.io", "job-boards.greenhouse.io"),
+            approved_hosts=(
+                "boards-api.greenhouse.io",
+                "boards.greenhouse.io",
+                "job-boards.greenhouse.io",
+            ),
             configured_targets=gh_boards,
             timeout_seconds=10.0,
             max_response_bytes=5 * 1024 * 1024,
@@ -106,7 +147,12 @@ def get_source_register() -> dict[str, SourcePolicy]:
             access_route="https://api.lever.co/v0/postings/{site}?mode=json",
             http_method="GET",
             submission_endpoint_excluded=True,
-            approved_hosts=("api.lever.co", "api.eu.lever.co", "jobs.lever.co", "jobs.eu.lever.co"),
+            approved_hosts=(
+                "api.lever.co",
+                "api.eu.lever.co",
+                "jobs.lever.co",
+                "jobs.eu.lever.co",
+            ),
             configured_targets=lever_sites,
             timeout_seconds=10.0,
             max_response_bytes=5 * 1024 * 1024,
@@ -163,7 +209,9 @@ def get_source_register() -> dict[str, SourcePolicy]:
     }
 
 
-def is_target_permitted(source_id: str, target_identifier: str) -> tuple[bool, str | None]:
+def is_target_permitted(
+    source_id: str, target_identifier: str
+) -> tuple[bool, str | None]:
     """
     Validates source authorization and target slug before performing any network fetch.
     When INTERNIQ_STRICT_SOURCE_TARGETS=true and targets are configured in env, rejects
@@ -174,15 +222,27 @@ def is_target_permitted(source_id: str, target_identifier: str) -> tuple[bool, s
     if policy is None:
         return False, f"Unknown source '{source_id}' is not in the source register."
     if not policy.permitted:
-        return False, policy.notes or f"Source '{source_id}' is not authorized for automated access."
+        return (
+            False,
+            policy.notes
+            or f"Source '{source_id}' is not authorized for automated access.",
+        )
 
     try:
         cleaned = validate_source_slug(target_identifier)
     except ValueError as exc:
         return False, str(exc)
 
-    strict_mode = os.environ.get("INTERNIQ_STRICT_SOURCE_TARGETS", "").lower() in ("1", "true", "yes")
-    if strict_mode and policy.configured_targets and cleaned not in policy.configured_targets:
+    strict_mode = os.environ.get("INTERNIQ_STRICT_SOURCE_TARGETS", "").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    if (
+        strict_mode
+        and policy.configured_targets
+        and cleaned not in policy.configured_targets
+    ):
         return (
             False,
             f"Target '{cleaned}' for '{source_id}' is not in configured targets {policy.configured_targets}.",
@@ -204,7 +264,9 @@ def get_source_readiness_summary() -> dict[str, Any]:
         "live_connectors_configured": configured_live,
         "live_connectors_count": len(configured_live),
         "live_source_requirement_met": len(configured_live) >= 2,
-        "live_source_status": "ready" if len(configured_live) >= 2 else "pending_configuration",
+        "live_source_status": "ready"
+        if len(configured_live) >= 2
+        else "pending_configuration",
         "csv_fallback_active": True,
         "aicte_assumed": False,
         "aicte_permitted": register["aicte"].permitted,

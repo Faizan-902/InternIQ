@@ -82,7 +82,7 @@ export function ProfileFields({ disabled }: { disabled: boolean }) {
             type="number"
             step="0.1"
             min={0}
-            max={10}
+            max={profile.gpaScale ?? 100}
             value={profile.gpa ?? ''}
             onChange={(e) => {
               const raw = e.target.value.trim();
@@ -95,14 +95,25 @@ export function ProfileFields({ disabled }: { disabled: boolean }) {
           GPA scale
           <select
             aria-label="GPA scale"
-            value={profile.gpaScale ?? 10}
-            onChange={(e) => updateProfile({ gpaScale: Number(e.target.value) })}
+            value={profile.gpaScale ?? ''}
+            onChange={(e) => updateProfile({ gpaScale: e.target.value ? Number(e.target.value) : undefined })}
           >
+            <option value="">Unknown / not stated</option>
             <option value={10}>10.0 scale</option>
             <option value={4}>4.0 scale</option>
+            <option value={100}>100-point / percentage scale</option>
           </select>
         </label>
       </div>
+
+      {!!Object.keys(profile.fieldEvidence ?? {}).length && (
+        <details className="match-details">
+          <summary>Résumé source evidence — review before confirming</summary>
+          <dl>{Object.entries(profile.fieldEvidence ?? {}).map(([field, evidence]) => (
+            <div key={field}><dt>{field}</dt><dd>{evidence.snippet}</dd></div>
+          ))}</dl>
+        </details>
+      )}
 
       <div className="profile-subsection">
         <span className="profile-sublabel">Verified skills ({profile.skills.length})</span>
@@ -160,6 +171,12 @@ export function ProfileFields({ disabled }: { disabled: boolean }) {
           }
           placeholder="Built a Python and SQL course planner..."
         />
+      </label>
+      <label className="profile-subsection">
+        Experience (one entry per line; confirm only factual statements)
+        <textarea aria-label="Verified experience" rows={4}
+          value={(profile.experience ?? []).join('\n')}
+          onChange={(event) => updateProfile({ experience: event.target.value.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 15) })} />
       </label>
       <label className="profile-subsection">
         Skills explicitly absent (optional)

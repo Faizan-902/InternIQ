@@ -11,9 +11,11 @@
 
 ---
 
-## Hosted portal
+## Production agent integration in progress
 
-The [student portal](https://interniq-sigma.vercel.app) uses an authenticated Python service for canonical ranking, eligibility, risk checks and claim verification. Neon stores workspaces and server-validated tracker records. The hosted service explicitly reports TF-IDF semantic fallback and deterministic generation; it does not use the laptop's Ollama service. Full LangGraph orchestration remains available locally through Streamlit and the optional Python workflow API. See [integration evidence](docs/FAIZAN_WEB_INTEGRATION.md).
+This branch adds hosted structured AI adapters, query-based discovery, evidence-grounded résumé extraction, durable Python workflow integration, private interview preparation and explicit production failure gates. Supported ATS packets are bound to a source fingerprint and refetched before approval is recorded. Hosted deployment and acceptance remain pending. See [current implementation, configuration and remaining acceptance work](docs/production-agent/LOCAL_IMPLEMENTATION.md).
+
+The [previously published student portal](https://interniq-sigma.vercel.app) and [historical integration evidence](docs/FAIZAN_WEB_INTEGRATION.md) do not establish that these new local changes are deployed or production ready. Hosted model acceptance is currently blocked by Vercel AI Gateway customer verification; real participant evaluation remains pending.
 
 ## 👥 Team HumanBot Responsibilities
 

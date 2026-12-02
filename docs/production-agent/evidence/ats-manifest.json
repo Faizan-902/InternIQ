@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-02T11:45:36.872171+00:00",
+  "base_commit": "c5e4aa0e69a3f86da85714ae1d7e1e435ed22fc1",
+  "uncommitted": true,
+  "scope": "Local ATS lookup correction and synthetic transport fixtures; no live/hosted acceptance",
+  "counts": {
+    "frontend_passed": 50,
+    "combined_local_passed": 16
+  },
+  "sha256": {
+    "web/src/server/atsVerification.ts": "b3a6d68f4acd9daed88c3ede0f7c271a84029a69aa8a78247ded6f198f02f7d1",
+    "web/src/server/applicationUrl.ts": "31cb2318b8db314cacc972f984c5770e3ab02ab173ed21cfcf03672bf6ba1b50",
+    "web/src/server/jobBoards.ts": "7ce5554f5e71df797ddabf0c029a69ad9419e0ebb9fee491112faa4b569dc048",
+    "web/src/app/api/[...segments]/route.ts": "5ed20a57cfbff75fd0607689eb236fda5555a552c2770f270c5112fb62f8a083",
+    "web/src/features/applications/ApplyPage.tsx": "5c6d37f5a20809650091228a6ec09225c4727a260187c09c08724ea319f76307",
+    "web/scripts/integration/local-fetch.mjs": "aef413cfe7fda36494a4d9ad3b815a0e96db44742172527ed9d008e96d864940",
+    "web/scripts/verify-combined-local.mjs": "da66c5c2b99ac10ff588aac5bc20cf1bd98442cd6daa62e5fd1cbe9f2780b2a0",
+    "web/tests/unit/ats-verification.test.mjs": "006085895c27129b09e28bde711d4390e77e4b3eda5b875ba5df977ffe53661d",
+    "web/package-lock.json": "1c1291f052302f3bdf7742b4c488931d0a44cbb8d5ae0f8b896a6036eb666bde",
+    "docs/production-agent/LOCAL_IMPLEMENTATION.md": "4e8e00eec610d1c061212300f088ace84511df5bf09b1b2295f3037cb6ff048a",
+    "docs/production-agent/evidence/ATS_VERIFICATION.md": "c50ed36463f6dc1f42f3e6842bbe5671ac0f30ffcdd02d2fea6b569ab0656def",
+    "docs/production-agent/evidence/ats-frontend-tests.txt": "08ea82af7c78f94ab4faf0f23af71d5a57f83129736a92560feeb2a2aa195cb8",
+    "docs/production-agent/evidence/ats-lint.txt": "3c00b5db2111a2cfad2b55a4e24de486e17ea23735e9db7f6be2ab8a4e2db299",
+    "docs/production-agent/evidence/ats-build.txt": "5c085002e3b397997f4464aeb3fbc652a7507e2ca0384abaddddca64e3fc03c5",
+    "docs/production-agent/evidence/ats-local-verification.json": "30770352c33ad4923a7db96ddfa2be5868877d4cf83ca1d0b08447a538829e5a"
+  }
+}

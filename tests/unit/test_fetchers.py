@@ -5,6 +5,7 @@ Specification: Technical Report Section 6.1, Section 6.5, Table 5, Table 10
 """
 
 import httpx
+import pytest
 
 from tools.fetchers import import_csv, normalize_dedupe
 from tools.fetchers.greenhouse import (
@@ -363,6 +364,7 @@ def test_source_authorization_register_and_aicte_exclusion(monkeypatch):
 
 def test_typed_connector_errors_and_bounded_retry():
     import socket
+
     from tools.fetchers import ConnectorErrorKind
 
     def public_dns(_host, _port):
@@ -412,7 +414,7 @@ def test_typed_connector_errors_and_bounded_retry():
         rate_calls["count"] += 1
         if rate_calls["count"] == 1:
             return httpx.Response(429, headers={"Retry-After": "0"})
-        return httpx.Response(200, json=[{"id": "l1", "text": "Backend Intern", "descriptionPlain": "Remote"}])
+        return httpx.Response(200, json=[{"id": "l1", "text": "Backend Intern", "hostedUrl": "https://jobs.lever.co/corp/l1", "descriptionPlain": "Remote"}])
 
     lev = LeverConnector(max_retries=2, backoff_base=0.0)
     res_rate = lev.fetch_site_result("techcorp", client=httpx.Client(transport=httpx.MockTransport(rate_then_ok)), resolve_fn=public_dns, sleep_fn=lambda _: None)
@@ -432,3 +434,16 @@ def test_typed_connector_errors_and_bounded_retry():
     assert res_timeout.retryable is True
     assert res_timeout.attempts == 3
     assert timeout_calls["count"] == 3
+
+
+@pytest.mark.parametrize('source', ['greenhouse','lever'])
+@pytest.mark.parametrize('missing_url', [None,'','http://unsafe.example/apply','https://127.0.0.1/private'])
+def test_connector_never_invents_an_application_url(source, missing_url):
+    record = {'id':'known-record','title':'Python Intern','text':'Python Intern','absolute_url':missing_url,'hostedUrl':missing_url}
+    payload = {'jobs':[record]} if source=='greenhouse' else [record]
+    with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200,json=payload))) as client:
+        if source=='greenhouse':
+            listings=GreenhouseConnector().fetch_board_jobs(board_token='synthetic',client=client)
+        else:
+            listings=LeverConnector().fetch_site_postings(site='synthetic',client=client)
+    assert listings==[]

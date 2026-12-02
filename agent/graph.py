@@ -11,6 +11,7 @@ The complete verification and approval workflow is exposed by agent.pipeline.
 This module retains the search-only entry point for existing callers.
 """
 
+import time
 from datetime import datetime
 from typing import Any
 
@@ -26,8 +27,10 @@ from tools.fetchers import (
     fetch_opportunities_result,
     normalize_dedupe,
 )
+from tools.fetchers.sources import get_source_register
 from tools.llm import configured_planner_model
 from tools.ranker import rank_opportunities
+from tools.runtime import production_mode
 
 _DEFAULT_FETCH_OPPORTUNITIES = fetch_opportunities
 from tools.scam_check import check_scam_signals
@@ -46,7 +49,9 @@ from tools.schemas import (
 
 # Guarded import to avoid circular dependency when tools.docgen imports agent.verifier
 try:
-    from tools.docgen import generate_configured_application_draft as generate_application_draft
+    from tools.docgen import (
+        generate_configured_application_draft as generate_application_draft,
+    )
 except ImportError:
     generate_application_draft = None
 
@@ -72,6 +77,7 @@ class InternIQAgentState(BaseModel):
     # Discovery & Listings
     listings: list[Listing] = Field(default_factory=list)
     source_status: dict[str, str] = Field(default_factory=dict)
+    tool_events: list[dict[str, Any]] = Field(default_factory=list)
 
     # Work Item 1: Search Plan & Observation Evaluation tracking
     current_plan: SearchPlan | dict[str, Any] | None = None
@@ -141,7 +147,7 @@ def plan_node(state: InternIQAgentState, llm_callable: Any = None) -> dict[str, 
     preserves hard constraints, tracks token usage, and falls back deterministically
     when unavailable or malformed.
     """
-    planner = SearchPlanner()
+    planner = SearchPlanner(default_sources=["job_search", "greenhouse", "lever"] if production_mode() else None)
     preference = state.preference
     profile = state.profile
     new_budget = state.budget.model_copy(deep=True)
@@ -181,6 +187,8 @@ def plan_node(state: InternIQAgentState, llm_callable: Any = None) -> dict[str, 
             profile=profile,
             llm_callable=model_fn,
         )
+        if production_mode() and plan.get("planner_type") != "llm":
+            return {"budget": new_budget, "errors": [*errors, "Production AI planner unavailable or invalid; no tools executed."], "completion_status": "failed_model_configuration"}
         if config_fallback_reason and plan.get("planner_type") == "deterministic_fallback":
             plan["fallback_reason"] = config_fallback_reason
         if not _consume_planner_tokens(model_fn):
@@ -234,6 +242,8 @@ def plan_node(state: InternIQAgentState, llm_callable: Any = None) -> dict[str, 
                     "errors": errors,
                     "completion_status": "partial_budget_exhausted",
                 }
+            if production_mode() and _get_plan_field(new_plan, "planner_type") != "llm":
+                return {"budget": new_budget, "errors": [*errors, "Production AI re-planner unavailable; no deterministic plan executed."], "completion_status": "failed_model_configuration"}
             attempt_num = _get_plan_field(new_plan, "attempt", state.iteration + 1)
             return {
                 "current_plan": new_plan,
@@ -263,6 +273,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
     new_budget = state.budget.model_copy(deep=True)
 
     newly_fetched: list[Listing] = []
+    tool_events = list(state.tool_events)
     budget_exhausted = False
 
     # Check for manual CSV content in state or preference constraints
@@ -278,7 +289,28 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
 
         s_lower = str(source).lower().strip()
         try:
-            if s_lower in ("manual_csv", "csv"):
+            if s_lower == "job_search":
+                import os
+
+                from tools.fetchers.job_search import SearchQuery, search_opportunities
+                queries = _get_plan_field(current_plan, "search_queries", [])
+                provider = os.getenv("JOB_SEARCH_PROVIDER", "adzuna")
+                for query in queries[:3]:
+                    if not new_budget.can_call_tool():
+                        budget_exhausted = True
+                        break
+                    new_budget.record_tool_call()
+                    started = time.monotonic()
+                    outcome = search_opportunities(SearchQuery(query=query, provider=provider,
+                        country=os.getenv("JOB_SEARCH_COUNTRY", "in"),
+                        location=(state.preference.locations[0] if state.preference and state.preference.locations else "")))
+                    newly_fetched.extend(outcome.listings)
+                    tool_events.append({"tool": "search_opportunities", "provider": provider,
+                        "query": query, "status": outcome.status, "count": len(outcome.listings),
+                        "cached": outcome.cached, "duration_ms": round((time.monotonic()-started)*1000),
+                        "attribution": outcome.attribution, "freshness_notice": outcome.freshness_notice})
+                    source_status[source] = outcome.status + (": " + outcome.reason if outcome.reason else "")
+            elif s_lower in ("manual_csv", "csv"):
                 if csv_content:
                     new_budget.record_tool_call()
                     fetched = fetch_opportunities(source_id="manual_csv", csv_content=csv_content)
@@ -288,7 +320,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                     source_status[source] = "unconfigured: no csv content supplied"
 
             elif s_lower == "greenhouse":
-                token = state.source_config.get("greenhouse")
+                token = state.source_config.get("greenhouse") or list(get_source_register()["greenhouse"].configured_targets)
                 if not token and state.preference and state.preference.constraints:
                     token = state.preference.constraints.get("greenhouse_tokens")
                 if token:
@@ -327,7 +359,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                     source_status[source] = "unconfigured: missing board token"
 
             elif s_lower == "lever":
-                site = state.source_config.get("lever")
+                site = state.source_config.get("lever") or list(get_source_register()["lever"].configured_targets)
                 if not site and state.preference and state.preference.constraints:
                     site = state.preference.constraints.get("lever_sites")
                 if site:
@@ -385,6 +417,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
 
     return {
         "listings": deduped_listings,
+        "tool_events": tool_events,
         "source_status": source_status,
         "budget": new_budget,
         "errors": errors,
@@ -748,10 +781,11 @@ def build_graph() -> Any:
     )
     workflow.add_conditional_edges(
         "plan",
-        lambda s: "act" if s.completion_status in {"planned", "replanned"} else "vet",
+        lambda s: "stop" if s.completion_status.startswith("failed_") else ("act" if s.completion_status in {"planned", "replanned"} else "vet"),
         {
             "act": "act",
             "vet": "vet",
+            "stop": END,
         },
     )
     workflow.add_edge("act", "observe")

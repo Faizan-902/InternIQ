@@ -1,0 +1,42 @@
+{
+  "observed_at": "2026-12-02T06:43:45.477934+00:00",
+  "base_commit": "c5e4aa0e69a3f86da85714ae1d7e1e435ed22fc1",
+  "publication_status": "uncommitted; not pushed, migrated on hosted Neon, or deployed",
+  "scope": "Local session deadline and idle-retention increment; no complete hosted flow acceptance",
+  "sha256": {
+    "tools/workspace_lifecycle.py": "7c56b264cafc1adc3b29b9604f46ea8f9f177ece25a3e91321431f29c2d0236c",
+    "tools/frontend_retention.py": "ada46a52948be2a13fbc46e67f2273436bae6f38c7a55952f49a904f8cacc34c",
+    "backend/main.py": "b7c3405e0008753cb5c29b774695f2791f161d93ce9e9e0091c361cc81de6627",
+    "backend/maintenance.py": "3caa5db519a95dcc09ff4d2b4ce4fd39b8e58c50b2c607863d0875879faa13eb",
+    "scripts/verify_durable_local.py": "c81911bfc23a46b5ca9dc5c9322fcb2a2ac40e0898acea6532d518fd6c3a2c22",
+    "scripts/verify_workspace_postgres.py": "1c7ec6b4794037499ff61fc900ab704614c3f1abec9cb1b5176c50e65feb7656",
+    "web/src/server/workflow/client.ts": "008a9c2e6f19128bd949528a992911fd166e3cdbf6bc4c2b79328ea7075c34de",
+    "web/src/server/sessionExpiry.ts": "7f24c988b38a6f90190e4177961ad31632a5a642d7d030edb58bb5e11aa88f35",
+    "web/src/server/retention.ts": "315be9e7504ceb64a9b9bfec40000dcd40b9fd9d97bd0f763d594c19aebf1e34",
+    "web/src/server/retentionPolicy.ts": "fb36bfefad45dd464711fd0e68d41baeb6580b8d01e138f931073ed4558cc44d",
+    "web/src/server/resumeBackend.ts": "50a5e99b6618d0989505aa6673557514c92ca578b7009ea9c440811eea6415c6",
+    "web/src/server/trackerPersistence.ts": "7eb9f6c79df4d6b5c4ea76ba3a4b1eea28754a2f49580f787fbed4b72ec9f86b",
+    "web/src/server/preparation.ts": "ab4b5a1446236f51869ca4aff48c0f38ee6b8f307a1c7666839af28d36980dbe",
+    "web/src/app/api/workspace/route.ts": "4c2c4200f24d6b0243e6547c86cdb3442a79d5a6a0f90dfbd9e3a9398f371132",
+    "web/src/app/api/internal/retention/route.ts": "12fb71b7cc76095e39091e00a8b2de4c18a7a7dfb71285bdee7452860d886b0d",
+    "web/scripts/migrate.mjs": "6ef18ba51fb2df3d5191bf783054b49b10d3807933257e12c34d956893e1b8db",
+    "web/scripts/migration-statements.mjs": "a831d2aef4a29e91ab719181878b69ad64ec4e2a5f6defcd91ea35fa704e85ff",
+    "web/scripts/verify-retention-route.mjs": "36152e2612e823e20c1f45f5b4c4cff25153a55ef2bdac3b5f0b8f109374bdcc",
+    "web/migrations/003_fixed_session_expiry.sql": "6646572d611eadb2531c84fe13c3c90e8792f5221fbb4128d7aa593380c7f8b1",
+    "web/vercel.json": "74a146d9fe03385087a8aae60239604186206c9a653c04ceb7ab831133c9c97f",
+    "web/tests/unit/session-retention.test.mjs": "7aed1d0989a7bbe0fc2d2f99a79fa624563383eb66001343ae26de723ed05efe",
+    "tests/unit/test_frontend_retention.py": "2ba1b5faf3ebb291cdacfe8bd169549871ba8aeff39bdec537541ee8dd31d60f",
+    "tests/unit/test_api.py": "25dc0de6b70f33aad23b6cac9c7458b9df1b24aa5cfe1633d5f7367baed52c88",
+    "docker-compose.production.yml": "3608ac7e16565e2f94933a1f46073cdd86f9093cc2b0a04f868dbea563927a9d"
+  },
+  "verification": {
+    "python_tests": 417,
+    "frontend_unit_tests": 26,
+    "backend_HTTP_process_checks": 9,
+    "built_Next_route_checks": 2,
+    "local_PostgreSQL_checks": 10,
+    "frontend_lint": "passed",
+    "frontend_production_build": "passed",
+    "production_readiness": "not established"
+  }
+}

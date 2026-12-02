@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-02T06:04:37.701405+00:00",
+  "base_commit": "c5e4aa0e69a3f86da85714ae1d7e1e435ed22fc1",
+  "publication_status": "uncommitted; not pushed or deployed",
+  "scope": "Semantic memory increment, local installed model, offline synthetic engineering fixtures",
+  "sha256": {
+    "agent/memory.py": "6ae2ffbbbce6787d3871185f9d2d192fb62edb99720561bda9ca723c848a4feb",
+    "agent/pipeline.py": "eab7e93a1a189002a14da6592aec6b13bdfc83723e60f23a369e8bcb8927020b",
+    "backend/main.py": "d5b36be6d453e878254ec016f8b83232362daacce51bebebbaf1ec060e0b19a3",
+    "backend/workflows.py": "86163e6e00fcd7bbb51963f3a01f6290868fcf8781d1c8fb646e536af2c3f8a1",
+    "backend/rebuild_memory.py": "18c30aff1e84428cdd23760a0832d4f52fc5dc49a5d19953d6e18896881ee7d2",
+    "tools/memory_maintenance.py": "24977e42741799e4c53461cc4a2dd94602f350ced2cda9b55669b379cee8b3be",
+    "tools/ranker.py": "f6e482f574beb1a6172548e88f11b05dad980cf07fe96e51b0bd3fe772c78ad5",
+    "tests/unit/test_semantic_memory.py": "996b922581dbeedf6d96ea75fbe470eb2231ead3a1044e494b30804cb05f68ac",
+    "tests/unit/test_pipeline.py": "237be27200f11b4340c2598e6169b485d45edfec4722ba10bce675977b90ac84",
+    "tests/unit/test_workflows_api.py": "f3acec60c9ddeb5e437298d6454933b03c9e1d5bab277b3e69be67cc03a45710",
+    "scripts/verify_durable_local.py": "20283e58f34b27c1fa4fe32bca8c499ff6e631ed87538fec3bfd4ab6a130eba0",
+    "requirements.lock.txt": "1daa40e5cce29dc34759365e4c75c551d0f4d84b57ddc06c0251971a5c2a44f9"
+  },
+  "verification": {
+    "python_regression_passed": 404,
+    "dedicated_semantic_memory_tests": 12,
+    "actual_local_process_checks_passed": 6,
+    "hosted_ai_acceptance": "not established",
+    "production_readiness": "not established"
+  }
+}

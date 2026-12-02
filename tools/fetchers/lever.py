@@ -25,6 +25,7 @@ from typing import Any
 
 import httpx
 
+from tools.fetchers.application_url import is_public_https_reference
 from tools.fetchers.errors import (
     ConnectorError,
     ConnectorErrorKind,
@@ -157,7 +158,9 @@ class LeverConnector:
 
             commitment = str(categories.get("commitment", "") or "") if isinstance(categories, dict) else ""
             work_mode = detect_work_mode(f"{plain_desc} {commitment}", loc_name)
-            canonical_url = str(posting.get("hostedUrl") or f"https://jobs.lever.co/{clean_site}/{posting_id}")
+            canonical_url = posting.get("hostedUrl")
+            if not is_public_https_reference(canonical_url):
+                continue
 
             content_hash = hashlib.sha256(f"{title}|{org}|{plain_desc[:200]}".encode()).hexdigest()
 

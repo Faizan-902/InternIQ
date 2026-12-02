@@ -2,9 +2,24 @@ import { api } from './http';
 import { flushWorkspace } from '../workspaceSync';
 import { useAppStore } from '../../store/useAppStore';
 import type { ApplicationStatus, TailoredPacket, TrackerItem } from '../../types';
+import { requestPacket, submitRunDecision } from './packets';
 
 export async function recordDecision(opportunityId: string, status: ApplicationStatus, packet?: TailoredPacket) {
   await flushWorkspace();
+  if (status === 'Packet Approved' || status === 'Applied') {
+    if (!packet) throw new Error('Review a packet before confirming this status.');
+    const audited = await requestPacket(opportunityId, {
+      tailoredBullets: packet.tailoredBullets, coverLetter: packet.coverLetter,
+    });
+    useAppStore.getState().updatePacket(audited);
+    if (!audited.profileFactsVerified || !audited.runId) throw new Error('Unsupported or unreviewed claims block this status change.');
+    const result = await submitRunDecision({
+      runId: audited.runId, opportunityId, decision: 'approve',
+      action: status === 'Applied' ? 'update_tracker' : 'save_draft', packetVersion: audited.version,
+    });
+    if (!result.trackerRecord) throw new Error('The workflow did not confirm a tracker record. Reload the review before retrying.');
+    return result.trackerRecord;
+  }
   const response = await api('tracker/record', {
     opportunityId,
     status,

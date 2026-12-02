@@ -46,14 +46,14 @@ class ClaimVerifier:
                     for skill in project.skills_used
                 ),
             )
-            if _normalize(skill)
+            if profile.confirmed_by_user and _normalize(skill)
         }
 
         for fact in profile.confirmed_facts:
             if fact.confirmed_by_user and _normalize(fact.text):
                 self.supported[_normalize(fact.text)] = fact.fact_id
 
-        for index, project in enumerate(profile.projects):
+        for index, project in enumerate(profile.projects if profile.confirmed_by_user else []):
             if project.title.strip() and project.description.strip():
                 self.supported[
                     _normalize(
@@ -66,12 +66,17 @@ class ClaimVerifier:
 
         for index, education in enumerate(profile.education):
             if (
-                education.is_verified
+                profile.confirmed_by_user and education.is_verified
                 and education.degree.strip()
                 and education.institution.strip()
             ):
                 text = f"My education includes {education.degree} at {education.institution}."
                 self.supported[_normalize(text)] = f"education_{index}"
+
+        if profile.confirmed_by_user:
+            for index, experience in enumerate(profile.experience):
+                if experience.description.strip():
+                    self.supported[_normalize(experience.description)] = f"experience_{index}"
 
     def verify_sentence(self, sentence: str, claim_id: str) -> ClaimAudit:
         clean = sentence.strip()

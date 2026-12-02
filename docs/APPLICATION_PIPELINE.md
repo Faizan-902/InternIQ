@@ -25,3 +25,21 @@ Install requirements and run the backend service (with `INTERNIQ_BACKEND_API_KEY
 The SSE event stream emits live node progress updates (`perceive`, `plan`, `act`, `observe`, `vet`, `rank`, `generate`, including real `replan` cycles) followed by `approval_required` with `runId` and versioned packets, or `complete` when finished. `POST /api/agent/runs/{runId}/edit` re-verifies edited bullets/cover letters and bumps `packet.version`. `POST /api/agent/runs/{runId}/resume` accepts the `Approval` payload (rejecting stale `packet_version` with `409`). `DELETE /api/agent/runs/{runId}` deletes a single run, and `DELETE /api/workspaces/{workspaceId}` purges all SQLite checkpoints, `workspace_runs`, FAISS embeddings, and SQLite records for that workspace.
 
 Legacy catalog responses now evaluate the demonstration corpus against available facts. Imported CSV sources are retained for the current process. Fixture records carry benchmark provenance and their URLs have not been certified as employer-owned. Tracker routes require confirmed=true for writes and store actual SQLite events.
+
+
+### Durable preparation for another selected listing
+
+In the local production-agent worktree, `operation` is `discover` (default) or
+`prepare_packet`. The latter requires exactly one listing, `max_packets=1`, and no
+CSV or source configuration. Its graph path is Perceive → Vet → Rank → Generate →
+Approve → Record; it does not rerun discovery. The Next.js `POST /api/agent/packet`
+resolves the selected listing from the owned saved workspace and returns an SSE
+stream of real worker events. New packets have their own run IDs. Edits and
+explicit decisions use that run's existing `/edit` and `/resume` contracts.
+`drafts/generate` now aliases this SSE preparation path; callers expecting its
+former stateless JSON response must migrate. Production `drafts/verify` and direct
+tracker `Packet Approved`/`Applied` writes are rejected. Other tracker stages and
+notes retain their existing confirmed update routes.
+
+These are local uncommitted changes, not a declaration of hosted deployment.
+See [the current verification evidence](production-agent/evidence/SELECTED_PACKET_VERIFICATION.md).

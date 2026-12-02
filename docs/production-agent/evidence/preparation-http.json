@@ -1,0 +1,36 @@
+{
+  "observed_at": "2026-12-01T20:51:23.332268+00:00",
+  "scope": "Live local HTTP; no hosted credentials configured, no model request sent; isolated synthetic profile",
+  "checks": [
+    {
+      "check": "no_service_auth",
+      "status": 401,
+      "returned_questions": false
+    },
+    {
+      "check": "no_model_consent",
+      "status": 422,
+      "returned_questions": false
+    },
+    {
+      "check": "unconfirmed_profile",
+      "status": 409,
+      "returned_questions": false
+    },
+    {
+      "check": "missing_provider_configuration",
+      "status": 503,
+      "returned_questions": false
+    },
+    {
+      "check": "owned_export",
+      "status": 200,
+      "failed_sessions": 1,
+      "answer_records": 0
+    },
+    {
+      "check": "dispose_only_created_synthetic_workspace",
+      "status": 200
+    }
+  ]
+}

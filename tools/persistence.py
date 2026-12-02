@@ -81,8 +81,11 @@ class SQLiteBackend:
                 conn.execute("BEGIN IMMEDIATE")
                 yield conn
                 conn.commit()
-            except Exception:
+            except Exception as exc:
                 conn.rollback()
+                if isinstance(exc, sqlite3.IntegrityError) and str(exc) == "workspace_closed":
+                    from tools.workspace_lifecycle import WorkspaceClosed
+                    raise WorkspaceClosed("workspace_closed") from exc
                 raise
             finally:
                 conn.close()
@@ -199,10 +202,23 @@ class NeonPostgresBackend:
         http_client = self._client or httpx.Client(timeout=self.timeout)
         try:
             resp = http_client.post(self.endpoint, headers=self._headers(), json=payload)
+            if resp.status_code >= 400:
+                try:
+                    error = resp.json()
+                except ValueError:
+                    error = {}
+                if isinstance(error, dict) and error.get("message") == "workspace_closed":
+                    from tools.workspace_lifecycle import WorkspaceClosed
+                    raise WorkspaceClosed("workspace_closed")
             resp.raise_for_status()
             data = resp.json()
+            if isinstance(data, dict) and data.get("message") == "workspace_closed":
+                from tools.workspace_lifecycle import WorkspaceClosed
+                raise WorkspaceClosed("workspace_closed")
             if isinstance(data, dict) and data.get("message") and data.get("code"):
-                raise RuntimeError(f"Neon SQL error ({data.get('code')}): {data.get('message')}")
+                code = str(data.get("code", ""))
+                safe_code = code if re.fullmatch(r"[A-Z0-9]{5}", code) else "unknown"
+                raise RuntimeError(f"Neon SQL operation failed ({safe_code})")
             return data
         finally:
             if owns_client:
@@ -341,6 +357,9 @@ class TrackerCheckpointSaver(BaseCheckpointSaver[str]):
                     PRIMARY KEY (thread_id, checkpoint_ns, checkpoint_id, task_id, idx)
                 )
             """)
+
+        from tools.workspace_lifecycle import install_checkpoint_guards
+        install_checkpoint_guards(self.backend, ("lg_checkpoints", "lg_checkpoint_blobs", "lg_checkpoint_writes"))
 
     def _load_blobs(
         self, thread_id: str, checkpoint_ns: str, channel_versions: ChannelVersions

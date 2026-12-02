@@ -23,6 +23,9 @@ export async function POST(request: Request) {
     const owner = await ownedWorkspace();
     if (!owner) return json({ detail: 'Open your workspace before recording a decision.' }, 401);
     const value = input.parse(await readJson(request));
+    if (process.env.NODE_ENV === 'production' && ['Packet Approved', 'Applied'].includes(value.status)) {
+      return json({ detail: 'Review and confirm the packet through its durable workflow before recording this action.' }, 409);
+    }
     const requestHash = fingerprint(value);
     const current = (await trackerRecords(owner.id)).find(item => item.opportunityId === value.opportunityId);
     const repeated = await database()`SELECT response, request_hash FROM interniq_tracker_operations WHERE session_hash = ${owner.id} AND operation_key = ${value.operationKey}`;

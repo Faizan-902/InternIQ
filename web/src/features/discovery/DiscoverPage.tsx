@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
+import { runDiscovery } from '../../lib/api/discovery';
 import { useAppStore } from '../../store/useAppStore';
 
 const filters = [
@@ -20,6 +21,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
     setView,
     agentLog,
     activeRunId,
+    agentRunning,
   } = useAppStore();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNote, setRefreshNote] = useState('');
@@ -161,6 +163,9 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
           </>
         )}
       </p>
+      {portal && activeRunId && <button type="button" className="text-action" disabled={agentRunning} onClick={() => {
+        void runDiscovery(false, activeRunId).catch(error => setRefreshNote((error as Error).message));
+      }}>Reconnect saved agent run</button>}
       {refreshNote && <p className="match-note" role="status">{refreshNote}</p>}
       {degradedMode && (
         <p className="match-note" role="status">

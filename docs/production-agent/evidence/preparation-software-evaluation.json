@@ -1,0 +1,39 @@
+{
+  "scope": "Frozen engineering fixtures and synthetic task/failure protocols; not a user study or hosted-model acceptance",
+  "observed_at": "2026-12-01T20:55:10.183838+00:00",
+  "eligibility": {
+    "correct": 42,
+    "total": 42,
+    "false_eligible": "0 / 24",
+    "actual_ineligible_false_positive_rate": "0 / 16"
+  },
+  "claims": {
+    "audited": 100,
+    "unsupported": 0,
+    "generation_mode": "offline deterministic fixture protocol"
+  },
+  "tasks": {
+    "successes": 20,
+    "attempts": 20
+  },
+  "failures": {
+    "full_recoveries": 7,
+    "safe_escalations": 3,
+    "injected": 10
+  },
+  "gates": {
+    "eligibility_fixture_target": true,
+    "ranking_fixture_target": true,
+    "claim_audit_target": true,
+    "task_protocol_target": true,
+    "failure_protocol_target": true,
+    "multi_query_target": true
+  },
+  "real_pilot_status": "pending_real_participant_measurements",
+  "independent_human_review": false,
+  "live_model": {
+    "executed": false,
+    "status": "not_run_in_this_invocation"
+  },
+  "report_targets_achieved_on_real_users": false
+}

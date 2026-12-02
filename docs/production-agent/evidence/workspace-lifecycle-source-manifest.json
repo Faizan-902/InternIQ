@@ -1,0 +1,37 @@
+{
+  "observed_at": "2026-12-02T06:28:54.710824+00:00",
+  "base_commit": "c5e4aa0e69a3f86da85714ae1d7e1e435ed22fc1",
+  "publication_status": "local uncommitted; not pushed or deployed",
+  "scope": "Backend closure, retention and native runtime increment; no hosted Neon/LLM acceptance claim",
+  "sha256": {
+    "tools/workspace_lifecycle.py": "54ad9e88251d421d0a846b990aff00eb924d7af1f31e1ffebbabbf397b182653",
+    "tools/numerics.py": "42b3acbfe606c2581e8841afac1180f94fece64dd572943cb7fe7042d930bc59",
+    "tools/__init__.py": "e8fd5675a68fc0f1e41b66d93537aa455ed48b677aa367ac2e5d30e78cfeea55",
+    "tools/persistence.py": "0083e996c835095c90828d7844b970ef31a4862819ed5958cde4f5ccd9c3722c",
+    "tools/tracker.py": "30fdc5c70c3f3df3252797e27518912e3ff97e0f353460c17f1ed11ed9ab0b0d",
+    "tools/jobs.py": "3a75f46b1aac0304d029ed6c2f60d69fc3324a442984a1b8342ccb67c0580009",
+    "tools/quotas.py": "4d0a007574e6812ac8a1b65beb73291f991c871f74bc6a931d0d6b38dce551e3",
+    "tools/preparation_store.py": "ed5da61b178dd8b5213e96b16e0561746a632d4872fd8d7f1ca66a8a1e3ae17b",
+    "tools/fetchers/job_search.py": "61a408a5ac0fa499e513d2a7012a7f59e3eb268ad52407d1f42a2f053cb68be5",
+    "tools/ranker.py": "d2a550cbd093dd08def2c3bad46ffc593567079bb1d925df13f8b1d1b1accbd8",
+    "agent/memory.py": "43197beb0b33c6f3f123d103cd909edef30aff8caa9aad532052a87acc084948",
+    "agent/checkpointer.py": "eae31df5985c02bdca6fff619540a94243cbcf508e4880964a19efadef6f5d6b",
+    "backend/workflows.py": "8fb4006c8ed4d9c6873d45c7678d34bad096c44a724a18b8babeb3d51f7ef3b4",
+    "backend/main.py": "ceab08dae482173ecc18114d6d4c5a6e9e0e56ba054e7b7672c6c8f961faad08",
+    "backend/maintenance.py": "8653d470f432582b87515f07d28916e09646a1d2b7c13c59fc804bcf53e9e099",
+    "backend/preparation.py": "6b5c5f7c0834189a33cd90e14258330132bb17aaa4f47d6acf2ccd01166b9af0",
+    "scripts/verify_durable_local.py": "cffdbcb65d5bc9bb50dd731aa5ad92d674d7861faedae8fb491acc8e2699645d",
+    "scripts/verify_workspace_postgres.py": "85632ccf68c02929efbefc5235c614263df0ea7aef1d8c4a833e272524aaa44d",
+    "tests/unit/test_workspace_lifecycle.py": "5b7c23e1a03f761245808882b63d8841bb976fee72bc3ae500b5c23325e51dd6",
+    ".env.example": "23a3011a1ae92849495ab7dc11201fa0a5bbf6b0acf7db6d24b3914cb1c2bb02",
+    "config.example.env": "070ce70ec23a4e9869892a51bffc10d16e5cad68e30fcb02d6398d0cf93ebf7f"
+  },
+  "verification": {
+    "python_regression_passed": 412,
+    "focused_native_default_tests": 20,
+    "local_process_HTTP_checks": 8,
+    "disposable_PostgreSQL_checks": 7,
+    "hosted_AI": "not established",
+    "production_readiness": "not established"
+  }
+}

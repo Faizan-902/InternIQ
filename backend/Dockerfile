@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.11-slim
 
 WORKDIR /app
 
@@ -6,6 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     ENV=production \
+    INTERNIQ_INLINE_WORKER=0 \
+    OMP_NUM_THREADS=1 \
+    HF_HOME=/opt/interniq-models \
     PORT=8000
 
 COPY requirements.txt ./
@@ -16,6 +19,10 @@ COPY backend ./backend
 COPY tools ./tools
 COPY eval ./eval
 COPY pyproject.toml ./
+
+# The runtime loader is offline-only. Populate the immutable, reviewed model
+# revision during image construction, and verify that its files load offline.
+RUN python -c "from sentence_transformers import SentenceTransformer; from tools.ranker import EMBEDDING_MODEL_NAME, EMBEDDING_MODEL_REVISION; SentenceTransformer(EMBEDDING_MODEL_NAME, revision=EMBEDDING_MODEL_REVISION, trust_remote_code=False, device='cpu'); m=SentenceTransformer(EMBEDDING_MODEL_NAME, revision=EMBEDDING_MODEL_REVISION, local_files_only=True, trust_remote_code=False, device='cpu'); assert m.get_sentence_embedding_dimension() == 384"
 
 RUN mkdir -p /data
 ENV SQLITE_DB_PATH=/data/interniq_app.db

@@ -101,6 +101,18 @@ def test_corrupt_pdf_raises_error():
         parse_profile(b"not-a-pdf", "broken.pdf", profile_id="prof_broken")
 
 
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Fixture Student\nfixture@example.invalid\nB.Tech Computer Science, Synthetic University, Graduation 2027", "Synthetic University"),
+    ("Email: college@example.invalid\nB.Tech Computer Science", ""),
+    ("Institution | S-VYASA University\nDegree | B.Tech", "S-VYASA University"),
+    ("University of Delhi\nB.Tech", "University of Delhi"),
+])
+def test_institution_extraction_never_bridges_contact_or_degree_lines(text, expected):
+    from tools.parser import extract_education
+    education = extract_education(text)
+    assert education[0].institution == expected
+
+
 def test_file_size_limit_rejection():
     """Verifies files exceeding 10MB are strictly rejected."""
     oversized = b"0" * (MAX_RESUME_BYTES + 1024)

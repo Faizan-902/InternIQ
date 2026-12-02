@@ -119,15 +119,14 @@ def test_edited_claims_are_audited_without_silent_repair(context):
     assert not edited["approved"]
 
 
-def test_live_ats_rolling_posting_without_deadline_is_eligible_when_no_other_unknowns(context):
+def test_source_label_without_verified_deadline_remains_unknown(context):
     profile, listing = context
     listing.source = "greenhouse"
     listing.deadlineDate = None
     output = rank(RankRequest(profile=profile, listings=[listing]))["opportunities"][0]
-    assert output["eligible"] == "ELIGIBLE"
-    assert output["scoreAvailable"] is True
-    assert output["matchScore"] > 0
-    assert any("Open rolling posting" in r for r in output["eligibilityReasons"])
+    assert output["eligible"] == "UNKNOWN"
+    assert output["scoreAvailable"] is False
+    assert any("Deadline is unspecified" in r for r in output["eligibilityReasons"])
     # Missing academic criteria still keeps it UNKNOWN even for live ATS feeds.
     listing.minGpa = 8.0
     listing.gpaScale = 10.0

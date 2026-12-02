@@ -27,6 +27,7 @@ from tools.schemas import (
     ClaimAudit,
     Education,
     EvidenceFact,
+    Experience,
     Listing,
     Preference,
     Profile,
@@ -52,6 +53,15 @@ class ApplicationTracker:
             db_path=db_path, database_url=database_url
         )
         self._init_db()
+        from tools.preparation_store import initialize_preparation_schema
+        initialize_preparation_schema(self.backend)
+        from tools.jobs import initialize_job_schema
+        initialize_job_schema(self.backend)
+        from tools.workspace_lifecycle import install_workspace_guards
+        install_workspace_guards(self.backend, (
+            "tracker_events", "profiles", "preferences", "opportunities", "runs",
+            "drafts", "approvals", "feedback", "audit_log",
+        ))
 
     def _ws(self, workspace_id: str | None) -> str:
         return (workspace_id or self.workspace_id or "default").strip() or "default"
@@ -199,10 +209,14 @@ class ApplicationTracker:
 
         # Commit table creation before inspecting schema columns (important for Neon HTTP).
         migrations = (
+            ("profiles", "confirmed_by_user", "INTEGER NOT NULL DEFAULT 0"),
+            ("profiles", "experience_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("profiles", "extraction_metadata_json", "TEXT NOT NULL DEFAULT '{}'"),
             ("profiles", "absent_skills_json", "TEXT NOT NULL DEFAULT '[]'"),
             ("profiles", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
             ("opportunities", "required_skill_weights_json", "TEXT NOT NULL DEFAULT '{}'"),
             ("opportunities", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
+            ("opportunities", "snapshot_json", "TEXT"),
             ("drafts", "generation_metadata_json", "TEXT NOT NULL DEFAULT '{}'"),
             ("drafts", "workspace_id", "TEXT NOT NULL DEFAULT 'default'"),
             ("drafts", "approved_at", "TEXT"),
@@ -447,8 +461,8 @@ class ApplicationTracker:
         self.backend.execute(
             """
             INSERT INTO profiles
-            (profile_id, workspace_id, full_name, email, phone, education_json, skills_json, projects_json, confirmed_facts_json, updated_at, absent_skills_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (profile_id, workspace_id, full_name, email, phone, education_json, skills_json, projects_json, confirmed_facts_json, updated_at, absent_skills_json, experience_json, extraction_metadata_json, confirmed_by_user)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(profile_id) DO UPDATE SET
             workspace_id=excluded.workspace_id,
             full_name=excluded.full_name,
@@ -458,6 +472,9 @@ class ApplicationTracker:
             skills_json=excluded.skills_json,
             absent_skills_json=excluded.absent_skills_json,
             projects_json=excluded.projects_json,
+            experience_json=excluded.experience_json,
+            extraction_metadata_json=excluded.extraction_metadata_json,
+            confirmed_by_user=excluded.confirmed_by_user,
             confirmed_facts_json=excluded.confirmed_facts_json,
             updated_at=excluded.updated_at
             """,
@@ -473,6 +490,9 @@ class ApplicationTracker:
                 json.dumps([f.model_dump() for f in profile.confirmed_facts]),
                 profile.updated_at.isoformat(),
                 json.dumps(profile.absent_skills),
+                json.dumps([entry.model_dump() for entry in profile.experience]),
+                json.dumps(profile.extraction_metadata),
+                int(profile.confirmed_by_user),
             ),
         )
         return True
@@ -484,6 +504,7 @@ class ApplicationTracker:
             pid = pid[len(prefix):]
         return Profile(
             profile_id=pid,
+            confirmed_by_user=bool(row.get("confirmed_by_user", 0)),
             full_name=row["full_name"],
             email=row["email"],
             phone=row["phone"],
@@ -491,6 +512,8 @@ class ApplicationTracker:
             skills=json.loads(row["skills_json"]),
             absent_skills=json.loads(row.get("absent_skills_json") or "[]"),
             projects=[Project(**p) for p in json.loads(row["projects_json"])],
+            experience=[Experience(**e) for e in json.loads(row.get("experience_json") or "[]")],
+            extraction_metadata=json.loads(row.get("extraction_metadata_json") or "{}"),
             confirmed_facts=[EvidenceFact(**f) for f in json.loads(row["confirmed_facts_json"])],
             updated_at=datetime.fromisoformat(row["updated_at"]),
         )
@@ -585,8 +608,8 @@ class ApplicationTracker:
             INSERT INTO opportunities
             (opportunity_id, workspace_id, source_id, source_record_id, canonical_url, title, organization, description,
              locations_json, work_mode, deadline, eligibility_text, min_gpa, eligible_branches_json,
-             eligible_years_json, required_skills_json, preferred_skills_json, stipend, currency, retrieved_at, content_hash, required_skill_weights_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             eligible_years_json, required_skills_json, preferred_skills_json, stipend, currency, retrieved_at, content_hash, required_skill_weights_json, snapshot_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(opportunity_id) DO UPDATE SET
             workspace_id=excluded.workspace_id,
             title=excluded.title,
@@ -597,6 +620,7 @@ class ApplicationTracker:
             stipend=excluded.stipend,
             required_skill_weights_json=excluded.required_skill_weights_json,
             required_skills_json=excluded.required_skills_json,
+            snapshot_json=excluded.snapshot_json,
             retrieved_at=excluded.retrieved_at
             """,
             (
@@ -622,6 +646,7 @@ class ApplicationTracker:
                 listing.retrieved_at.isoformat(),
                 listing.content_hash,
                 json.dumps(listing.required_skill_weights),
+                listing.model_dump_json(),
             ),
         )
         return True
@@ -656,6 +681,8 @@ class ApplicationTracker:
         return [self._row_to_listing(row, ws) for row in rows]
 
     def _row_to_listing(self, row: dict[str, Any], ws: str) -> Listing:
+        if row.get("snapshot_json"):
+            return Listing.model_validate_json(row["snapshot_json"])
         lid = str(row["opportunity_id"])
         prefix = f"{ws}::"
         if ws != "default" and lid.startswith(prefix):
@@ -955,16 +982,21 @@ class ApplicationTracker:
 
     def delete_workspace_with_receipt(self, workspace_id: str | None = None) -> dict[str, Any]:
         """
-        DPDP compliance: Full data erasure for the target workspace across all managed tables,
+        Erases the target workspace's application-managed relational records,
         including LangGraph checkpoints associated with runs in that workspace.
         Returns a structured deletion receipt including explicit external limits.
         """
         ws = self._ws(workspace_id)
+        from tools.workspace_lifecycle import close_workspace, finish_workspace_deletion
+        close_workspace(self.backend, ws)
         run_rows = self.backend.fetchall(
             "SELECT run_id FROM runs WHERE workspace_id = ?",
             (ws,),
         )
         run_ids = [r["run_id"] for r in run_rows]
+        for run_id in run_ids:
+            for thread_id in (run_id, f"{ws}:{run_id}"):
+                self.backend.execute("INSERT INTO revoked_checkpoint_threads VALUES(?) ON CONFLICT DO NOTHING", (thread_id,))
         deleted_counts: dict[str, int] = {}
 
         with self.backend.transaction() as conn:
@@ -978,6 +1010,11 @@ class ApplicationTracker:
                 ("approvals", "approval_id"),
                 ("feedback", "feedback_id"),
                 ("audit_log", "audit_id"),
+                ("preparation_assessments", "assessment_id"),
+                ("preparation_sessions", "session_id"),
+                ("service_quotas", "purpose"),
+                ("workflow_events", "run_id"),
+                ("workflow_jobs", "run_id"),
             ):
                 rows = conn.execute(f"SELECT {id_col} FROM {table} WHERE workspace_id = ?", (ws,)).fetchall()
                 deleted_counts[table] = len(rows)
@@ -989,12 +1026,14 @@ class ApplicationTracker:
             if ckpt_cols:
                 for rid in run_ids:
                     rows = conn.execute(
-                        "SELECT checkpoint_id FROM lg_checkpoints WHERE thread_id = ?", (rid,)
+                        "SELECT checkpoint_id FROM lg_checkpoints WHERE thread_id IN (?,?)", (rid, f"{ws}:{rid}")
                     ).fetchall()
                     checkpoints_deleted += len(rows)
                     for ck_table in ("lg_checkpoints", "lg_checkpoint_blobs", "lg_checkpoint_writes"):
-                        conn.execute(f"DELETE FROM {ck_table} WHERE thread_id = ?", (rid,))
+                        conn.execute(f"DELETE FROM {ck_table} WHERE thread_id IN (?,?)", (rid, f"{ws}:{rid}"))
             deleted_counts["langgraph_checkpoints"] = checkpoints_deleted
+
+        finish_workspace_deletion(self.backend, ws)
 
         return {
             "workspace_id": ws,
@@ -1020,6 +1059,8 @@ class ApplicationTracker:
         Data portability: Exports all records and deadline reminders for the target workspace.
         """
         ws = self._ws(workspace_id)
+        from tools.preparation_store import PreparationService
+        PreparationService(self.backend).purge_expired()
         opportunities = self.backend.fetchall("SELECT * FROM opportunities WHERE workspace_id = ?", (ws,))
         from tools.packet import generate_deadline_reminders
 
@@ -1035,6 +1076,11 @@ class ApplicationTracker:
             "drafts": self.backend.fetchall("SELECT * FROM drafts WHERE workspace_id = ?", (ws,)),
             "approvals": self.backend.fetchall("SELECT * FROM approvals WHERE workspace_id = ?", (ws,)),
             "feedback": self.backend.fetchall("SELECT * FROM feedback WHERE workspace_id = ?", (ws,)),
+            "preparation_sessions": self.backend.fetchall("SELECT * FROM preparation_sessions WHERE workspace_id = ?", (ws,)),
+            "preparation_assessments": self.backend.fetchall("SELECT * FROM preparation_assessments WHERE workspace_id = ?", (ws,)),
+            "workflow_jobs": self.backend.fetchall("SELECT * FROM workflow_jobs WHERE workspace_id = ?", (ws,)),
+            "workflow_events": self.backend.fetchall("SELECT * FROM workflow_events WHERE workspace_id = ?", (ws,)),
+            "service_quotas": self.backend.fetchall("SELECT * FROM service_quotas WHERE workspace_id = ?", (ws,)),
             "audit_log": self.backend.fetchall("SELECT * FROM audit_log WHERE workspace_id = ?", (ws,)),
             "deadline_reminders": reminders,
             "export_notice": (

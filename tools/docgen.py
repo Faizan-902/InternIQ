@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from agent.verifier import ClaimVerifier
 from tools.llm import PROMPT_VERSION, DraftOutput, configured_draft_model
+from tools.runtime import production_mode
 from tools.schemas import ApplicationDraft, ClaimStatus, Listing, Profile
 
 
@@ -23,12 +24,14 @@ def _generate_raw_resume_bullets(listing: Listing, profile: Profile) -> list[str
         for project in projects
         if project.title.strip() and project.description.strip()
     ]
+    if profile.confirmed_by_user:
+        bullets.extend(entry.description.strip() for entry in profile.experience if entry.description.strip())
     bullets.extend(
         fact.text.strip()
         for fact in profile.confirmed_facts
         if fact.confirmed_by_user
         and fact.text.strip()
-        and fact.fact_type in ("skill", "project_achievement")
+        and fact.fact_type in ("skill", "project_achievement", "experience", "education_metric")
     )
     skills = [skill.strip() for skill in profile.skills if skill.strip()]
     if not bullets and skills:
@@ -227,10 +230,12 @@ def generate_application_draft_llm(
 def generate_configured_application_draft(
     listing: Listing, profile: Profile, max_regeneration_attempts: int = 2
 ) -> ApplicationDraft:
-    """Main workflow entry point; explicit deterministic default and opt-in local LLM."""
+    """Configured generation; production requires a successful, audited model draft."""
     try:
         model = configured_draft_model()
     except (RuntimeError, ValueError):
+        if production_mode():
+            raise
         draft = generate_application_draft(listing, profile, max_regeneration_attempts)
         draft.generation_metadata = {
             "backend": "deterministic",
@@ -239,6 +244,14 @@ def generate_configured_application_draft(
             "prompt_version": PROMPT_VERSION,
         }
         return draft
-    return generate_application_draft_llm(
+    result = generate_application_draft_llm(
         listing, profile, model, max_regeneration_attempts
     )
+    if production_mode() and (
+        result.generation_metadata.get("fallback")
+        or result.generation_metadata.get("backend") != "model"
+    ):
+        from tools.llm import ModelFailure
+
+        raise ModelFailure("production_generation_or_claim_verification_failed")
+    return result

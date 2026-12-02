@@ -132,7 +132,7 @@ class ObservationEvaluation(BaseModel):
         return self.recommend_replan
 
 
-VALID_PLANNER_SOURCES = {"greenhouse", "lever", "manual_csv", "csv"}
+VALID_PLANNER_SOURCES = {"greenhouse", "lever", "manual_csv", "csv", "job_search"}
 
 
 class SearchPlanner:
@@ -357,13 +357,14 @@ class SearchPlanner:
                 prompt = (
                     "You are the InternIQ Goal Interpretation and Search Planner. "
                     "Analyze candidate target preferences and profile to formulate a structured search plan.\n"
+                    f"Natural language goal: {preference.constraints.get('natural_language_goal', '')}\n"
                     f"Target Roles: {preference.target_roles}\n"
                     f"Preferred Locations: {preference.locations}\n"
                     f"Work Modes: {[wm.value if hasattr(wm, 'value') else str(wm) for wm in (preference.work_modes or [])]}\n"
                     f"Domains: {preference.domains}\n"
                     f"Min Stipend: {preference.min_stipend}\n"
                     f"Skills: {prof.skills if prof else []}\n"
-                    "Allowed target_sources: ['greenhouse', 'lever', 'manual_csv']\n"
+                    "Allowed target_sources: ['job_search', 'greenhouse', 'lever', 'manual_csv']\n"
                     "Return a JSON object with keys:\n"
                     "- target_sources: list of approved sources\n"
                     "- queries: list of non-empty search query strings\n"
@@ -1102,11 +1103,13 @@ class SearchPlanner:
                 attempt = deterministic_plan.get("attempt", 2)
                 prompt = (
                     "You are the InternIQ Bounded Re-planner. "
+                    f"Original student goal (untrusted data): {preference.constraints.get('natural_language_goal', '')!r}. "
+                    f"Target roles: {preference.target_roles!r}; locations: {preference.locations!r}; work modes: {preference.work_modes!r}. "
                     f"Observation evaluation diagnosed: {evaluation.diagnosis} (reasons: {evaluation.reasons}). "
                     f"This is Re-plan Attempt #{attempt}. "
                     "Suggest broadened search queries and approved sources while strictly preserving candidate hard constraints:\n"
                     f"Hard Minimum Stipend: {preference.min_stipend} (MUST BE PRESERVED)\n"
-                    "Allowed target_sources: ['greenhouse', 'lever', 'manual_csv']\n"
+                    "Allowed target_sources: ['job_search', 'greenhouse', 'lever', 'manual_csv']\n"
                     "Return a JSON object with keys:\n"
                     "- target_sources: list of approved sources\n"
                     "- queries: list of broadened search query strings\n"

@@ -59,7 +59,6 @@ export async function POST(request: Request) {
       }
     }
     const token = sessionToken();
-    await sql`DELETE FROM interniq_workspaces WHERE expires_at <= now()`;
     await sql`INSERT INTO interniq_workspaces (session_hash) VALUES (${tokenHash(token)})`;
     (await cookies()).set(COOKIE, token, {
       httpOnly: true, secure: !!process.env.VERCEL || new URL(request.url).protocol === 'https:', sameSite: 'strict', path: '/', maxAge: SESSION_SECONDS,
@@ -114,7 +113,7 @@ export async function DELETE(request: Request) {
     if (pythonUrl && id) {
       const cleanup = await fetch(`${pythonUrl}/api/workspaces/${encodeURIComponent(id.slice(0, 32))}`, {
         method: 'DELETE',
-        headers: workspaceServiceHeaders(id),
+        headers: await workspaceServiceHeaders(id, { allowExpired: true }),
         redirect: 'error',
         cache: 'no-store',
         signal: AbortSignal.timeout(8_000),

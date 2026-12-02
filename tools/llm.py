@@ -13,6 +13,8 @@ import os
 from typing import Annotated
 
 import httpx
+
+from tools.runtime import configured_provider, production_mode
 from pydantic import BaseModel, ConfigDict, Field
 
 PROMPT_VERSION = "grounded-verbatim-drafting-v2"
@@ -163,9 +165,14 @@ class OllamaDraftModel:
 
 
 def configured_draft_model():
-    provider = os.getenv("LLM_PROVIDER", "deterministic").strip().lower()
+    provider = configured_provider()
     if provider in {"deterministic", "mock", "none", ""}:
+        if production_mode():
+            raise ModelFailure("deterministic_production_mode_forbidden")
         return None
+    if provider in {"vercel", "openai", "openai_compatible"}:
+        from tools.hosted_llm import HostedDraftModel
+        return HostedDraftModel.from_env()
     if provider != "ollama":
         raise ModelFailure("unsupported_model_provider")
     try:
@@ -233,9 +240,14 @@ class OllamaPlannerModel(OllamaDraftModel):
 
 
 def configured_planner_model():
-    provider = os.getenv("LLM_PROVIDER", "deterministic").strip().lower()
+    provider = configured_provider()
     if provider in {"deterministic", "mock", "none", ""}:
+        if production_mode():
+            raise ModelFailure("deterministic_production_mode_forbidden")
         return None
+    if provider in {"vercel", "openai", "openai_compatible"}:
+        from tools.hosted_llm import HostedPlannerModel
+        return HostedPlannerModel.from_env()
     if provider != "ollama":
         raise ModelFailure("unsupported_model_provider")
     try:

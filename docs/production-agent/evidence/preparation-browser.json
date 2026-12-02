@@ -1,0 +1,38 @@
+{
+  "scope": "Manual browser AX/screenshot verification against local development servers, not a hosted-model success test",
+  "live_feed": {
+    "provider": "Greenhouse",
+    "configured_board": "cloudflare",
+    "internships_observed": 7,
+    "selected_record_id": "8199958",
+    "missing_deadlines": "UNKNOWN",
+    "employer_legitimacy_guaranteed": false,
+    "application_submission_performed": false
+  },
+  "preparation": {
+    "consent_initially_required": true,
+    "generation_disabled_before_consent": true,
+    "missing_provider_message": "AI preparation is unavailable. Check provider access and retry.",
+    "generated_questions_obtained": false,
+    "score_obtained": false
+  },
+  "layout_checks": [
+    {
+      "viewport": 320,
+      "document_width": 320
+    },
+    {
+      "viewport": 768,
+      "document_width": 768
+    },
+    {
+      "viewport": 1024,
+      "document_width": 1024
+    },
+    {
+      "viewport": 1440,
+      "document_width": 1440
+    }
+  ],
+  "source": "Observed DOM dimensions and screenshots in this goal turn; generated-question and answer feedback layouts still need live-provider acceptance."
+}

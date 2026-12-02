@@ -1,7 +1,7 @@
 """Complete discovery, verification, drafting, and resumable human approval workflow."""
 
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -19,13 +19,17 @@ from agent.verifier import ClaimVerifier
 from tools.docgen import generate_configured_application_draft as generate_application_draft
 from tools.eligibility import check_eligibility
 from tools.packet import build_application_packet
+from tools.packet_identity import packet_fingerprint
 from tools.ranker import DEFAULT_WEIGHTS, RANKER_VERSION, rank_opportunities
 from tools.scam_check import check_scam_signals
 from tools.schemas import Approval, EligibilityVerdict, TrackerEvent, TrackerEventType, UserDecision
 from tools.tracker import ApplicationTracker
+from tools.runtime import production_mode
+from tools.source_freshness import SourceFreshness, check_source_freshness
 
 
 class ApplicationState(InternIQAgentState):
+    operation: Literal["discover", "prepare_packet"] = "discover"
     workspace_id: str = "default"
     reference_date: date | None = None
     max_packets: int = Field(5, ge=1, le=10)
@@ -37,17 +41,22 @@ class ApplicationState(InternIQAgentState):
     ranking_weights_version: str = "v1.0-default"
     ranking_weights_used: dict[str, float] = Field(default_factory=dict)
     faiss_matches: list[dict[str, Any]] = Field(default_factory=list)
+    source_verification: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
 def validate_run(state: ApplicationState) -> dict[str, Any]:
+    if state.operation == "prepare_packet" and (len(state.listings) != 1 or state.csv_content or state.source_config):
+        return {"completion_status": "failed_validation", "errors": [*state.errors, "Packet preparation requires exactly one selected listing and no discovery inputs."]}
     if state.profile is None or state.preference is None:
         return {"completion_status": "failed_validation", "errors": [*state.errors, "Profile and preferences are required."]}
     if state.profile.profile_id != state.preference.profile_id:
         return {"completion_status": "failed_validation", "errors": [*state.errors, "Profile and preferences must belong to the same student."]}
+    if not state.profile.confirmed_by_user:
+        return {"completion_status": "failed_validation", "errors": [*state.errors, "Review and confirm the extracted profile before running the application workflow."]}
     return {
         **perceive_node(state), "approval": None, "recorded_event_id": None,
         "eligibility_map": {}, "risk_map": {}, "scores_map": {},
-        "ranked_listing_ids": [], "drafts_map": {}, "packets": {},
+        "ranked_listing_ids": [], "drafts_map": {}, "packets": {}, "source_verification": {},
     }
 
 
@@ -124,7 +133,7 @@ def rank_node(
 
     # Index eligible candidates in FAISS with user scope and retrieve semantic matches
     faiss_matches: list[dict[str, Any]] = []
-    scope = state.profile.profile_id if state.profile else state.run_id
+    scope = state.workspace_id
     if memory_manager is not None and candidates:
         memory_manager.index_listings(candidates, user_scope=scope)
         faiss_matches = memory_manager.retrieve_similar_listings(
@@ -165,7 +174,7 @@ def rank_node(
     }
 
 
-def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, Any]:
+def generate_node(state: ApplicationState, draft_generator=None, source_verifier=None) -> dict[str, Any]:
     new_budget = state.budget.model_copy(deep=True)
     new_budget.start_timer()
     errors = list(state.errors or [])
@@ -180,7 +189,8 @@ def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, An
         }
 
     listings = {listing.listing_id: listing for listing in state.listings}
-    drafts, packets = {}, {}
+    drafts, packets, source_checks = {}, {}, {}
+    eligibility = dict(state.eligibility_map)
     budget_exhausted = False
 
     # Total packets are bounded by state.max_packets; max_generation_attempts bounds
@@ -192,6 +202,20 @@ def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, An
             errors.append(f"Budget limit ({reason}) reached during draft generation at listing {listing_id}.")
             break
         listing = listings[listing_id]
+        source_check = SourceFreshness.model_validate((source_verifier or check_source_freshness)(listing)) if production_mode() or source_verifier is not None else SourceFreshness(status="manual_unverified", reason="Development run: live source verification was not executed.")
+        source_checks[listing_id] = source_check.model_dump(mode="json")
+        if source_check.status not in {"matched", "manual_unverified"}:
+            errors.append(f"Source verification blocks packet {listing_id}: {source_check.reason}")
+            eligibility[listing_id] = eligibility[listing_id].model_copy(update={
+                "verdict": EligibilityVerdict.UNKNOWN,
+                "reasons": [*eligibility[listing_id].reasons, source_check.reason],
+                "unknown_factors": [*eligibility[listing_id].unknown_factors, "source_freshness"],
+            })
+            continue
+        if new_budget.is_timed_out():
+            budget_exhausted = True
+            errors.append("Budget exhausted during source verification; no draft generated.")
+            break
         draft = (draft_generator or generate_application_draft)(
             listing, state.profile, max_regeneration_attempts=new_budget.max_generation_attempts,
         )
@@ -204,6 +228,7 @@ def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, An
         if draft.is_fully_grounded:
             drafts[listing_id] = draft
             packets[listing_id] = build_application_packet(listing, state.profile, draft, state.scores_map[listing_id])
+            packets[listing_id]["source_verification"] = source_checks[listing_id]
 
     if packets:
         new_budget.pause_for_human_review()
@@ -217,6 +242,8 @@ def generate_node(state: ApplicationState, draft_generator=None) -> dict[str, An
         "budget": new_budget,
         "drafts_map": drafts,
         "packets": packets,
+        "source_verification": source_checks,
+        "eligibility_map": eligibility,
         "completion_status": status,
         "errors": errors,
     }
@@ -234,6 +261,8 @@ def approve_node(state: ApplicationState) -> dict[str, Any]:
     approval = Approval.model_validate(response)
     if approval.run_id != state.run_id or approval.opportunity_id not in state.drafts_map:
         return {"budget": new_budget, "approval": None, "completion_status": "invalid_approval"}
+    if approval.packet_fingerprint and approval.packet_fingerprint != packet_fingerprint(state.drafts_map[approval.opportunity_id]):
+        return {"budget": new_budget, "approval": None, "completion_status": "revision_required"}
     if approval.action not in {"save_draft", "update_tracker"}:
         return {"budget": new_budget, "approval": None, "completion_status": "invalid_approval"}
     status = "approved" if approval.user_decision == UserDecision.APPROVE else "review_closed"
@@ -248,6 +277,7 @@ def build_application_graph(
     memory_manager: AgentMemoryManager | None = None,
     draft_generator=None,
     checkpoint_db_path: str | None = None,
+    source_verifier=None,
 ):
     """Compile a graph that pauses for a Command(resume=Approval payload).
 
@@ -282,7 +312,26 @@ def build_application_graph(
         approval = state.approval
         if approval is None or approval.user_decision != UserDecision.APPROVE:
             return {"completion_status": "invalid_approval"}
+        if state.budget.is_timed_out():
+            return {"completion_status": "partial_budget_exhausted", "approval": None}
         listing = next(item for item in state.listings if item.listing_id == approval.opportunity_id)
+        if approval.packet_fingerprint and approval.packet_fingerprint != packet_fingerprint(state.drafts_map[approval.opportunity_id]):
+            return {"completion_status": "approval_expired", "approval": None}
+        source_checks = dict(state.source_verification)
+        if production_mode() or source_verifier is not None:
+            baseline = state.source_verification.get(listing.listing_id, {})
+            if not baseline or baseline.get("status") == "matched" and not baseline.get("digest"):
+                return {"completion_status": "source_refresh_required", "approval": None,
+                    "errors": [*state.errors, "Source verification baseline is missing. Generate and review a new packet."]}
+            current = SourceFreshness.model_validate((source_verifier or check_source_freshness)(listing, expected_digest=baseline.get("digest")))
+            source_checks[listing.listing_id] = current.model_dump(mode="json")
+            if state.budget.is_timed_out():
+                return {"completion_status": "partial_budget_exhausted", "approval": None,
+                    "source_verification": source_checks}
+            if current.status not in {"matched", "manual_unverified"} or current.status != baseline.get("status"):
+                return {"completion_status": "source_refresh_required", "approval": None,
+                    "source_verification": {**state.source_verification, listing.listing_id: current.model_dump(mode="json")},
+                    "errors": [*state.errors, current.reason]}
         # Recheck after the human pause. Deadlines or profile evidence may have changed.
         eligibility = check_eligibility(listing, state.profile, state.preference)
         draft = ClaimVerifier(state.profile, listing).audit_draft(state.drafts_map[listing.listing_id].model_copy(deep=True))
@@ -312,18 +361,20 @@ def build_application_graph(
             "recorded",
             {"opportunity_id": listing.listing_id, "action": approval.action, "event_id": event_key},
         )
-        return {"completion_status": "recorded", "recorded_event_id": event_key}
+        return {"completion_status": "recorded", "recorded_event_id": event_key, "source_verification": source_checks}
 
     graph = StateGraph(ApplicationState)
     for name, node in (
         ("perceive", perceive_with_memory), ("plan", plan_node), ("act", act_node),
         ("observe", observe_node), ("vet", vet_node), ("rank", lambda state: rank_node(state, memory_manager=memory)),
-        ("generate", lambda state: generate_node(state, draft_generator)), ("approve", approve_node), ("record", record_node),
+        ("generate", lambda state: generate_node(state, draft_generator, source_verifier)), ("approve", approve_node), ("record", record_node),
     ):
         graph.add_node(name, node)
     graph.add_edge(START, "perceive")
-    graph.add_conditional_edges("perceive", lambda s: "stop" if s.completion_status == "failed_validation" else "plan", {"stop": END, "plan": "plan"})
-    graph.add_conditional_edges("plan", lambda s: "act" if s.completion_status in {"planned", "replanned"} else "vet", {"act": "act", "vet": "vet"})
+    # A selected listing needs re-vetting, ranking and generation, not another search.
+    # Both operations share the durable checkpoint, review and record nodes.
+    graph.add_conditional_edges("perceive", lambda s: "stop" if s.completion_status == "failed_validation" else "vet" if s.operation == "prepare_packet" else "plan", {"stop": END, "plan": "plan", "vet": "vet"})
+    graph.add_conditional_edges("plan", lambda s: "stop" if s.completion_status.startswith("failed_") else "act" if s.completion_status in {"planned", "replanned"} else "vet", {"stop": END, "act": "act", "vet": "vet"})
     graph.add_edge("act", "observe")
     graph.add_conditional_edges("observe", route_after_observe, {"replan": "plan", "sufficient": "vet", "exhausted": "vet"})
     graph.add_conditional_edges(
