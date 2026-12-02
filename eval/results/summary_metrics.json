@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-27T12:49:25.842078+00:00",
+  "timestamp": "2026-12-02T16:39:15.105413+00:00",
   "benchmark_dataset": "eval/labelled_listings.csv",
   "sample_size": 42,
   "reference_date": "2026-11-15",
@@ -590,12 +590,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.7830577662587167,
+        "total_score": 0.7830577662587166,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -623,12 +623,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.8075153416395188,
+        "total_score": 0.8075153416395187,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -656,10 +656,10 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
         "total_score": 0.7507004252076149,
         "missing_skills": [],
@@ -689,12 +689,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.7491087822616102,
+        "total_score": 0.74910878226161,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -721,12 +721,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.7795706412196161,
+        "total_score": 0.779570641219616,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -754,12 +754,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.6891597522298497,
+        "total_score": 0.6891597522298495,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -787,12 +787,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.7793594694137574,
+        "total_score": 0.7793594694137573,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -819,12 +819,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.6531002643704416,
+        "total_score": 0.6531002643704414,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -851,12 +851,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.7505391596257688,
+        "total_score": 0.7505391596257687,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -884,12 +884,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.7266077537834644,
+        "total_score": 0.7266077537834643,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -917,12 +917,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.6939449080824853,
+        "total_score": 0.6939449080824852,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -950,12 +950,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.726863908469677,
+        "total_score": 0.7268639084696769,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -982,10 +982,10 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
         "total_score": 0.6494895394146443,
         "missing_skills": [],
@@ -1014,12 +1014,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.8000708520412446,
+        "total_score": 0.8000708520412445,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -1047,12 +1047,12 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
-        "total_score": 0.752348856329918,
+        "total_score": 0.7523488563299179,
         "missing_skills": [],
         "matched_skills": [
           "Python",
@@ -1080,10 +1080,10 @@
         },
         "weights_version": "ranker_v2",
         "weights_used": {
-          "skills": 0.35000000000000003,
-          "semantic_fit": 0.35000000000000003,
-          "preference_fit": 0.20000000000000004,
-          "deadline": 0.10000000000000002
+          "skills": 0.35,
+          "semantic_fit": 0.35,
+          "preference_fit": 0.2,
+          "deadline": 0.1
         },
         "total_score": 0.7125337111949921,
         "missing_skills": [],
@@ -1196,21 +1196,21 @@
         "opp_38"
       ],
       "ranked_scores": [
-        0.8075153416395188,
-        0.8000708520412446,
-        0.7830577662587167,
-        0.7795706412196161,
-        0.7793594694137574,
-        0.752348856329918,
+        0.8075153416395187,
+        0.8000708520412445,
+        0.7830577662587166,
+        0.779570641219616,
+        0.7793594694137573,
+        0.7523488563299179,
         0.7507004252076149,
-        0.7505391596257688,
-        0.7491087822616102,
-        0.726863908469677,
-        0.7266077537834644,
+        0.7505391596257687,
+        0.74910878226161,
+        0.7268639084696769,
+        0.7266077537834643,
         0.7125337111949921,
-        0.6939449080824853,
-        0.6891597522298497,
-        0.6531002643704416,
+        0.6939449080824852,
+        0.6891597522298495,
+        0.6531002643704414,
         0.6494895394146443,
         0.47971624296445114,
         0.3749602803817162
@@ -1254,21 +1254,21 @@
         "opp_38"
       ],
       "ranked_scores": [
-        0.8075153416395188,
-        0.8000708520412446,
-        0.7830577662587167,
-        0.7795706412196161,
-        0.7793594694137574,
-        0.752348856329918,
+        0.8075153416395187,
+        0.8000708520412445,
+        0.7830577662587166,
+        0.779570641219616,
+        0.7793594694137573,
+        0.7523488563299179,
         0.7507004252076149,
-        0.7505391596257688,
-        0.7491087822616102,
-        0.726863908469677,
-        0.7266077537834644,
+        0.7505391596257687,
+        0.74910878226161,
+        0.7268639084696769,
+        0.7266077537834643,
         0.7125337111949921,
-        0.6939449080824853,
-        0.6891597522298497,
-        0.6531002643704416,
+        0.6939449080824852,
+        0.6891597522298495,
+        0.6531002643704414,
         0.6494895394146443,
         0.47971624296445114,
         0.3749602803817162
@@ -2506,9 +2506,8 @@
   "real_pilot_status": "pending_real_participant_measurements",
   "review_status": false,
   "live_model": {
-    "executed": true,
-    "passed": true,
-    "evidence": "live_model_results.json"
+    "executed": false,
+    "status": "not_run_in_this_invocation"
   },
   "verification_gates": {
     "eligibility_fixture_target": true,
@@ -2516,7 +2515,6 @@
     "claim_audit_target": true,
     "task_protocol_target": true,
     "failure_protocol_target": true,
-    "multi_query_target": true,
-    "actual_local_model_without_fallback": true
+    "multi_query_target": true
   }
 }

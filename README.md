@@ -22,7 +22,7 @@ The [previously published student portal](https://interniq-sigma.vercel.app) and
 | Team Member | Domain & Modules | Key Ownership |
 | :--- | :--- | :--- |
 | **Mohd Faizan Khan** | **Evaluation & Verification** | **Deterministic Eligibility Engine** (`tools/eligibility.py`), **Transparent Hybrid Ranker** (`tools/ranker.py`), **Scam-Signal Detection** (`tools/scam_check.py`), **Document Generation & Claim Verifier** (`tools/docgen.py`, `agent/verifier.py`), **Evaluation Benchmarks & Scripts** (`eval/`, `tests/`) |
-| **Samriddhi Raj** | **Agent Core & Interface** | LangGraph core workflow (`agent/graph.py`), Multi-source search planner (`agent/planner.py`), Execution limits & safety circuit breakers (`agent/limits.py`), Memory management (`agent/memory.py`), Streamlit UI (`app/ui.py`) |
+| **Samriddhi Raj** | **Agent Core & Interface** | LangGraph core workflow & durable checkpoints (`agent/graph.py`, `agent/pipeline.py`, `agent/checkpointer.py`), Multi-source search planner (`agent/planner.py`), Execution limits & pause/token budgets (`agent/limits.py`), FAISS memory management (`agent/memory.py`), FastAPI workflow service & Next.js Portal Integration (`backend/workflows.py`, `web/`) |
 | **Sadiqua Parween** | **Data & Application Tools** | Authorized source fetchers & connectors (`tools/fetchers/`), Resume/profile parser (`tools/parser.py`), Listing normalization & deduplication, Application packet builder (`tools/packet.py`), SQLite tracker (`tools/tracker.py`) |
 
 ---
@@ -158,7 +158,7 @@ node --test web/tests/portal-api.test.mjs
 # With both Next.js and Python FastAPI backend running
 node --test web/tests/python-langgraph-e2e.test.mjs
 ```
-Current test suite status: **304 / 304 PASSED** across all Python unit and scenario tests (verified December 2026). Current integration checks are in [frontend verification](docs/frontend_verification/README.md). Earlier verification evidence is recorded in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
+Current test suite status: **483 / 483 PASSED** across Python unit and scenario suites (`OMP_NUM_THREADS=1 .venv/bin/pytest -q`) and **52 / 52 PASSED** in `web` unit tests (`npm run test:unit`, plus `typecheck`, `lint`, and `build`; verified December 2026). Architecture scope and honest blocker boundaries are documented in [R05 scope and architecture](docs/R05_SCOPE_AND_ARCHITECTURE.md), benchmark outputs in [evaluation report](eval/results/evaluation_report.md), frontend checks in [frontend verification](docs/frontend_verification/README.md), and individual logs in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
 
 ### Run Evaluation Suite
 ```bash

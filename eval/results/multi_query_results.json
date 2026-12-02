@@ -47,12 +47,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8372800762454671,
+          "total_score": 0.8372800762454669,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -80,12 +80,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8356343547503156,
+          "total_score": 0.8356343547503153,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -113,12 +113,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8341066787640256,
+          "total_score": 0.8341066787640253,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -146,12 +146,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8348201255003613,
+          "total_score": 0.8348201255003611,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -179,12 +179,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8369733790556592,
+          "total_score": 0.8369733790556589,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -212,12 +212,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8346315676967304,
+          "total_score": 0.8346315676967302,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -245,12 +245,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.835751388470332,
+          "total_score": 0.8357513884703318,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -278,12 +278,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8338788072268171,
+          "total_score": 0.8338788072268168,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -311,12 +311,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8347919935981434,
+          "total_score": 0.8347919935981432,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -344,12 +344,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8372447053591412,
+          "total_score": 0.837244705359141,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -377,12 +377,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4978559295336406,
+          "total_score": 0.49785592953364055,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -409,12 +409,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.49679932991663617,
+          "total_score": 0.4967993299166361,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -441,12 +441,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48539685135086386,
+          "total_score": 0.48539685135086375,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -475,12 +475,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4841903192301592,
+          "total_score": 0.4841903192301591,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -509,12 +509,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48147500654061637,
+          "total_score": 0.4814750065406163,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -543,12 +543,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4822853607436022,
+          "total_score": 0.48228536074360207,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -577,10 +577,10 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
           "total_score": 0.4844091681142648,
           "missing_skills": [
@@ -611,12 +611,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4829645579059919,
+          "total_score": 0.48296455790599185,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -645,12 +645,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4842584480841955,
+          "total_score": 0.48425844808419544,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -679,12 +679,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48342810844381656,
+          "total_score": 0.4834281084438165,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -713,12 +713,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4817818758388361,
+          "total_score": 0.481781875838836,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -747,12 +747,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48422789101799335,
+          "total_score": 0.4842278910179933,
           "missing_skills": [
             "SQL",
             "FastAPI"
@@ -781,12 +781,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3570015023152034,
+          "total_score": 0.35700150231520333,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -813,12 +813,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.35671878034869836,
+          "total_score": 0.3567187803486983,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -845,12 +845,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34570153156916306,
+          "total_score": 0.345701531569163,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -878,12 +878,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3453010196487109,
+          "total_score": 0.34530101964871085,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -911,12 +911,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3428286145130794,
+          "total_score": 0.34282861451307933,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -944,12 +944,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34339904959003137,
+          "total_score": 0.3433990495900313,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -977,12 +977,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3449227514366309,
+          "total_score": 0.34492275143663087,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -1010,12 +1010,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3431933591763179,
+          "total_score": 0.3431933591763178,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -1043,12 +1043,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34529486025373146,
+          "total_score": 0.3452948602537314,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -1076,12 +1076,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34401505167285606,
+          "total_score": 0.344015051672856,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -1109,12 +1109,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3418520713845889,
+          "total_score": 0.34185207138458884,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -1142,12 +1142,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34473125735918686,
+          "total_score": 0.3447312573591868,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -1175,12 +1175,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3575058738390605,
+          "total_score": 0.35750587383906046,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -1207,12 +1207,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3570547203222911,
+          "total_score": 0.357054720322291,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -1239,12 +1239,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3631672444442908,
+          "total_score": 0.36316724444429077,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1272,12 +1272,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36414459596077603,
+          "total_score": 0.364144595960776,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1305,12 +1305,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3610040294627349,
+          "total_score": 0.36100402946273485,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1338,12 +1338,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36296792725722,
+          "total_score": 0.36296792725721994,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1371,12 +1371,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3645024093488853,
+          "total_score": 0.3645024093488852,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1404,12 +1404,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36269426966706914,
+          "total_score": 0.3626942696670691,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1437,12 +1437,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36560746530691784,
+          "total_score": 0.3656074653069178,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1470,12 +1470,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3646421665946643,
+          "total_score": 0.36464216659466425,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1503,12 +1503,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36234581793348,
+          "total_score": 0.3623458179334799,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1536,12 +1536,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3641044373313586,
+          "total_score": 0.36410443733135855,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -1569,12 +1569,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36574430192510293,
+          "total_score": 0.3657443019251029,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -1601,12 +1601,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36516186619798346,
+          "total_score": 0.3651618661979834,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -1685,54 +1685,54 @@
           "frontend-08"
         ],
         "ranked_scores": [
-          0.8372800762454671,
-          0.8372447053591412,
-          0.8369733790556592,
-          0.835751388470332,
-          0.8356343547503156,
-          0.8348201255003613,
-          0.8347919935981434,
-          0.8346315676967304,
-          0.8341066787640256,
-          0.8338788072268171,
-          0.4978559295336406,
-          0.49679932991663617,
-          0.48539685135086386,
+          0.8372800762454669,
+          0.837244705359141,
+          0.8369733790556589,
+          0.8357513884703318,
+          0.8356343547503153,
+          0.8348201255003611,
+          0.8347919935981432,
+          0.8346315676967302,
+          0.8341066787640253,
+          0.8338788072268168,
+          0.49785592953364055,
+          0.4967993299166361,
+          0.48539685135086375,
           0.4844091681142648,
-          0.4842584480841955,
-          0.48422789101799335,
-          0.4841903192301592,
-          0.48342810844381656,
-          0.4829645579059919,
-          0.4822853607436022,
-          0.4817818758388361,
-          0.48147500654061637,
-          0.36574430192510293,
-          0.36560746530691784,
-          0.36516186619798346,
-          0.3646421665946643,
-          0.3645024093488853,
-          0.36414459596077603,
-          0.3641044373313586,
-          0.3631672444442908,
-          0.36296792725722,
-          0.36269426966706914,
-          0.36234581793348,
-          0.3610040294627349,
-          0.3575058738390605,
-          0.3570547203222911,
-          0.3570015023152034,
-          0.35671878034869836,
-          0.34570153156916306,
-          0.3453010196487109,
-          0.34529486025373146,
-          0.3449227514366309,
-          0.34473125735918686,
-          0.34401505167285606,
-          0.34339904959003137,
-          0.3431933591763179,
-          0.3428286145130794,
-          0.3418520713845889
+          0.48425844808419544,
+          0.4842278910179933,
+          0.4841903192301591,
+          0.4834281084438165,
+          0.48296455790599185,
+          0.48228536074360207,
+          0.481781875838836,
+          0.4814750065406163,
+          0.3657443019251029,
+          0.3656074653069178,
+          0.3651618661979834,
+          0.36464216659466425,
+          0.3645024093488852,
+          0.364144595960776,
+          0.36410443733135855,
+          0.36316724444429077,
+          0.36296792725721994,
+          0.3626942696670691,
+          0.3623458179334799,
+          0.36100402946273485,
+          0.35750587383906046,
+          0.357054720322291,
+          0.35700150231520333,
+          0.3567187803486983,
+          0.345701531569163,
+          0.34530101964871085,
+          0.3452948602537314,
+          0.34492275143663087,
+          0.3447312573591868,
+          0.344015051672856,
+          0.3433990495900313,
+          0.3431933591763178,
+          0.34282861451307933,
+          0.34185207138458884
         ],
         "ranker_version": "ranker_v2",
         "top_titles": [
@@ -1803,54 +1803,54 @@
           "frontend-08"
         ],
         "ranked_scores": [
-          0.8372800762454671,
-          0.8372447053591412,
-          0.8369733790556592,
-          0.835751388470332,
-          0.8356343547503156,
-          0.8348201255003613,
-          0.8347919935981434,
-          0.8346315676967304,
-          0.8341066787640256,
-          0.8338788072268171,
-          0.4978559295336406,
-          0.49679932991663617,
-          0.48539685135086386,
+          0.8372800762454669,
+          0.837244705359141,
+          0.8369733790556589,
+          0.8357513884703318,
+          0.8356343547503153,
+          0.8348201255003611,
+          0.8347919935981432,
+          0.8346315676967302,
+          0.8341066787640253,
+          0.8338788072268168,
+          0.49785592953364055,
+          0.4967993299166361,
+          0.48539685135086375,
           0.4844091681142648,
-          0.4842584480841955,
-          0.48422789101799335,
-          0.4841903192301592,
-          0.48342810844381656,
-          0.4829645579059919,
-          0.4822853607436022,
-          0.4817818758388361,
-          0.48147500654061637,
-          0.36574430192510293,
-          0.36560746530691784,
-          0.36516186619798346,
-          0.3646421665946643,
-          0.3645024093488853,
-          0.36414459596077603,
-          0.3641044373313586,
-          0.3631672444442908,
-          0.36296792725722,
-          0.36269426966706914,
-          0.36234581793348,
-          0.3610040294627349,
-          0.3575058738390605,
-          0.3570547203222911,
-          0.3570015023152034,
-          0.35671878034869836,
-          0.34570153156916306,
-          0.3453010196487109,
-          0.34529486025373146,
-          0.3449227514366309,
-          0.34473125735918686,
-          0.34401505167285606,
-          0.34339904959003137,
-          0.3431933591763179,
-          0.3428286145130794,
-          0.3418520713845889
+          0.48425844808419544,
+          0.4842278910179933,
+          0.4841903192301591,
+          0.4834281084438165,
+          0.48296455790599185,
+          0.48228536074360207,
+          0.481781875838836,
+          0.4814750065406163,
+          0.3657443019251029,
+          0.3656074653069178,
+          0.3651618661979834,
+          0.36464216659466425,
+          0.3645024093488852,
+          0.364144595960776,
+          0.36410443733135855,
+          0.36316724444429077,
+          0.36296792725721994,
+          0.3626942696670691,
+          0.3623458179334799,
+          0.36100402946273485,
+          0.35750587383906046,
+          0.357054720322291,
+          0.35700150231520333,
+          0.3567187803486983,
+          0.345701531569163,
+          0.34530101964871085,
+          0.3452948602537314,
+          0.34492275143663087,
+          0.3447312573591868,
+          0.344015051672856,
+          0.3433990495900313,
+          0.3431933591763178,
+          0.34282861451307933,
+          0.34185207138458884
         ],
         "ranker_version": "ranker_v2",
         "top_titles": [
@@ -2115,12 +2115,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.45913930883010234,
+          "total_score": 0.45913930883010223,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2149,12 +2149,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.45755601574977245,
+          "total_score": 0.45755601574977234,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2183,12 +2183,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.459079592426618,
+          "total_score": 0.4590795924266179,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2217,12 +2217,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4591472206016382,
+          "total_score": 0.45914722060163815,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2251,12 +2251,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4589755294223627,
+          "total_score": 0.45897552942236264,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2285,12 +2285,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.45701528762777655,
+          "total_score": 0.45701528762777643,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2319,12 +2319,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4572866139312586,
+          "total_score": 0.45728661393125847,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2353,12 +2353,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4584501293798288,
+          "total_score": 0.45845012937982876,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2387,12 +2387,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.45829548214872684,
+          "total_score": 0.45829548214872673,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2421,12 +2421,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.45787719612320266,
+          "total_score": 0.4578771961232026,
           "missing_skills": [
             "Machine Learning",
             "PyTorch"
@@ -2455,12 +2455,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3564910131196181,
+          "total_score": 0.35649101311961806,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -2487,12 +2487,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.35509119803706807,
+          "total_score": 0.355091198037068,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -2519,12 +2519,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8642435396711033,
+          "total_score": 0.8642435396711031,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2552,12 +2552,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8613477791349096,
+          "total_score": 0.8613477791349093,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2585,12 +2585,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8602005879084271,
+          "total_score": 0.8602005879084269,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2618,12 +2618,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8617524529496831,
+          "total_score": 0.8617524529496828,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2651,12 +2651,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8618387157718342,
+          "total_score": 0.861838715771834,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2684,12 +2684,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8611414576570195,
+          "total_score": 0.8611414576570193,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2717,12 +2717,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8608492801586789,
+          "total_score": 0.8608492801586787,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2750,12 +2750,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8614504391948383,
+          "total_score": 0.8614504391948381,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2783,12 +2783,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.85950582275788,
+          "total_score": 0.8595058227578798,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2816,12 +2816,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8616097385684651,
+          "total_score": 0.8616097385684649,
           "missing_skills": [],
           "matched_skills": [
             "Python",
@@ -2849,12 +2849,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4947835127512615,
+          "total_score": 0.49478351275126137,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -2881,12 +2881,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4940035382906596,
+          "total_score": 0.49400353829065957,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -2913,12 +2913,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3708921323219936,
+          "total_score": 0.3708921323219935,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -2946,12 +2946,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3688951062659423,
+          "total_score": 0.36889510626594224,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -2979,12 +2979,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3682080286244552,
+          "total_score": 0.3682080286244551,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -3012,12 +3012,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36888714234034226,
+          "total_score": 0.36888714234034214,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -3045,12 +3045,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3691959569851558,
+          "total_score": 0.3691959569851557,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -3078,12 +3078,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3680157052973907,
+          "total_score": 0.3680157052973906,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -3111,12 +3111,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3686237747470538,
+          "total_score": 0.36862377474705377,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -3144,12 +3144,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3687172504762809,
+          "total_score": 0.3687172504762808,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -3177,12 +3177,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36604726488391565,
+          "total_score": 0.3660472648839156,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -3210,10 +3210,10 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
           "total_score": 0.36849230478207273,
           "missing_skills": [
@@ -3243,12 +3243,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3855723644296329,
+          "total_score": 0.38557236442963283,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -3275,12 +3275,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.38482055316368746,
+          "total_score": 0.38482055316368735,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -3307,12 +3307,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.47993813579281175,
+          "total_score": 0.4799381357928117,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3341,12 +3341,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48041271691521015,
+          "total_score": 0.48041271691521004,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3375,12 +3375,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4796928187211355,
+          "total_score": 0.47969281872113545,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3409,12 +3409,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48210186709960307,
+          "total_score": 0.482101867099603,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3443,12 +3443,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4796998490889868,
+          "total_score": 0.47969984908898666,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3477,12 +3477,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48037247483929,
+          "total_score": 0.48037247483928996,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3511,12 +3511,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4805165139337381,
+          "total_score": 0.48051651393373807,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3545,12 +3545,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4825094041725,
+          "total_score": 0.48250940417249993,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3579,12 +3579,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48082424898942316,
+          "total_score": 0.4808242489894231,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3613,12 +3613,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4796012257536253,
+          "total_score": 0.4796012257536252,
           "missing_skills": [
             "Statistics",
             "Excel"
@@ -3647,12 +3647,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3628067242602508,
+          "total_score": 0.36280672426025073,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -3679,12 +3679,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.36173339361945794,
+          "total_score": 0.3617333936194579,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -3763,54 +3763,54 @@
           "ml-11"
         ],
         "ranked_scores": [
-          0.8642435396711033,
-          0.8618387157718342,
-          0.8617524529496831,
-          0.8616097385684651,
-          0.8614504391948383,
-          0.8613477791349096,
-          0.8611414576570195,
-          0.8608492801586789,
-          0.8602005879084271,
-          0.85950582275788,
-          0.4947835127512615,
-          0.4940035382906596,
-          0.4825094041725,
-          0.48210186709960307,
-          0.48082424898942316,
-          0.4805165139337381,
-          0.48041271691521015,
-          0.48037247483929,
-          0.47993813579281175,
-          0.4796998490889868,
-          0.4796928187211355,
-          0.4796012257536253,
-          0.4591472206016382,
-          0.45913930883010234,
-          0.459079592426618,
-          0.4589755294223627,
-          0.4584501293798288,
-          0.45829548214872684,
-          0.45787719612320266,
-          0.45755601574977245,
-          0.4572866139312586,
-          0.45701528762777655,
-          0.3855723644296329,
-          0.38482055316368746,
-          0.3708921323219936,
-          0.3691959569851558,
-          0.3688951062659423,
-          0.36888714234034226,
-          0.3687172504762809,
-          0.3686237747470538,
+          0.8642435396711031,
+          0.861838715771834,
+          0.8617524529496828,
+          0.8616097385684649,
+          0.8614504391948381,
+          0.8613477791349093,
+          0.8611414576570193,
+          0.8608492801586787,
+          0.8602005879084269,
+          0.8595058227578798,
+          0.49478351275126137,
+          0.49400353829065957,
+          0.48250940417249993,
+          0.482101867099603,
+          0.4808242489894231,
+          0.48051651393373807,
+          0.48041271691521004,
+          0.48037247483928996,
+          0.4799381357928117,
+          0.47969984908898666,
+          0.47969281872113545,
+          0.4796012257536252,
+          0.45914722060163815,
+          0.45913930883010223,
+          0.4590795924266179,
+          0.45897552942236264,
+          0.45845012937982876,
+          0.45829548214872673,
+          0.4578771961232026,
+          0.45755601574977234,
+          0.45728661393125847,
+          0.45701528762777643,
+          0.38557236442963283,
+          0.38482055316368735,
+          0.3708921323219935,
+          0.3691959569851557,
+          0.36889510626594224,
+          0.36888714234034214,
+          0.3687172504762808,
+          0.36862377474705377,
           0.36849230478207273,
-          0.3682080286244552,
-          0.3680157052973907,
-          0.36604726488391565,
-          0.3628067242602508,
-          0.36173339361945794,
-          0.3564910131196181,
-          0.35509119803706807
+          0.3682080286244551,
+          0.3680157052973906,
+          0.3660472648839156,
+          0.36280672426025073,
+          0.3617333936194579,
+          0.35649101311961806,
+          0.355091198037068
         ],
         "ranker_version": "ranker_v2",
         "top_titles": [
@@ -3881,54 +3881,54 @@
           "ml-11"
         ],
         "ranked_scores": [
-          0.8642435396711033,
-          0.8618387157718342,
-          0.8617524529496831,
-          0.8616097385684651,
-          0.8614504391948383,
-          0.8613477791349096,
-          0.8611414576570195,
-          0.8608492801586789,
-          0.8602005879084271,
-          0.85950582275788,
-          0.4947835127512615,
-          0.4940035382906596,
-          0.4825094041725,
-          0.48210186709960307,
-          0.48082424898942316,
-          0.4805165139337381,
-          0.48041271691521015,
-          0.48037247483929,
-          0.47993813579281175,
-          0.4796998490889868,
-          0.4796928187211355,
-          0.4796012257536253,
-          0.4591472206016382,
-          0.45913930883010234,
-          0.459079592426618,
-          0.4589755294223627,
-          0.4584501293798288,
-          0.45829548214872684,
-          0.45787719612320266,
-          0.45755601574977245,
-          0.4572866139312586,
-          0.45701528762777655,
-          0.3855723644296329,
-          0.38482055316368746,
-          0.3708921323219936,
-          0.3691959569851558,
-          0.3688951062659423,
-          0.36888714234034226,
-          0.3687172504762809,
-          0.3686237747470538,
+          0.8642435396711031,
+          0.861838715771834,
+          0.8617524529496828,
+          0.8616097385684649,
+          0.8614504391948381,
+          0.8613477791349093,
+          0.8611414576570193,
+          0.8608492801586787,
+          0.8602005879084269,
+          0.8595058227578798,
+          0.49478351275126137,
+          0.49400353829065957,
+          0.48250940417249993,
+          0.482101867099603,
+          0.4808242489894231,
+          0.48051651393373807,
+          0.48041271691521004,
+          0.48037247483928996,
+          0.4799381357928117,
+          0.47969984908898666,
+          0.47969281872113545,
+          0.4796012257536252,
+          0.45914722060163815,
+          0.45913930883010223,
+          0.4590795924266179,
+          0.45897552942236264,
+          0.45845012937982876,
+          0.45829548214872673,
+          0.4578771961232026,
+          0.45755601574977234,
+          0.45728661393125847,
+          0.45701528762777643,
+          0.38557236442963283,
+          0.38482055316368735,
+          0.3708921323219935,
+          0.3691959569851557,
+          0.36889510626594224,
+          0.36888714234034214,
+          0.3687172504762808,
+          0.36862377474705377,
           0.36849230478207273,
-          0.3682080286244552,
-          0.3680157052973907,
-          0.36604726488391565,
-          0.3628067242602508,
-          0.36173339361945794,
-          0.3564910131196181,
-          0.35509119803706807
+          0.3682080286244551,
+          0.3680157052973906,
+          0.3660472648839156,
+          0.36280672426025073,
+          0.3617333936194579,
+          0.35649101311961806,
+          0.355091198037068
         ],
         "ranker_version": "ranker_v2",
         "top_titles": [
@@ -4193,12 +4193,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33896600628892587,
+          "total_score": 0.3389660062889258,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4226,12 +4226,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3385848330954711,
+          "total_score": 0.33858483309547105,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4259,12 +4259,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33931323240200684,
+          "total_score": 0.3393132324020068,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4292,12 +4292,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3391744712988536,
+          "total_score": 0.33917447129885353,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4325,12 +4325,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3400460700194041,
+          "total_score": 0.34004607001940407,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4358,12 +4358,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3382702762881915,
+          "total_score": 0.33827027628819145,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4391,12 +4391,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33814741174379986,
+          "total_score": 0.3381474117437998,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4424,12 +4424,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3383833254377048,
+          "total_score": 0.3383833254377047,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4457,12 +4457,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33695757413903876,
+          "total_score": 0.3369575741390387,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4490,12 +4490,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3375633488098781,
+          "total_score": 0.33756334880987804,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -4523,12 +4523,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33986756751934694,
+          "total_score": 0.3398675675193469,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -4555,12 +4555,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3391464541355769,
+          "total_score": 0.33914645413557687,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -4587,12 +4587,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.37454092974464104,
+          "total_score": 0.3745409297446409,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4620,10 +4620,10 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
           "total_score": 0.3725001620749633,
           "missing_skills": [
@@ -4653,12 +4653,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.37176587978998826,
+          "total_score": 0.3717658797899882,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4686,12 +4686,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3722715395192306,
+          "total_score": 0.37227153951923053,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4719,12 +4719,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.37362229848901435,
+          "total_score": 0.3736222984890143,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4752,12 +4752,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.372174350420634,
+          "total_score": 0.37217435042063396,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4785,12 +4785,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.370543800542752,
+          "total_score": 0.37054380054275193,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4818,12 +4818,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3713460917274158,
+          "total_score": 0.37134609172741573,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4851,10 +4851,10 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
           "total_score": 0.36743936638037367,
           "missing_skills": [
@@ -4884,12 +4884,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.37135157833496735,
+          "total_score": 0.37135157833496724,
           "missing_skills": [
             "Python",
             "SQL",
@@ -4917,12 +4917,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3738482246796291,
+          "total_score": 0.37384822467962897,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -4949,12 +4949,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.37294048840800925,
+          "total_score": 0.3729404884080092,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -4981,12 +4981,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8751849720875424,
+          "total_score": 0.8751849720875422,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5014,12 +5014,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8747266004482908,
+          "total_score": 0.8747266004482905,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5047,12 +5047,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8718987027804059,
+          "total_score": 0.8718987027804057,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5080,12 +5080,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8734062681595487,
+          "total_score": 0.8734062681595485,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5113,12 +5113,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.874146459499995,
+          "total_score": 0.8741464594999948,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5146,12 +5146,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8743024835983915,
+          "total_score": 0.8743024835983912,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5179,12 +5179,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.874196746448676,
+          "total_score": 0.8741967464486757,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5212,12 +5212,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8731062466899555,
+          "total_score": 0.8731062466899553,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5245,12 +5245,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8716436902681988,
+          "total_score": 0.8716436902681985,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5278,12 +5278,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.873555877308051,
+          "total_score": 0.8735558773080507,
           "missing_skills": [],
           "matched_skills": [
             "JavaScript",
@@ -5311,12 +5311,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.48769144664208103,
+          "total_score": 0.4876914466420809,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -5343,12 +5343,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4872251684466999,
+          "total_score": 0.4872251684466998,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -5375,12 +5375,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3461165371040504,
+          "total_score": 0.3461165371040503,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5408,12 +5408,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34754602263371154,
+          "total_score": 0.3475460226337115,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5441,12 +5441,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3457871998349826,
+          "total_score": 0.3457871998349825,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5474,12 +5474,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34825571427742646,
+          "total_score": 0.3482557142774264,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5507,12 +5507,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34768919075528787,
+          "total_score": 0.3476891907552878,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5540,12 +5540,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3472108076016109,
+          "total_score": 0.3472108076016108,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5573,12 +5573,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34673630471030875,
+          "total_score": 0.3467363047103087,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5606,12 +5606,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3477673175434272,
+          "total_score": 0.34776731754342716,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5639,12 +5639,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34469594905773804,
+          "total_score": 0.344695949057738,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5672,12 +5672,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34533967624108003,
+          "total_score": 0.34533967624108,
           "missing_skills": [
             "SQL",
             "Statistics",
@@ -5705,12 +5705,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3399541484812896,
+          "total_score": 0.3399541484812895,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -5737,12 +5737,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33940979565183327,
+          "total_score": 0.3394097956518332,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -5821,54 +5821,54 @@
           "ml-08"
         ],
         "ranked_scores": [
-          0.8751849720875424,
-          0.8747266004482908,
-          0.8743024835983915,
-          0.874196746448676,
-          0.874146459499995,
-          0.873555877308051,
-          0.8734062681595487,
-          0.8731062466899555,
-          0.8718987027804059,
-          0.8716436902681988,
-          0.48769144664208103,
-          0.4872251684466999,
-          0.37454092974464104,
-          0.3738482246796291,
-          0.37362229848901435,
-          0.37294048840800925,
+          0.8751849720875422,
+          0.8747266004482905,
+          0.8743024835983912,
+          0.8741967464486757,
+          0.8741464594999948,
+          0.8735558773080507,
+          0.8734062681595485,
+          0.8731062466899553,
+          0.8718987027804057,
+          0.8716436902681985,
+          0.4876914466420809,
+          0.4872251684466998,
+          0.3745409297446409,
+          0.37384822467962897,
+          0.3736222984890143,
+          0.3729404884080092,
           0.3725001620749633,
-          0.3722715395192306,
-          0.372174350420634,
-          0.37176587978998826,
-          0.37135157833496735,
-          0.3713460917274158,
-          0.370543800542752,
+          0.37227153951923053,
+          0.37217435042063396,
+          0.3717658797899882,
+          0.37135157833496724,
+          0.37134609172741573,
+          0.37054380054275193,
           0.36743936638037367,
-          0.34825571427742646,
-          0.3477673175434272,
-          0.34768919075528787,
-          0.34754602263371154,
-          0.3472108076016109,
-          0.34673630471030875,
-          0.3461165371040504,
-          0.3457871998349826,
-          0.34533967624108003,
-          0.34469594905773804,
-          0.3400460700194041,
-          0.3399541484812896,
-          0.33986756751934694,
-          0.33940979565183327,
-          0.33931323240200684,
-          0.3391744712988536,
-          0.3391464541355769,
-          0.33896600628892587,
-          0.3385848330954711,
-          0.3383833254377048,
-          0.3382702762881915,
-          0.33814741174379986,
-          0.3375633488098781,
-          0.33695757413903876
+          0.3482557142774264,
+          0.34776731754342716,
+          0.3476891907552878,
+          0.3475460226337115,
+          0.3472108076016108,
+          0.3467363047103087,
+          0.3461165371040503,
+          0.3457871998349825,
+          0.34533967624108,
+          0.344695949057738,
+          0.34004607001940407,
+          0.3399541484812895,
+          0.3398675675193469,
+          0.3394097956518332,
+          0.3393132324020068,
+          0.33917447129885353,
+          0.33914645413557687,
+          0.3389660062889258,
+          0.33858483309547105,
+          0.3383833254377047,
+          0.33827027628819145,
+          0.3381474117437998,
+          0.33756334880987804,
+          0.3369575741390387
         ],
         "ranker_version": "ranker_v2",
         "top_titles": [
@@ -5939,54 +5939,54 @@
           "ml-08"
         ],
         "ranked_scores": [
-          0.8751849720875424,
-          0.8747266004482908,
-          0.8743024835983915,
-          0.874196746448676,
-          0.874146459499995,
-          0.873555877308051,
-          0.8734062681595487,
-          0.8731062466899555,
-          0.8718987027804059,
-          0.8716436902681988,
-          0.48769144664208103,
-          0.4872251684466999,
-          0.37454092974464104,
-          0.3738482246796291,
-          0.37362229848901435,
-          0.37294048840800925,
+          0.8751849720875422,
+          0.8747266004482905,
+          0.8743024835983912,
+          0.8741967464486757,
+          0.8741464594999948,
+          0.8735558773080507,
+          0.8734062681595485,
+          0.8731062466899553,
+          0.8718987027804057,
+          0.8716436902681985,
+          0.4876914466420809,
+          0.4872251684466998,
+          0.3745409297446409,
+          0.37384822467962897,
+          0.3736222984890143,
+          0.3729404884080092,
           0.3725001620749633,
-          0.3722715395192306,
-          0.372174350420634,
-          0.37176587978998826,
-          0.37135157833496735,
-          0.3713460917274158,
-          0.370543800542752,
+          0.37227153951923053,
+          0.37217435042063396,
+          0.3717658797899882,
+          0.37135157833496724,
+          0.37134609172741573,
+          0.37054380054275193,
           0.36743936638037367,
-          0.34825571427742646,
-          0.3477673175434272,
-          0.34768919075528787,
-          0.34754602263371154,
-          0.3472108076016109,
-          0.34673630471030875,
-          0.3461165371040504,
-          0.3457871998349826,
-          0.34533967624108003,
-          0.34469594905773804,
-          0.3400460700194041,
-          0.3399541484812896,
-          0.33986756751934694,
-          0.33940979565183327,
-          0.33931323240200684,
-          0.3391744712988536,
-          0.3391464541355769,
-          0.33896600628892587,
-          0.3385848330954711,
-          0.3383833254377048,
-          0.3382702762881915,
-          0.33814741174379986,
-          0.3375633488098781,
-          0.33695757413903876
+          0.3482557142774264,
+          0.34776731754342716,
+          0.3476891907552878,
+          0.3475460226337115,
+          0.3472108076016108,
+          0.3467363047103087,
+          0.3461165371040503,
+          0.3457871998349825,
+          0.34533967624108,
+          0.344695949057738,
+          0.34004607001940407,
+          0.3399541484812895,
+          0.3398675675193469,
+          0.3394097956518332,
+          0.3393132324020068,
+          0.33917447129885353,
+          0.33914645413557687,
+          0.3389660062889258,
+          0.33858483309547105,
+          0.3383833254377047,
+          0.33827027628819145,
+          0.3381474117437998,
+          0.33756334880987804,
+          0.3369575741390387
         ],
         "ranker_version": "ranker_v2",
         "top_titles": [
@@ -6251,12 +6251,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.35278035576144856,
+          "total_score": 0.3527803557614485,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6284,12 +6284,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3501997361580531,
+          "total_score": 0.35019973615805305,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6317,12 +6317,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.35131207803885145,
+          "total_score": 0.3513120780388514,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6350,12 +6350,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.35053602556387586,
+          "total_score": 0.3505360255638758,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6383,12 +6383,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.35267896304527924,
+          "total_score": 0.3526789630452792,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6416,12 +6416,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3499420898656051,
+          "total_score": 0.34994208986560504,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6449,12 +6449,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3496868948141734,
+          "total_score": 0.34968689481417337,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6482,12 +6482,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3505574817458789,
+          "total_score": 0.35055748174587886,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6515,12 +6515,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34962377796570465,
+          "total_score": 0.3496237779657046,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6548,12 +6548,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.34955370376507444,
+          "total_score": 0.3495537037650744,
           "missing_skills": [
             "Python",
             "Machine Learning",
@@ -6581,12 +6581,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3675380888084571,
+          "total_score": 0.36753808880845706,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -6613,10 +6613,10 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
           "total_score": 0.3672120528916518,
           "missing_skills": [
@@ -6645,12 +6645,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.47535657336314524,
+          "total_score": 0.4753565733631452,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6679,12 +6679,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4730389979978403,
+          "total_score": 0.4730389979978402,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6713,12 +6713,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4722427253921827,
+          "total_score": 0.47224272539218265,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6747,12 +6747,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.47216576163967455,
+          "total_score": 0.4721657616396745,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6781,12 +6781,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.47339975809057555,
+          "total_score": 0.4733997580905755,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6815,12 +6815,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.47185693656404815,
+          "total_score": 0.4718569365640481,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6849,12 +6849,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4723504756887754,
+          "total_score": 0.47235047568877536,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6883,12 +6883,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4729426016410192,
+          "total_score": 0.47294260164101914,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6917,12 +6917,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.4698630658288797,
+          "total_score": 0.46986306582887966,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6951,12 +6951,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.47060285558303205,
+          "total_score": 0.47060285558303194,
           "missing_skills": [
             "Python",
             "FastAPI"
@@ -6985,12 +6985,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.35375500569740936,
+          "total_score": 0.3537550056974093,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -7017,12 +7017,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3540224360922973,
+          "total_score": 0.3540224360922972,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -7049,12 +7049,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3367972577611606,
+          "total_score": 0.33679725776116054,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7082,12 +7082,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33552953327695534,
+          "total_score": 0.3355295332769553,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7115,12 +7115,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33518543119231864,
+          "total_score": 0.3351854311923186,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7148,12 +7148,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33505903842548534,
+          "total_score": 0.3350590384254853,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7181,12 +7181,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3359808589021365,
+          "total_score": 0.33598085890213647,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7214,12 +7214,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33466258930663273,
+          "total_score": 0.3346625893066327,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7247,12 +7247,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.33554193029801055,
+          "total_score": 0.3355419302980105,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7280,12 +7280,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3357347490886848,
+          "total_score": 0.3357347490886847,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7313,10 +7313,10 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
           "total_score": 0.3333800895760457,
           "missing_skills": [
@@ -7346,12 +7346,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3337119928250711,
+          "total_score": 0.333711992825071,
           "missing_skills": [
             "JavaScript",
             "React",
@@ -7379,12 +7379,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.351037189612786,
+          "total_score": 0.35103718961278596,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -7411,12 +7411,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.3512338365117709,
+          "total_score": 0.35123383651177087,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -7443,12 +7443,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8664550284544629,
+          "total_score": 0.8664550284544627,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7476,12 +7476,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.866268692413966,
+          "total_score": 0.8662686924139658,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7509,12 +7509,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8613105724255246,
+          "total_score": 0.8613105724255243,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7542,12 +7542,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8646837721268338,
+          "total_score": 0.8646837721268336,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7575,12 +7575,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8655453051129979,
+          "total_score": 0.8655453051129977,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7608,12 +7608,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8654475371042889,
+          "total_score": 0.8654475371042887,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7641,12 +7641,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8661896790067356,
+          "total_score": 0.8661896790067354,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7674,12 +7674,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8648662487665815,
+          "total_score": 0.8648662487665812,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7707,12 +7707,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8642702216903371,
+          "total_score": 0.8642702216903368,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7740,12 +7740,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.8645658309261006,
+          "total_score": 0.8645658309261004,
           "missing_skills": [],
           "matched_skills": [
             "SQL",
@@ -7773,12 +7773,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.5077669749657314,
+          "total_score": 0.5077669749657313,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -7805,12 +7805,12 @@
           },
           "weights_version": "ranker_v2",
           "weights_used": {
-            "skills": 0.35000000000000003,
-            "semantic_fit": 0.35000000000000003,
-            "preference_fit": 0.20000000000000004,
-            "deadline": 0.10000000000000002
+            "skills": 0.35,
+            "semantic_fit": 0.35,
+            "preference_fit": 0.2,
+            "deadline": 0.1
           },
-          "total_score": 0.5079874510566394,
+          "total_score": 0.5079874510566393,
           "missing_skills": [
             "Sales",
             "CRM"
@@ -7889,53 +7889,53 @@
           "frontend-08"
         ],
         "ranked_scores": [
-          0.8664550284544629,
-          0.866268692413966,
-          0.8661896790067356,
-          0.8655453051129979,
-          0.8654475371042889,
-          0.8648662487665815,
-          0.8646837721268338,
-          0.8645658309261006,
-          0.8642702216903371,
-          0.8613105724255246,
-          0.5079874510566394,
-          0.5077669749657314,
-          0.47535657336314524,
-          0.47339975809057555,
-          0.4730389979978403,
-          0.4729426016410192,
-          0.4723504756887754,
-          0.4722427253921827,
-          0.47216576163967455,
-          0.47185693656404815,
-          0.47060285558303205,
-          0.4698630658288797,
-          0.3675380888084571,
+          0.8664550284544627,
+          0.8662686924139658,
+          0.8661896790067354,
+          0.8655453051129977,
+          0.8654475371042887,
+          0.8648662487665812,
+          0.8646837721268336,
+          0.8645658309261004,
+          0.8642702216903368,
+          0.8613105724255243,
+          0.5079874510566393,
+          0.5077669749657313,
+          0.4753565733631452,
+          0.4733997580905755,
+          0.4730389979978402,
+          0.47294260164101914,
+          0.47235047568877536,
+          0.47224272539218265,
+          0.4721657616396745,
+          0.4718569365640481,
+          0.47060285558303194,
+          0.46986306582887966,
+          0.36753808880845706,
           0.3672120528916518,
-          0.3540224360922973,
-          0.35375500569740936,
-          0.35278035576144856,
-          0.35267896304527924,
-          0.35131207803885145,
-          0.3512338365117709,
-          0.351037189612786,
-          0.3505574817458789,
-          0.35053602556387586,
-          0.3501997361580531,
-          0.3499420898656051,
-          0.3496868948141734,
-          0.34962377796570465,
-          0.34955370376507444,
-          0.3367972577611606,
-          0.3359808589021365,
-          0.3357347490886848,
-          0.33554193029801055,
-          0.33552953327695534,
-          0.33518543119231864,
-          0.33505903842548534,
-          0.33466258930663273,
-          0.3337119928250711,
+          0.3540224360922972,
+          0.3537550056974093,
+          0.3527803557614485,
+          0.3526789630452792,
+          0.3513120780388514,
+          0.35123383651177087,
+          0.35103718961278596,
+          0.35055748174587886,
+          0.3505360255638758,
+          0.35019973615805305,
+          0.34994208986560504,
+          0.34968689481417337,
+          0.3496237779657046,
+          0.3495537037650744,
+          0.33679725776116054,
+          0.33598085890213647,
+          0.3357347490886847,
+          0.3355419302980105,
+          0.3355295332769553,
+          0.3351854311923186,
+          0.3350590384254853,
+          0.3346625893066327,
+          0.333711992825071,
           0.3333800895760457
         ],
         "ranker_version": "ranker_v2",
@@ -8007,53 +8007,53 @@
           "frontend-08"
         ],
         "ranked_scores": [
-          0.8664550284544629,
-          0.866268692413966,
-          0.8661896790067356,
-          0.8655453051129979,
-          0.8654475371042889,
-          0.8648662487665815,
-          0.8646837721268338,
-          0.8645658309261006,
-          0.8642702216903371,
-          0.8613105724255246,
-          0.5079874510566394,
-          0.5077669749657314,
-          0.47535657336314524,
-          0.47339975809057555,
-          0.4730389979978403,
-          0.4729426016410192,
-          0.4723504756887754,
-          0.4722427253921827,
-          0.47216576163967455,
-          0.47185693656404815,
-          0.47060285558303205,
-          0.4698630658288797,
-          0.3675380888084571,
+          0.8664550284544627,
+          0.8662686924139658,
+          0.8661896790067354,
+          0.8655453051129977,
+          0.8654475371042887,
+          0.8648662487665812,
+          0.8646837721268336,
+          0.8645658309261004,
+          0.8642702216903368,
+          0.8613105724255243,
+          0.5079874510566393,
+          0.5077669749657313,
+          0.4753565733631452,
+          0.4733997580905755,
+          0.4730389979978402,
+          0.47294260164101914,
+          0.47235047568877536,
+          0.47224272539218265,
+          0.4721657616396745,
+          0.4718569365640481,
+          0.47060285558303194,
+          0.46986306582887966,
+          0.36753808880845706,
           0.3672120528916518,
-          0.3540224360922973,
-          0.35375500569740936,
-          0.35278035576144856,
-          0.35267896304527924,
-          0.35131207803885145,
-          0.3512338365117709,
-          0.351037189612786,
-          0.3505574817458789,
-          0.35053602556387586,
-          0.3501997361580531,
-          0.3499420898656051,
-          0.3496868948141734,
-          0.34962377796570465,
-          0.34955370376507444,
-          0.3367972577611606,
-          0.3359808589021365,
-          0.3357347490886848,
-          0.33554193029801055,
-          0.33552953327695534,
-          0.33518543119231864,
-          0.33505903842548534,
-          0.33466258930663273,
-          0.3337119928250711,
+          0.3540224360922972,
+          0.3537550056974093,
+          0.3527803557614485,
+          0.3526789630452792,
+          0.3513120780388514,
+          0.35123383651177087,
+          0.35103718961278596,
+          0.35055748174587886,
+          0.3505360255638758,
+          0.35019973615805305,
+          0.34994208986560504,
+          0.34968689481417337,
+          0.3496237779657046,
+          0.3495537037650744,
+          0.33679725776116054,
+          0.33598085890213647,
+          0.3357347490886847,
+          0.3355419302980105,
+          0.3355295332769553,
+          0.3351854311923186,
+          0.3350590384254853,
+          0.3346625893066327,
+          0.333711992825071,
           0.3333800895760457
         ],
         "ranker_version": "ranker_v2",

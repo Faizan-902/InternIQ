@@ -241,30 +241,31 @@ The memory subsystem is designed to interface directly with the LangGraph state 
 
 ```mermaid
 sequenceDiagram
-    participant UI as Streamlit UI
-    participant Graph as LangGraph State Machine
-    participant Mem as AgentMemoryManager
-    participant DB as SQLite (ApplicationTracker)
+    participant UI as Next.js Web Portal / FastAPI API
+    participant Worker as Durable Worker + LangGraph
+    participant Mem as AgentMemoryManager (FAISS + Profile)
+    participant DB as Neon Postgres / SQLite (ApplicationTracker)
 
-    Note over UI,Mem: User Session Starts
-    UI->>Mem: load_profile("prof_default")
-    Mem->>DB: get_profile("prof_default")
-    DB-->>Mem: Profile
-    Mem-->>UI: Active Profile & Facts
+    Note over UI,Mem: Owned Workspace Session Starts
+    UI->>Mem: prepare_run(profile, preference, workspace_id)
+    Mem->>DB: get_profile(profile_id, workspace_id)
+    DB-->>Mem: Profile & Confirmed Facts
+    Mem-->>Worker: Scoped Profile & Prior Applications
 
-    Note over Graph,Mem: Stage 1 & 2: Perceive & Plan
-    Graph->>Mem: get_profile(), get_preference()
-    Graph->>Mem: get_past_application_ids()
-    Mem-->>Graph: Filter out already applied roles
-    Graph->>Mem: update_run_state("plan_attempt", 1)
+    Note over Worker,Mem: Stage 1 & 2: Perceive & Plan
+    Worker->>Mem: get_profile(), get_preference()
+    Worker->>Mem: get_past_application_ids()
+    Mem-->>Worker: Exclude already-applied roles
+    Worker->>Mem: update_run_state("plan_attempt", 1)
 
-    Note over Graph,Mem: Stage 6: Rank
-    Graph->>Mem: episodic_history (feedback)
-    Note over Graph: Apply negative weights to disliked roles
+    Note over Worker,Mem: Stage 6: Rank
+    Worker->>Mem: index_listings() & retrieve_similar_listings() (FAISS)
+    Worker->>Mem: load_feedback() (only when use_feedback_weights=True)
 
-    Note over Graph,Mem: Stage 8 & 9: Approve & Record
-    UI->>DB: record_event(APPLIED, user_confirmed=True)
-    Graph->>Mem: clear_run_state()
+    Note over UI,DB: Stage 8 & 9: Approve, Record & Server Sync
+    UI->>Worker: resume(APPROVE, packet_version)
+    Worker->>DB: record_event(SAVED/APPLIED) + Neon tracker sync
+    UI->>DB: DELETE /api/workspace -> purge_workspace() +adelete_workspace()
 ```
 
 1. **`perceive` Node:** Initializes `InternIQAgentState` by retrieving `profile` and `preference` from `AgentMemoryManager`.

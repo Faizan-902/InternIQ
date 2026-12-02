@@ -37,12 +37,16 @@ As assigned for InternIQ Agent Core, Workflow & Web Interface, I designed, imple
 
 | Component | Key Modules | Test Suite | Observed Result |
 | :--- | :--- | :--- | :--- |
-| LangGraph Orchestration & LLM Planner | `agent/graph.py`, `agent/planner.py`, `tools/llm.py` | `tests/unit/test_graph.py`, `tests/unit/test_planner.py` | **43 / 43** & **39 / 39 PASSED** |
-| Execution Budgets & Pause/Token Accounting | `agent/limits.py`, `agent/pipeline.py` | `tests/unit/test_limits.py` | **11 / 11 PASSED** |
-| FAISS Vector Memory & Feedback Ranking | `agent/memory.py`, `agent/pipeline.py` | `tests/unit/test_memory.py`, `tests/unit/test_pipeline.py` | **15 / 15** & **15 / 15 PASSED** |
-| Backend Auth, Durable Checkpoints & Recovery | `agent/checkpointer.py`, `backend/main.py`, `backend/workflows.py` | `tests/unit/test_api.py`, `tests/unit/test_workflows_api.py` | **12 / 12** & **3 / 3 PASSED** |
-| Next.js <-> Python LangGraph E2E | `web/src/app/api/`, `web/src/lib/portalApi.ts`, `web/src/server/pythonBackend.ts` | `web/tests/python-langgraph-e2e.test.mjs`, `npm run build` | **PASSED** (typecheck, lint, build, live E2E) |
-| **Full Python Test Suite** | All modules (`agent/`, `app/`, `backend/`, `tools/`, `eval/`) | `.venv/bin/pytest tests/ -q` | **285 / 285 PASSED** |
+| LangGraph Orchestration & LLM Planner (`P03`) | `agent/graph.py`, `agent/planner.py`, `tools/llm.py`, `scripts/verify_adaptive_planning.py` | `tests/unit/test_graph.py`, `tests/unit/test_planner.py`, `tests/unit/test_production_discovery.py` | **89 / 89 PASSED** (strict 3-round re-plan verified) |
+| Execution Budgets & Pause/Token Accounting | `agent/limits.py`, `agent/pipeline.py` | `tests/unit/test_limits.py` | Included in **483 / 483** full suite |
+| FAISS Vector Memory & Feedback Ranking | `agent/memory.py`, `agent/pipeline.py` | `tests/unit/test_memory.py`, `tests/unit/test_pipeline.py` | Included in **483 / 483** full suite |
+| Hosted AI Multi-Provider & Prep Assistant (`P01`, `P06`) | `tools/hosted_llm.py`, `tools/preparation.py`, `backend/preparation.py`, `scripts/verify_preparation_e2e.py` | `tests/unit/test_hosted_llm.py`, `tests/unit/test_preparation.py` | **62 / 62** (hosted/LLM) & **20 / 20** (prep) **PASSED** |
+| Shared Ops Limits, Readiness & Metrics (`P07`) | `tools/fetchers/job_search.py`, `backend/maintenance.py`, `backend/main.py` | `tests/unit/test_job_search.py`, `tests/unit/test_durable_jobs.py`, `tests/unit/test_api.py` | **60 / 60 PASSED** (ops/workflows/memory slice) |
+| Hosted ATS Packet Matrix & Lifecycle (`P05`) | `backend/workflows.py`, `scripts/verify_application_lifecycle.py` | `tests/unit/test_workflows_api.py`, `tests/unit/test_source_freshness.py`, `tests/unit/test_pipeline.py` | **74 / 74 PASSED** |
+| Next.js <-> Python LangGraph Web Portal | `web/src/app/api/`, `web/src/lib/api/`, `web/src/server/workflow/` | `cd web && npm run test:unit && npm run typecheck && npm run lint && npm run build` | **52 / 52 web unit tests & build PASSED** |
+| **Combined Benchmark & Full Python Suite (`R03`, `R05`)** | `eval/run_eval.py`, `docs/R05_SCOPE_AND_ARCHITECTURE.md` | `OMP_NUM_THREADS=1 .venv/bin/pytest -q`, `.venv/bin/python -m eval.run_eval` | **483 / 483 pytest PASSED**; `42/42` eligibility, `20/20` tasks, `10/10` failures |
+
+> External blockers honestly recorded without fabrication: `docs/production-agent/evidence/hosted-provider-blocker.json` (Vercel AI Gateway HTTP `403 customer_verification_required` & no live API keys in local env), `docker_unavailable` on local host, and unprovisioned live Vercel/Render deployment URLs.
 
 ---
 

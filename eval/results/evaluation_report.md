@@ -1,6 +1,6 @@
 # InternIQ evaluation and verification results
 
-Executed: 2026-11-27T12:49:25.842078+00:00 UTC. Ranker: ranker_v2.
+Executed: 2026-12-02T16:39:15.105413+00:00 UTC. Ranker: ranker_v2.
 Reference date: 2026-11-15. Original corpus: 42 constructed/labelled fixture opportunities.
 These are executed software/fixture results. No user interview, independent human labelling, live source authorization, or student time-saving result is claimed.
 
@@ -92,12 +92,12 @@ Each case invokes the real LangGraph pipeline with temporary SQLite storage. Clo
 
 ## Model-backed generation
 
-Live local-model invocation in this run: `{"executed": true, "passed": true, "evidence": "live_model_results.json"}`.
+Live local-model invocation in this run: `{"executed": false, "status": "not_run_in_this_invocation"}`.
 The Ollama adapter generates complete JSON bullets and a cover letter from supplied evidence. Independent claim verification gates every assertion. At most two model attempts occur per draft; invalid or unsupported outputs use a labelled repaired/template fallback. Live evidence distinguishes genuine model output from fallback and covers both rejected and approved review decisions.
 
 ## Reproducibility
 
-Git base: 0bdb8ca2fb68e15e791b30f65c9afdb37568394b; working tree dirty: True. Source fingerprint: d1453fec734a4d3f37fb8245bb702b75174e17a17b2a5c4f26ca8aaea39fc7d1.
+Git base: d329886e0758cabec4acde7814376824ed37544e; working tree dirty: True. Source fingerprint: 62ab46b9d8e019fc1e504b0259187007db9dcb6e6bf18147d1be90e30815f581.
 Embedding: sentence-transformers/all-MiniLM-L6-v2 at immutable revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41; actual backend: sentence-transformers/all-MiniLM-L6-v2.
 runtime_manifest.json freezes source/dataset hashes, installed versions, preprocessing, weight and normalization policy, CPU device and prompt version. requirements.lock.txt captures the verified platform's exact environment. Model weights remain a separate pinned cache artifact.
 
