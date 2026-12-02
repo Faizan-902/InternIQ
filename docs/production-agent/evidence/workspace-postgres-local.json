@@ -1,0 +1,23 @@
+{
+  "observed_at": "2026-12-02T06:37:18.014228+00:00",
+  "scope": "Disposable local PostgreSQL; synthetic fixtures; not hosted Neon acceptance",
+  "server_version": "PostgreSQL 15.19 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit",
+  "all_passed": true,
+  "checks": [
+    "closed_insert_blocked",
+    "expired_update_blocked",
+    "other_workspace_preserved",
+    "closed_namespaced_checkpoint_blocked",
+    "closure_waits_for_existing_workspace_write",
+    "closure_waits_for_uncommitted_first_write",
+    "late_resurrection_blocked",
+    "frontend_session_identity_and_deadline_immutable",
+    "frontend_expiry_cascades_approval_and_tracker_data",
+    "frontend_active_session_preserved"
+  ],
+  "closure_wait_seconds": {
+    "racing-existing": 2.005075249937363,
+    "racing-new": 2.005027792067267
+  },
+  "temporary_server_directory": "/tmp/interniq-lifecycle-pg-lzkejetp"
+}

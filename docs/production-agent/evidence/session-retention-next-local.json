@@ -1,0 +1,9 @@
+{
+  "observed_at": "2026-12-02T06:39:50.403Z",
+  "scope": "Actual local production-build Next.js route, external database/backend disabled; not hosted scheduler or Neon acceptance",
+  "all_passed": true,
+  "checks": [
+    "unauthenticated_cron_rejected_with_private_no_store",
+    "configured_secret_missing_backend_fails_closed_without_secret_leak"
+  ]
+}

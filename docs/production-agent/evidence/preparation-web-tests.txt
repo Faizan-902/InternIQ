@@ -1,0 +1,140 @@
+
+> interniq-web@1.0.0 test:unit
+> node --test tests/unit/*.test.mjs
+
+TAP version 13
+# Subtest: unknown skill evidence is distinct from explicit absence and confirmed presence
+ok 1 - unknown skill evidence is distinct from explicit absence and confirmed presence
+  ---
+  duration_ms: 1.093583
+  type: 'test'
+  ...
+# Subtest: uncertain assessments retain no score and expose raw counts
+ok 2 - uncertain assessments retain no score and expose raw counts
+  ---
+  duration_ms: 1.2305
+  type: 'test'
+  ...
+# Subtest: session contract rejects a missing plan pretending to contain generated questions
+ok 3 - session contract rejects a missing plan pretending to contain generated questions
+  ---
+  duration_ms: 0.614542
+  type: 'test'
+  ...
+# Subtest: application references preserve public source URLs and reject local or credential-bearing URLs
+ok 4 - application references preserve public source URLs and reject local or credential-bearing URLs
+  ---
+  duration_ms: 2.608583
+  type: 'test'
+  ...
+# Subtest: does not extract Go, Swift, or Rust from normal English prose
+ok 5 - does not extract Go, Swift, or Rust from normal English prose
+  ---
+  duration_ms: 1.516542
+  type: 'test'
+  ...
+# Subtest: extracts Go, Swift, and Rust when explicitly listed in Skills or as Golang
+ok 6 - extracts Go, Swift, and Rust when explicitly listed in Skills or as Golang
+  ---
+  duration_ms: 0.662625
+  type: 'test'
+  ...
+# Subtest: does not match skills inside URLs or email addresses
+ok 7 - does not match skills inside URLs or email addresses
+  ---
+  duration_ms: 0.072167
+  type: 'test'
+  ...
+# Subtest: extracts university/institution, standalone CGPA, degree, branch, and graduation year
+ok 8 - extracts university/institution, standalone CGPA, degree, branch, and graduation year
+  ---
+  duration_ms: 1.722875
+  type: 'test'
+  ...
+# Subtest: extracts IIT/NIT style institution and leaves ambiguous <=4 GPA scale undefined
+ok 9 - extracts IIT/NIT style institution and leaves ambiguous <=4 GPA scale undefined
+  ---
+  duration_ms: 1.019458
+  type: 'test'
+  ...
+# Subtest: extracts explicit 4.0 scale GPA when denominator is stated
+ok 10 - extracts explicit 4.0 scale GPA when denominator is stated
+  ---
+  duration_ms: 0.207042
+  type: 'test'
+  ...
+# Subtest: extracts table-style B.Tech institution, 8.56/10.0 CGPA, skills and projects from user OCR layout
+ok 11 - extracts table-style B.Tech institution, 8.56/10.0 CGPA, skills and projects from user OCR layout
+  ---
+  duration_ms: 2.291917
+  type: 'test'
+  ...
+# Subtest: graph input retains explicit evidence and constraints without inventing project skills
+ok 12 - graph input retains explicit evidence and constraints without inventing project skills
+  ---
+  duration_ms: 0.897584
+  type: 'test'
+  ...
+# Subtest: explicitly unconfirmed profile overrides the legacy confirmation field
+ok 13 - explicitly unconfirmed profile overrides the legacy confirmation field
+  ---
+  duration_ms: 0.0805
+  type: 'test'
+  ...
+# Subtest: changed profile facts bind a run to a different profile revision
+ok 14 - changed profile facts bind a run to a different profile revision
+  ---
+  duration_ms: 0.104333
+  type: 'test'
+  ...
+# Subtest: graph output preserves score factors, unknown evidence, coverage and provenance
+ok 15 - graph output preserves score factors, unknown evidence, coverage and provenance
+  ---
+  duration_ms: 0.262416
+  type: 'test'
+  ...
+# Subtest: review-only and risky results never display a ranked score
+ok 16 - review-only and risky results never display a ranked score
+  ---
+  duration_ms: 0.119333
+  type: 'test'
+  ...
+# Subtest: packet mapping keeps generation provenance and unsupported-claim explanations
+ok 17 - packet mapping keeps generation provenance and unsupported-claim explanations
+  ---
+  duration_ms: 0.158167
+  type: 'test'
+  ...
+# Subtest: unknown score factors stay null instead of becoming fake zeroes
+ok 18 - unknown score factors stay null instead of becoming fake zeroes
+  ---
+  duration_ms: 0.059125
+  type: 'test'
+  ...
+# Subtest: mergeDiscoveredListings preserves newly discovered Python listings with provenance
+ok 19 - mergeDiscoveredListings preserves newly discovered Python listings with provenance
+  ---
+  duration_ms: 0.099542
+  type: 'test'
+  ...
+# Subtest: actual planner queries and tool outcomes reach the execution trace
+ok 20 - actual planner queries and tool outcomes reach the execution trace
+  ---
+  duration_ms: 1.353459
+  type: 'test'
+  ...
+# Subtest: ordinary end of discovery does not claim a student decision was recorded
+ok 21 - ordinary end of discovery does not claim a student decision was recorded
+  ---
+  duration_ms: 0.056958
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 320.992167

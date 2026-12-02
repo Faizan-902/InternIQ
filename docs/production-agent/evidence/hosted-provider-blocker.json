@@ -1,0 +1,10 @@
+{
+  "status": "blocked",
+  "provider": "Vercel AI Gateway",
+  "observed_http_status": 403,
+  "observed_error_type": "customer_verification_required",
+  "completion_obtained": false,
+  "source": "Actual minimal authenticated gateway request observed earlier in this goal; no successful LLM execution is claimed",
+  "sensitive_profile_data_sent": false,
+  "billing_changed": false
+}

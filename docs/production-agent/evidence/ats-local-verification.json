@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-12-02T11:44:28.694Z",
+  "all_passed": true,
+  "checks": [
+    "actual_Next_private_session_persisted_in_local_PostgreSQL",
+    "listing_verification_requires_owned_same_origin_session",
+    "actual_Next_ATS_fixture_matching_record_is_active_without_identity_guarantee",
+    "actual_Next_ATS_fixture_malformed_rate_limited_failed_and_missing_stay_unknown",
+    "actual_Next_ATS_transient_retries_are_bounded_to_two_attempts",
+    "actual_two_column_PDF_upload_preserves_evidence_and_requires_confirmation",
+    "real_DOCX_Next_to_Python_to_PostgreSQL_with_authoritative_deadline",
+    "actual_Next_LangGraph_worker_rank_and_packet_pause_without_tracker_write",
+    "actual_edited_unsupported_claim_blocks_frontend_approval",
+    "explicit_approval_records_in_both_stores_once_and_replay_is_rejected",
+    "additional_selected_packet_uses_its_own_durable_LangGraph_review",
+    "additional_packet_unsupported_edit_blocks_durable_approval",
+    "production_stateless_tracker_cannot_bypass_graph_approval",
+    "backend_outage_retains_frontend_retry_target",
+    "actual_Next_authenticated_cleanup_erases_Python_and_frontend_records",
+    "expired_browser_identity_cannot_restore_deleted_workspace"
+  ],
+  "scope": "Actual local built Next.js, Python HTTPS and PostgreSQL; test-only Neon transport bridge; synthetic data and explicit rules extraction; not hosted Neon/LLM acceptance",
+  "provider_transport": "Exact synthetic ATS path redirected to local HTTP fixtures; not live source evidence",
+  "scratch_directory": "/tmp/interniq-combined-3XqcuH",
+  "automatic_application_submission": false
+}

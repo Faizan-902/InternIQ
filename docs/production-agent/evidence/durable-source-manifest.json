@@ -1,0 +1,35 @@
+{
+  "observed_at": "2026-12-02T05:55:29.731335+00:00",
+  "base_commit": "c5e4aa0e69a3f86da85714ae1d7e1e435ed22fc1",
+  "worktree": "uncommitted; no push or deployment",
+  "scope": "Local durable execution increment; not a production-readiness receipt",
+  "sha256": {
+    "backend/runner.py": "f40f26d860dd163202669a6dd7b63beaa3e538677fc884d1bfda7a8d7155634c",
+    "backend/worker.py": "9a7ca6c8e243a0b9f8220656f3c336a5a139464bc3e2b35782b60abadf2f89b4",
+    "backend/workflows.py": "2c0a19b7562a7dc66b0f76efd3f799cab2d07f2e075bcb9d07f3219cc2894aaa",
+    "tools/jobs.py": "c31ca9d64f4c63956570e483ae8e691b88c547348b60f5e135163eae61fb9cfd",
+    "tools/packet_identity.py": "54e94be3ac541a3f6c89f6e38b8757936b1964998206ab2fdeecec6c79547429",
+    "agent/pipeline.py": "0b1054904c5241e4734f6aab7ced961d1cf686e8ad76768c74cab328d71484d9",
+    "agent/limits.py": "db8ada6ed01179f74d984d2d533b30aa40efd141fb32d1ee049bf9baf52d9df6",
+    "tools/schemas.py": "71dd27266f8f64762e048f8cac1a56c7e22c229ea96f1613594f055f38098fa7",
+    "tests/unit/test_durable_jobs.py": "6e12be0ee9ef2036ff6a9a06fe0b286cf17f53e8bad2880f1d787b262368f588",
+    "tests/unit/test_pipeline.py": "4bedd046323fad3fe1da3b000f2f70ad82a701b3217f0974dd66059f39c022f1",
+    "scripts/verify_durable_local.py": "f22a8b3493e74c9b6cf274582faabc248708ecce28dd9143d42c6a96d523b78a",
+    "backend/Dockerfile": "0f7a901157b243352b90e432eecc3fd9f6fba917dcc5ca3108f4e93152c81848",
+    "docker-compose.production.yml": "cb2142a255616ce84857e22fb79b5a4a9648c4a32497d05933cbafddbb0a0d50",
+    "web/package-lock.json": "bf68d26e99b0928d79939bda6760b928a413e798b20e91b35424ee906c2bbd27",
+    "requirements.lock.txt": "1daa40e5cce29dc34759365e4c75c551d0f4d84b57ddc06c0251971a5c2a44f9"
+  },
+  "verification": {
+    "python_tests": 392,
+    "frontend_unit_tests": 21,
+    "typescript": "passed",
+    "lint": "passed",
+    "frontend_build": "passed",
+    "npm_production_audit_vulnerabilities": 0,
+    "process_protocol_checks": 5,
+    "compose_config": "passed with artificial validation values",
+    "container_build": "not run; Docker daemon unavailable",
+    "hosted_model_success": "not established"
+  }
+}
