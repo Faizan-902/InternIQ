@@ -1,0 +1,125 @@
+"""Bind packet review to a public ATS snapshot; never infer closure from failures.
+
+Read contracts: https://docs.greenhouse.io/job-board.html#retrieve-a-job
+https://github.com/lever/postings-api#get-a-specific-job-posting
+No submitted applicant data, generated content or profile enters these GET calls.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Literal
+from urllib.parse import urlparse
+
+from pydantic import BaseModel, Field
+
+from tools.fetchers.application_url import is_public_https_reference
+from tools.fetchers.errors import ConnectorError, run_with_bounded_retry
+from tools.fetchers.greenhouse import explicit_application_deadline, strip_html_tags
+from tools.fetchers.sources import is_target_permitted
+from tools.fetchers.url_safety import safe_stream_get_typed
+from tools.schemas import Listing
+
+
+@dataclass(frozen=True)
+class AtsReference:
+    provider: str
+    tenant: str
+    record_id: str
+    api_url: str
+
+
+class SourceFreshness(BaseModel):
+    status: Literal["matched", "changed", "unknown", "manual_unverified"]
+    reason: str
+    checked_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    provider: str | None = None
+    record_id: str | None = None
+    digest: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
+    employer_identity_verified: Literal[False] = False
+
+
+def resolve_ats_reference(value: str) -> AtsReference | None:
+    if not is_public_https_reference(value):
+        return None
+    parsed = urlparse(value)
+    parts = parsed.path.strip("/").split("/")
+    tenant = parts[0]
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", tenant):
+        return None
+    if parsed.hostname in {"boards.greenhouse.io", "job-boards.greenhouse.io"} and len(parts) == 3 and parts[1] == "jobs" and re.fullmatch(r"\d{1,20}", parts[2]):
+        return AtsReference("greenhouse", tenant, parts[2], f"https://boards-api.greenhouse.io/v1/boards/{tenant}/jobs/{parts[2]}")
+    if parsed.hostname in {"jobs.lever.co", "jobs.eu.lever.co"} and (len(parts) == 2 or len(parts) == 3 and parts[2] == "apply") and re.fullmatch(r"[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}", parts[1], re.IGNORECASE):
+        host = "api.eu.lever.co" if parsed.hostname == "jobs.eu.lever.co" else "api.lever.co"
+        return AtsReference("lever", tenant, parts[1], f"https://{host}/v0/postings/{tenant}/{parts[1]}?mode=json")
+    return None
+
+
+def _normalized(value: str) -> str:
+    return re.sub(r"\s*/\s*", " / ", " ".join(strip_html_tags(value).split())).casefold()
+
+
+def check_source_freshness(listing: Listing, *, expected_digest: str | None = None, client=None, resolve_fn=None, sleep_fn=None) -> SourceFreshness:
+    reference = resolve_ats_reference(listing.canonical_url)
+    if reference is None:
+        live = listing.source_id.lower() in {"greenhouse", "lever", "adzuna", "remotive"}
+        return SourceFreshness(status="unknown" if live else "manual_unverified",
+            reason="No supported original ATS reference is available; live-source verification is pending." if live else "Manual source: live availability and employer identity have not been verified.")
+    base = {"provider": reference.provider, "record_id": reference.record_id}
+    if listing.source_id.lower() in {"greenhouse", "lever"} and listing.source_id.lower() != reference.provider:
+        return SourceFreshness(**base, status="unknown", reason="Snapshot source label and ATS provider do not match.")
+    if str(listing.source_record_id).casefold() != reference.record_id.casefold():
+        return SourceFreshness(**base, status="unknown", reason="Snapshot and ATS record identifiers do not match.")
+    permitted, _ = is_target_permitted(reference.provider, reference.tenant)
+    if not permitted:
+        return SourceFreshness(**base, status="unknown", reason="Source target is not authorized for automated verification.")
+
+    def fetch():
+        return safe_stream_get_typed(reference.api_url, source_id=reference.provider,
+            client=client, resolve_fn=resolve_fn, approved_hosts=(urlparse(reference.api_url).hostname,),
+            timeout=3.5, max_bytes=256_000, max_redirects=0,
+            allowed_mime_prefixes=("application/json",))
+
+    try:
+        kwargs = {"sleep_fn": sleep_fn} if sleep_fn else {}
+        response, _ = run_with_bounded_retry(fetch, max_retries=1, backoff_base=0.25, **kwargs)
+        def reject_constant(_):
+            raise ValueError("Non-standard JSON number")
+        payload = json.loads(response.text, parse_constant=reject_constant)
+    except ConnectorError:
+        return SourceFreshness(**base, status="unknown", reason="ATS verification failed or was unavailable; no closure was inferred.")
+    except (ValueError, TypeError):
+        return SourceFreshness(**base, status="unknown", reason="ATS response could not be validated.")
+    if not isinstance(payload, dict) or isinstance(payload.get("id"), bool) or str(payload.get("id", "")).casefold() != reference.record_id.casefold():
+        return SourceFreshness(**base, status="unknown", reason="ATS response did not contain the matching posting ID.")
+    title = payload.get("title" if reference.provider == "greenhouse" else "text")
+    body = payload.get("content") if reference.provider == "greenhouse" else payload.get("descriptionPlain") or payload.get("description")
+    canonical = payload.get("absolute_url" if reference.provider == "greenhouse" else "hostedUrl")
+    if not isinstance(title, str) or not title.strip() or not isinstance(body, str) or not body.strip() or not is_public_https_reference(canonical):
+        return SourceFreshness(**base, status="unknown", reason="ATS response lacked a title, description or safe source-returned HTTPS link.")
+    returned = resolve_ats_reference(canonical)
+    if returned is None:
+        return SourceFreshness(**base, status="changed", reason="The current source returned a custom application link without a supported snapshot binding. Refresh discovery; custom-domain provenance verification is pending.")
+    if returned and (returned.provider, returned.tenant, returned.record_id.casefold()) != (reference.provider, reference.tenant, reference.record_id.casefold()):
+        return SourceFreshness(**base, status="unknown", reason="Source-returned link belongs to a different posting.")
+    if reference.provider == "lever" and (not returned or urlparse(canonical).hostname != urlparse(listing.canonical_url).hostname):
+        return SourceFreshness(**base, status="unknown", reason="Lever hosted link did not match the requested region and record.")
+    location_data = payload.get("location" if reference.provider == "greenhouse" else "categories")
+    location = location_data.get("name" if reference.provider == "greenhouse" else "location", "") if isinstance(location_data, dict) else ""
+    if not isinstance(location, str):
+        return SourceFreshness(**base, status="unknown", reason="ATS location could not be validated.")
+    if _normalized(title) != _normalized(listing.title) or _normalized(body) != _normalized(listing.description) or _normalized(location) != _normalized(" / ".join(listing.locations)):
+        return SourceFreshness(**base, status="changed", reason="Current ATS title, full description or location differs from the reviewed snapshot. Refresh discovery and review a new packet.")
+    deadline = payload.get("application_deadline")
+    if deadline is not None:
+        current_deadline = explicit_application_deadline(deadline)
+        if current_deadline is None or not listing.deadline or current_deadline != listing.deadline[:10]:
+            return SourceFreshness(**base, status="changed", reason="The current structured ATS deadline differs from the reviewed snapshot. Refresh discovery.")
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
+    if expected_digest and digest != expected_digest:
+        return SourceFreshness(**base, status="changed", digest=digest, reason="The published source payload changed after packet preparation. Generate and review a new packet.")
+    return SourceFreshness(**base, status="matched", digest=digest, reason="Current public ATS snapshot matches the reviewed listing; employer identity remains unverified.")

@@ -22,6 +22,7 @@ from hashlib import sha256
 
 import numpy as np
 
+from tools.runtime import production_mode
 from tools.schemas import (
     Listing,
     Preference,
@@ -58,7 +59,11 @@ def _get_embedding_model():
         return None
 
     try:
+        import torch
         from sentence_transformers import SentenceTransformer
+        from tools.numerics import native_thread_limit
+
+        torch.set_num_threads(native_thread_limit())
 
         _EMBEDDING_MODEL = SentenceTransformer(
             EMBEDDING_MODEL_NAME,
@@ -218,8 +223,12 @@ def semantic_factor_details(
             raw_sim = _cosine_similarity(embeddings[0], embeddings[1])
             backend = EMBEDDING_MODEL_NAME
         except (RuntimeError, ValueError, TypeError):
+            if production_mode():
+                raise RuntimeError("Production semantic embedding inference failed") from None
             raw_sim = _tf_idf_semantic_fallback(cand_text, job_text)
     else:
+        if production_mode():
+            raise RuntimeError("Production semantic embedding model is unavailable")
         raw_sim = _tf_idf_semantic_fallback(cand_text, job_text)
 
     # Linear mapping from [-1, 1] to [0, 1], clipped

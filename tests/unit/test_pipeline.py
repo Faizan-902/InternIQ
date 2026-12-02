@@ -53,6 +53,165 @@ def test_pause_then_record_and_replay(workflow):
     assert len(tracker.get_events()) == 1
 
 
+def test_selected_packet_uses_graph_review_without_running_discovery(workflow, monkeypatch):
+    app, tracker, state, config = workflow
+    # Patch the planner dependency, not graph internals: any accidental search fails.
+    monkeypatch.setattr("agent.graph.SearchPlanner.create_plan_llm", lambda *a, **k: pytest.fail("Unexpected discovery"))
+    state["operation"] = "prepare_packet"
+    updates = list(app.stream(state, config, stream_mode="updates"))
+    nodes = [next(iter(update)) for update in updates]
+    assert nodes == ["perceive", "vet", "rank", "generate", "__interrupt__"]
+    assert not tracker.get_events()
+    result = resume(app, config)
+    assert result["completion_status"] == "recorded"
+    assert len(tracker.get_events()) == 1
+
+
+@pytest.mark.parametrize("change", [{"listings": []}, {"csv_content": "title\nAnother Intern"}, {"source_config": {"lever": "other"}}])
+def test_selected_packet_rejects_discovery_inputs(workflow, change):
+    app, tracker, state, config = workflow
+    state.update(operation="prepare_packet", **change)
+    assert app.invoke(state, config)["completion_status"] == "failed_validation"
+    assert not tracker.get_events()
+
+
+@pytest.mark.parametrize("failure", ["changed", "unknown", "missing_baseline"])
+def test_source_change_or_unavailable_refetch_never_records_approval(workflow, failure):
+    from tools.source_freshness import SourceFreshness
+
+    _, tracker, state, config = workflow
+    calls = []
+    def verifier(listing, *, expected_digest=None):
+        calls.append(expected_digest)
+        return SourceFreshness(status="matched" if len(calls) == 1 else failure,
+            digest="a" * 64, reason="Synthetic source verification outcome")
+    app = build_application_graph(tracker, source_verifier=verifier)
+    state["operation"] = "prepare_packet"
+    paused = app.invoke(state, config)
+    assert paused["__interrupt__"]
+    assert paused["packets"]["safe"]["source_verification"]["status"] == "matched"
+    if failure == "missing_baseline":
+        app.update_state(config, {"source_verification": {}})
+    result = resume(app, config)
+    assert result["completion_status"] == "source_refresh_required"
+    assert not tracker.get_events()
+    assert len(calls) == (1 if failure == "missing_baseline" else 2)
+    if len(calls) == 2:
+        assert calls[-1] == "a" * 64
+
+
+def test_matching_source_is_refetched_after_pause_and_records_once(workflow):
+    from tools.source_freshness import SourceFreshness
+
+    _, tracker, state, config = workflow
+    calls = []
+    def verifier(listing, *, expected_digest=None):
+        calls.append(expected_digest)
+        return SourceFreshness(status="matched", digest="a" * 64, reason="Synthetic source unchanged")
+    app = build_application_graph(tracker, source_verifier=verifier)
+    state["operation"] = "prepare_packet"
+    app.invoke(state, config)
+    result = resume(app, config)
+    assert result["completion_status"] == "recorded"
+    assert calls == [None, "a" * 64]
+    assert len(tracker.get_events()) == 1
+
+
+def test_unverified_source_blocks_generation(workflow):
+    from tools.source_freshness import SourceFreshness
+
+    _, tracker, state, config = workflow
+    app = build_application_graph(tracker, source_verifier=lambda listing: SourceFreshness(status="unknown", reason="Source unavailable"))
+    state["operation"] = "prepare_packet"
+    result = app.invoke(state, config)
+    assert result["completion_status"] == "no_reviewable_matches"
+    assert not result["packets"] and not tracker.get_events()
+    assert result["eligibility_map"]["safe"].verdict.value == "unknown"
+
+
+def test_rejecting_a_packet_never_refetches_or_records(workflow):
+    from tools.source_freshness import SourceFreshness
+
+    _, tracker, state, config = workflow
+    calls = []
+    def verifier(listing, *, expected_digest=None):
+        calls.append(expected_digest)
+        return SourceFreshness(status="matched", digest="a" * 64, reason="Synthetic source unchanged")
+    app = build_application_graph(tracker, source_verifier=verifier)
+    state["operation"] = "prepare_packet"
+    app.invoke(state, config)
+    result = resume(app, config, user_decision="reject")
+    assert result["completion_status"] == "review_closed"
+    assert calls == [None] and not tracker.get_events()
+
+
+def test_production_source_gate_has_no_opt_in_requirement(workflow, monkeypatch):
+    from tools.source_freshness import SourceFreshness
+
+    _, tracker, state, config = workflow
+    calls = []
+    monkeypatch.setattr("agent.pipeline.production_mode", lambda: True)
+    def unavailable(listing):
+        calls.append(listing.listing_id)
+        return SourceFreshness(status="unknown", reason="Source unavailable")
+    monkeypatch.setattr("agent.pipeline.check_source_freshness", unavailable)
+    app = build_application_graph(tracker)
+    state["operation"] = "prepare_packet"
+    result = app.invoke(state, config)
+    assert result["completion_status"] == "no_reviewable_matches"
+    assert calls == ["safe"] and not tracker.get_events()
+
+
+@pytest.mark.parametrize("expires", ["before_refetch", "during_refetch"])
+def test_approval_budget_expiry_never_records_after_a_source_lookup(workflow, monkeypatch, expires):
+    from tools.source_freshness import SourceFreshness
+
+    _, tracker, state, config = workflow
+    elapsed = {"expired": False}
+    calls = []
+    monkeypatch.setattr("agent.limits.ExecutionBudget.is_timed_out", lambda self: elapsed["expired"])
+    def verifier(listing, *, expected_digest=None):
+        calls.append(expected_digest)
+        if expected_digest:
+            elapsed["expired"] = True
+        return SourceFreshness(status="matched", digest="a" * 64, reason="Synthetic source unchanged")
+    app = build_application_graph(tracker, source_verifier=verifier)
+    state["operation"] = "prepare_packet"
+    app.invoke(state, config)
+    elapsed["expired"] = expires == "before_refetch"
+    result = resume(app, config)
+    assert result["completion_status"] == "partial_budget_exhausted"
+    assert not tracker.get_events()
+    assert len(calls) == (1 if expires == "before_refetch" else 2)
+
+
+def test_approval_bound_to_packet_rejects_changed_text_at_same_version(workflow):
+    from tools.packet_identity import packet_fingerprint
+
+    app, tracker, state, config = workflow
+    paused = app.invoke(state, config)
+    original = paused["drafts_map"]["safe"]
+    fingerprint = packet_fingerprint(original)
+    changed = original.model_copy(deep=True)
+    changed.cover_letter += "\nA later edit after the approval was queued."
+    assert changed.version == original.version
+    assert packet_fingerprint(changed) != fingerprint
+    app.update_state(config, {"drafts_map": {"safe": changed}})
+    result = resume(app, config, packet_fingerprint=fingerprint)
+    assert result["completion_status"] == "revision_required"
+    assert tracker.get_events() == []
+
+
+def test_content_bound_approval_records_unchanged_packet(workflow):
+    from tools.packet_identity import packet_fingerprint
+
+    app, tracker, state, config = workflow
+    paused = app.invoke(state, config)
+    result = resume(app, config, packet_fingerprint=packet_fingerprint(paused["drafts_map"]["safe"]))
+    assert result["completion_status"] == "recorded"
+    assert len(tracker.get_events()) == 1
+
+
 @pytest.mark.parametrize("changes", [
     {"user_decision": "reject"},
     {"user_decision": "cancel"},
@@ -75,8 +234,10 @@ def test_invalid_or_unapproved_decisions_do_not_write(workflow, changes):
     {"deadline": None},
     {"description": "Must pay INR 1500 registration fee."},
 ])
-def test_unreviewable_listings_never_reach_approval(workflow, change):
+@pytest.mark.parametrize("operation", ["discover", "prepare_packet"])
+def test_unreviewable_listings_never_reach_approval(workflow, change, operation):
     app, tracker, state, config = workflow
+    state["operation"] = operation
     state["listings"] = [state["listings"][0].model_copy(update=change)]
     result = app.invoke(state, config)
     assert result["completion_status"] == "no_reviewable_matches"
@@ -190,7 +351,7 @@ def test_workflow_invokes_faiss_and_opted_in_feedback_weights(tmp_path):
     assert default_res["ranking_weights_used"]["skills"] == 0.35
     assert len(default_res["faiss_matches"]) == 1
     assert default_res["faiss_matches"][0]["doc_id"] == "opp_fb_1"
-    assert default_res["faiss_matches"][0]["metadata"]["user_scope"] == "student_fb"
+    assert default_res["faiss_matches"][0]["metadata"]["user_scope"] == "default"
 
     # 2. With explicit opt-in, persisted feedback alters ranking weights & records version
     opted_res = app.invoke(

@@ -1,0 +1,42 @@
+# Single-host API + durable worker. This configuration does not deploy itself.
+# Supply secrets through the process environment or an untracked env file.
+x-engine: &engine
+  image: interniq-engine:local
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment: &engine-env
+    ENV: production
+    INTERNIQ_INLINE_WORKER: "0"
+    SQLITE_DB_PATH: /data/interniq_app.db
+    INTERNIQ_SOURCE_CACHE_DB: /data/source_cache.sqlite3
+    INTERNIQ_BACKEND_API_KEY: ${INTERNIQ_BACKEND_API_KEY:?Set a private service key}
+    INTERNIQ_ALLOWED_ORIGINS: ${INTERNIQ_ALLOWED_ORIGINS:?Set the exact frontend origin}
+    LLM_PROVIDER: vercel
+    LLM_MODEL: ${LLM_MODEL:?Set a verified hosted model ID}
+    AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:?Set a working gateway API key}
+    CRON_SECRET: ${CRON_SECRET:-}
+    INTERNIQ_FRONTEND_ORIGIN: ${INTERNIQ_FRONTEND_ORIGIN:-}
+    ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+    ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+    INTERNIQ_GREENHOUSE_BOARDS: ${INTERNIQ_GREENHOUSE_BOARDS:-}
+    INTERNIQ_LEVER_SITES: ${INTERNIQ_LEVER_SITES:-}
+  volumes:
+    - interniq_engine_data:/data
+  restart: unless-stopped
+
+services:
+  backend:
+    <<: *engine
+    ports:
+      - "127.0.0.1:8001:8000"
+  worker:
+    <<: *engine
+    command: ["python", "-m", "backend.worker"]
+    # Workers expose no HTTP listener. API liveness is not worker readiness.
+    healthcheck:
+      disable: true
+    stop_grace_period: 30s
+
+volumes:
+  interniq_engine_data:

@@ -30,6 +30,7 @@ class ExecutionBudget(BaseModel):
     started_at: float | None = Field(None, description="Monotonic timestamp when budget started")
     paused_at: float | None = Field(None, description="Monotonic timestamp when human review pause started")
     human_pause_seconds: float = Field(0.0, description="Accumulated human review pause duration")
+    carried_seconds: float = Field(0.0, ge=0, description="Persisted automated runtime carried across worker recovery")
 
     def start_timer(self) -> None:
         """Starts the monotonic wall-clock timer if not already started."""
@@ -39,10 +40,10 @@ class ExecutionBudget(BaseModel):
     def elapsed_seconds(self) -> float:
         """Returns elapsed wall-clock seconds minus human review pause time."""
         if self.started_at is None:
-            return 0.0
+            return self.carried_seconds
         end_time = self.paused_at if self.paused_at is not None else time.monotonic()
         raw_elapsed = max(0.0, end_time - self.started_at)
-        return max(0.0, raw_elapsed - self.human_pause_seconds)
+        return self.carried_seconds + max(0.0, raw_elapsed - self.human_pause_seconds)
 
     def pause_for_human_review(self) -> None:
         """Marks entry into human-in-the-loop pause so review duration is excluded from timeout."""

@@ -1,4 +1,6 @@
 import hmac
+import asyncio
+from contextlib import asynccontextmanager
 import os
 import sys
 from datetime import datetime
@@ -6,11 +8,12 @@ from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 # Ensure repo root is on sys.path
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -19,12 +22,17 @@ if str(REPO_ROOT) not in sys.path:
 
 from agent.verifier import ClaimVerifier
 from backend.portal_ranking import router as portal_ranking_router
+from backend.portal_engine import app as verification_app
 from backend.workflows import WorkflowService, extract_workspace_id
+from backend.preparation import create_preparation_router
+from tools.preparation_store import PreparationService
 from tools.docgen import generate_configured_application_draft as generate_application_draft
 from tools.eligibility import check_eligibility
 from tools.fetchers import import_csv, normalize_dedupe
 from tools.fetchers.url_safety import validate_safe_url
 from tools.parser import parse_profile
+from tools.llm import ModelFailure
+from tools.runtime import configured_provider, production_mode
 from tools.ranker import score_opportunity
 from tools.scam_check import check_scam_signals
 from tools.schemas import (
@@ -40,16 +48,35 @@ from tools.schemas import (
 from tools.tracker import ApplicationTracker
 
 
+def require_open_request_workspace(request: Request) -> None:
+    if request.url.path.startswith((
+        "/api/profile", "/api/agent", "/api/preparation", "/api/tracker",
+        "/api/feedback", "/api/workspace/export", "/api/workspaces/",
+    )):
+        from tools.workspace_lifecycle import bind_workspace_deadline, require_open_workspace
+        workspace_id = extract_workspace_id(request)
+        deadline = request.headers.get("x-interniq-workspace-expires-at")
+        if deadline is not None:
+            try:
+                bind_workspace_deadline(tracker.backend, workspace_id, deadline)
+            except ValueError:
+                raise HTTPException(400, "Invalid trusted workspace deadline") from None
+        elif production_mode() and request.method != "DELETE":
+            raise HTTPException(400, "Trusted workspace expiry is required")
+        if request.method != "DELETE":
+            require_open_workspace(tracker.backend, workspace_id)
+
+
 def require_service_auth(request: Request) -> None:
     """Enforces authenticated service-to-service access when configured or in production."""
     configured_key = os.getenv("INTERNIQ_BACKEND_API_KEY", "").strip()
-    env = os.getenv("ENV", "development").strip().lower()
     if not configured_key:
-        if env == "production":
+        if production_mode():
             raise HTTPException(
                 status_code=503,
                 detail="Service authentication key is not configured.",
             )
+        require_open_request_workspace(request)
         return
 
     provided = (request.headers.get("x-interniq-service-key") or "").strip()
@@ -60,15 +87,31 @@ def require_service_auth(request: Request) -> None:
 
     if not provided or not hmac.compare_digest(provided, configured_key):
         raise HTTPException(status_code=401, detail="Unauthorized service access")
+    require_open_request_workspace(request)
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    from backend.maintenance import run_preparation_retention
+    task = asyncio.create_task(run_preparation_retention(preparation_service, workflow_service))
+    workflow_service.ensure_worker()
+    try:
+        yield
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await workflow_service.close()
 
 
 app = FastAPI(
+    lifespan=lifespan,
     title="InternIQ API",
     description="Flagship Agentic Internship & Verification Intelligence Platform",
     version="1.0.0",
 )
 
 app.include_router(portal_ranking_router, dependencies=[Depends(require_service_auth)])
+app.mount("/verification", verification_app)
 
 _default_origins = "http://127.0.0.1:5174,http://localhost:5174,http://127.0.0.1:3000,http://localhost:3000"
 _allowed_origins = [
@@ -96,6 +139,17 @@ workflow_service = WorkflowService(
     auth_dependency=Depends(require_service_auth),
 )
 app.include_router(workflow_service.router)
+preparation_service = PreparationService(tracker.backend)
+app.include_router(create_preparation_router(preparation_service, auth_dependency=Depends(require_service_auth)))
+
+from tools.workspace_lifecycle import WorkspaceClosed
+
+
+@app.exception_handler(WorkspaceClosed)
+async def workspace_closed_handler(request: Request, error: WorkspaceClosed):
+    return JSONResponse(status_code=410, content={
+        "detail": "This private workspace is closed or expired. Start a new session to continue."
+    })
 
 # ---------------------------------------------------------------------------
 # Schemas
@@ -209,7 +263,7 @@ async def health_check():
 
 
 @app.post("/api/profile/upload", dependencies=[Depends(require_service_auth)])
-async def upload_resume(request: Request, file: UploadFile = File(...)):
+async def upload_resume(request: Request, file: UploadFile = File(...), hosted_processing_consent: bool = Form(False)):
     """Parses PDF or DOCX resume using tools.parser and persists under the active workspace."""
     ws_id = extract_workspace_id(request)
     filename = file.filename or "resume.pdf"
@@ -219,21 +273,39 @@ async def upload_resume(request: Request, file: UploadFile = File(...)):
             status_code=400, detail="Invalid format. Please upload .pdf or .docx resume."
         )
 
-    content = await file.read()
+    content = await file.read(5 * 1024 * 1024 + 1)
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(
             status_code=400, detail="File size exceeds maximum 5MB threshold."
         )
 
     try:
-        profile_obj = parse_profile(content, filename, profile_id=_workspace_profile_id(ws_id))
+        extraction_metadata = {"backend": "rules", "requires_confirmation": True}
+        extraction_warnings = []
+        field_evidence = {}
+        if production_mode() or configured_provider() in {"vercel", "openai", "openai_compatible"}:
+            from tools.resume_intelligence import extract_profile_ai
+            extraction = await run_in_threadpool(extract_profile_ai, content, filename,
+                _workspace_profile_id(ws_id), consent_to_hosted_processing=hosted_processing_consent)
+            profile_obj = extraction.profile
+            extraction_metadata = extraction.metadata
+            extraction_warnings = extraction.warnings
+            if extraction.evidence.education:
+                extracted_education = extraction.evidence.education[0]
+                for field, source_field in {"institution": "institution", "degree": "degree", "branch": "branch", "graduationYear": "graduation_year", "gpa": "gpa", "gpaScale": "grading_scale"}.items():
+                    value = getattr(extracted_education, source_field)
+                    if value.quote:
+                        field_evidence[field] = {"snippet": value.quote, "confidence": "medium"}
+        else:
+            profile_obj = await run_in_threadpool(parse_profile, content, filename, profile_id=_workspace_profile_id(ws_id))
         tracker.save_profile(profile_obj, workspace_id=ws_id)
         if tracker.get_preference(profile_id=profile_obj.profile_id, workspace_id=ws_id) is None:
             tracker.save_preference(
                 Preference(
                     profile_id=profile_obj.profile_id,
-                    target_roles=["SDE Intern", "AI / ML Intern"],
-                    locations=["Bengaluru", "Remote"],
+                    target_roles=[],
+                    locations=[],
+                    work_modes=[],
                 ),
                 workspace_id=ws_id,
             )
@@ -242,14 +314,19 @@ async def upload_resume(request: Request, file: UploadFile = File(...)):
             "name": profile_obj.full_name,
             "email": profile_obj.email,
             "degree": edu.degree if edu else "",
+            "institution": edu.institution if edu else "",
             "branch": edu.branch if edu and edu.branch else "",
             "graduationYear": edu.graduation_year if edu else None,
             "gpa": edu.cgpa if edu else None,
-            "gpaScale": edu.max_cgpa if edu else 10.0,
+            "gpaScale": edu.max_cgpa if edu else None,
             "skills": profile_obj.skills,
             "projects": [f"{p.title}: {p.description}".strip(": ") for p in profile_obj.projects],
-            "rolesPreference": ["SDE Intern", "AI / ML Intern"],
-            "locationsPreference": ["Bengaluru", "Remote"],
+            "experience": [" | ".join(value for value in [entry.organization, entry.role, entry.period, entry.description] if value) for entry in profile_obj.experience],
+            "rolesPreference": [],
+            "locationsPreference": [],
+            "extractionMetadata": extraction_metadata,
+            "extractionWarnings": extraction_warnings,
+            "fieldEvidence": field_evidence,
             "resumeParsed": True,
             "profileConfirmed": False,
             "rawFilename": filename,
@@ -257,6 +334,10 @@ async def upload_resume(request: Request, file: UploadFile = File(...)):
             "factsConfirmedByUser": all(f.confirmed_by_user for f in profile_obj.confirmed_facts) if profile_obj.confirmed_facts else False,
         }
         return JSONResponse(content=parsed_data)
+    except ModelFailure as exc:
+        reason = str(exc)
+        detail = "Hosted resume processing requires explicit student consent." if reason == "hosted_resume_processing_consent_required" else "AI resume extraction is unavailable or could not verify document evidence. No inferred profile was saved."
+        raise HTTPException(status_code=422 if "consent_required" in reason else 503, detail=detail) from None
     except Exception as exc:
         raise HTTPException(
             status_code=422, detail="Resume could not be parsed. Upload a readable PDF or DOCX."
@@ -486,7 +567,7 @@ async def delete_workspace(workspace_id: str):
 
 @app.delete("/api/profile/data", dependencies=[Depends(require_service_auth)])
 async def wipe_profile_data(request: Request):
-    """DPDP compliance: wipes workspace checkpoints, FAISS vectors, and database rows."""
+    """Deletes application-managed workspace checkpoints, vectors and database rows."""
     ws_id = extract_workspace_id(request)
     deleted_runs = await workflow_service.purge_workspace(ws_id)
     receipt = tracker.delete_workspace_with_receipt(workspace_id=ws_id)
@@ -495,7 +576,7 @@ async def wipe_profile_data(request: Request):
         "workspaceId": ws_id,
         "deletedRuns": deleted_runs,
         "deletionReceipt": receipt,
-        "message": "Workspace data wiped successfully in compliance with DPDP regulations.",
+        "message": "Application-managed workspace data deleted. External copies and separately managed backups are not covered by this receipt.",
     }
 
 

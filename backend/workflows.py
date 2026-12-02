@@ -12,19 +12,23 @@ from threading import Lock
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
-from langgraph.types import Command
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from agent.checkpointer import HybridSqliteCheckpointer
 from agent.memory import AgentMemoryManager
 from agent.pipeline import build_application_graph
 from agent.verifier import ClaimVerifier
 from tools.packet import build_application_packet
+from tools.packet_identity import packet_fingerprint
 from tools.schemas import ApplicationDraft, Approval, Listing, Preference, Profile, ScoreBreakdown
 from tools.tracker import ApplicationTracker
+from tools.runtime import production_mode
+from tools.jobs import JobStore, TERMINAL
+from tools.quotas import RequestQuota
+from backend.runner import DurableRunner
 
 WORKSPACE_COOKIE = "interniq_workspace"
 WORKSPACE_RE = re.compile(r"^[a-zA-Z0-9._:-]{1,128}$")
@@ -40,12 +44,14 @@ def extract_workspace_id(request: Request | None) -> str:
         or ""
     ).strip()
     if raw:
-        if not WORKSPACE_RE.match(raw):
+        if not WORKSPACE_RE.match(raw) or raw == "__global__":
             raise HTTPException(400, "Invalid workspace identifier")
         return raw
     token = request.cookies.get(WORKSPACE_COOKIE)
     if token and re.fullmatch(r"[a-f0-9]{64}", token):
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
+    if production_mode():
+        raise HTTPException(400, "An isolated workspace identifier is required")
     return "default"
 
 
@@ -53,6 +59,7 @@ resolve_workspace_id = extract_workspace_id
 
 
 class WorkflowRequest(BaseModel):
+    operation: Literal["discover", "prepare_packet"] = "discover"
     profile: Profile
     preference: Preference
     listings: list[Listing] = Field(default_factory=list, max_length=200)
@@ -60,6 +67,14 @@ class WorkflowRequest(BaseModel):
     source_config: dict[str, str | list[str]] = Field(default_factory=dict, max_length=4)
     max_packets: int = Field(5, ge=1, le=10)
     use_feedback_weights: bool = False
+
+    @model_validator(mode="after")
+    def selected_packet_inputs(self):
+        if self.operation == "prepare_packet" and (
+            len(self.listings) != 1 or self.csv_content or self.source_config or self.max_packets != 1
+        ):
+            raise ValueError("Packet preparation requires one listing, max_packets=1 and no discovery inputs")
+        return self
 
 
 class DecisionRequest(Approval):
@@ -84,6 +99,10 @@ class WorkflowService:
         auth_dependency: Any = None,
     ):
         self.tracker = tracker
+        # Initialize native model libraries on the creating/main thread before graph
+        # nodes enter thread pools (important for the pinned macOS runtime).
+        from tools.ranker import _get_embedding_model
+        self.embedding_model_ready = _get_embedding_model() is not None
         ckpt_path = checkpoint_db_path or (
             f"{tracker.db_path}.checkpoints.db" if tracker.db_path != ":memory:" else ":memory:"
         )
@@ -102,6 +121,9 @@ class WorkflowService:
             checkpointer=self.checkpointer,
             memory_manager=self.memory_manager,
         )
+        self.jobs = JobStore(tracker.backend)
+        self.quota = RequestQuota(tracker.backend)
+        self.runner = DurableRunner(self)
         self.runs: dict[str, dict[str, Any]] = {}
         self._runs_lock = Lock()
         deps = [auth_dependency] if auth_dependency is not None else []
@@ -110,10 +132,15 @@ class WorkflowService:
         @self.router.post("/api/agent/run")
         async def start(payload: WorkflowRequest, request: Request):
             workspace_id = extract_workspace_id(request)
+            from tools.workspace_lifecycle import require_open_workspace
+            require_open_workspace(self.tracker.backend, workspace_id)
             if payload.profile.profile_id != payload.preference.profile_id:
                 raise HTTPException(422, "Profile and preferences must belong to the same student")
-            if len(self.runs) >= 256:
-                raise HTTPException(429, "Run capacity reached. Delete completed runs before starting another.")
+            if not self.quota.reserve(workspace_id, "workflow_run", 10) or not self.quota.reserve("__global__", "workflow_run", 100):
+                raise HTTPException(429, "Workflow request limit reached. Try again later.")
+            pending = self.tracker.backend.fetchone("SELECT COUNT(*) AS count FROM workflow_jobs WHERE status IN ('queued','running','editing')")
+            if int(pending["count"]) >= 256:
+                raise HTTPException(429, "Workflow queue capacity reached. Try again later.")
 
             run_id = str(uuid4())
             thread_id = f"{workspace_id}:{run_id}"
@@ -145,10 +172,17 @@ class WorkflowService:
                     profile_id=payload.profile.profile_id,
                     status="running",
                 )
-            return self.stream(
-                run_id,
-                {"run_id": run_id, "workspace_id": workspace_id, **payload.model_dump()},
-            )
+            self.jobs.create(run_id, workspace_id, payload.profile.profile_id, thread_id,
+                jsonable_encoder({"run_id": run_id, "workspace_id": workspace_id, **payload.model_dump()}))
+            self.ensure_worker()
+            return self.stream(run_id)
+
+        @self.router.get("/api/agent/runs/{run_id}/events")
+        async def reconnect(run_id: str, request: Request, after: int = Query(0, ge=0, le=9007199254740991)):
+            workspace_id = extract_workspace_id(request)
+            await self._resolve_run(run_id, workspace_id)
+            self.ensure_worker()
+            return self.stream(run_id, after=after)
 
         @self.router.get("/api/agent/runs/{run_id}")
         async def get_run_status(run_id: str, request: Request):
@@ -164,6 +198,7 @@ class WorkflowService:
             return {
                 "runId": run_id,
                 "workspaceId": workspace_id,
+                "profileId": run.get("profile_id"),
                 "status": run["status"],
                 "completionStatus": values.get("completion_status"),
                 "packets": jsonable_encoder(values.get("packets", {})),
@@ -171,6 +206,7 @@ class WorkflowService:
                 "rankedListingIds": values.get("ranked_listing_ids", []),
                 "rankingWeightsVersion": values.get("ranking_weights_version", "v1.0-default"),
                 "recordedEventId": values.get("recorded_event_id"),
+                "sourceVerification": jsonable_encoder(values.get("source_verification", {})),
             }
 
         @self.router.post("/api/agent/runs/{run_id}/edit")
@@ -180,76 +216,83 @@ class WorkflowService:
             if run["status"] != "awaiting_approval":
                 raise HTTPException(409, "Run is not awaiting review")
 
-            snapshot = await self.graph.aget_state(run["config"])
-            values = dict(snapshot.values or {})
-            raw_profile = values.get("profile")
-            profile = (
-                raw_profile
-                if isinstance(raw_profile, Profile)
-                else (Profile.model_validate(raw_profile) if raw_profile is not None else None)
-            )
-            if payload.profile_id and profile and profile.profile_id != payload.profile_id:
-                raise HTTPException(409, "Decision belongs to a different student profile")
+            review_token = self.jobs.lock_review(run_id, workspace_id)
+            if not review_token:
+                raise HTTPException(409, "Another review operation is active")
+            try:
+                snapshot = await self.graph.aget_state(run["config"])
+                values = dict(snapshot.values or {})
+                raw_profile = values.get("profile")
+                profile = (
+                    raw_profile
+                    if isinstance(raw_profile, Profile)
+                    else (Profile.model_validate(raw_profile) if raw_profile is not None else None)
+                )
+                if payload.profile_id and profile and profile.profile_id != payload.profile_id:
+                    raise HTTPException(409, "Decision belongs to a different student profile")
 
-            drafts_map = dict(values.get("drafts_map", {}) or {})
-            packets = dict(values.get("packets", {}) or {})
-            listings = [
-                item if isinstance(item, Listing) else Listing.model_validate(item)
-                for item in (values.get("listings", []) or [])
-            ]
-            scores_map = dict(values.get("scores_map", {}) or {})
+                drafts_map = dict(values.get("drafts_map", {}) or {})
+                packets = dict(values.get("packets", {}) or {})
+                listings = [
+                    item if isinstance(item, Listing) else Listing.model_validate(item)
+                    for item in (values.get("listings", []) or [])
+                ]
+                scores_map = dict(values.get("scores_map", {}) or {})
 
-            if payload.opportunity_id not in drafts_map:
-                raise HTTPException(404, "Opportunity draft not found in this run")
-            listing = next((l for l in listings if l.listing_id == payload.opportunity_id), None)
-            if listing is None or profile is None:
-                raise HTTPException(404, "Opportunity or profile unavailable in paused run")
+                if payload.opportunity_id not in drafts_map:
+                    raise HTTPException(404, "Opportunity draft not found in this run")
+                listing = next((l for l in listings if l.listing_id == payload.opportunity_id), None)
+                if listing is None or profile is None:
+                    raise HTTPException(404, "Opportunity or profile unavailable in paused run")
 
-            raw_draft = drafts_map[payload.opportunity_id]
-            prev_draft = (
-                raw_draft
-                if isinstance(raw_draft, ApplicationDraft)
-                else ApplicationDraft.model_validate(raw_draft)
-            )
-            edited = prev_draft.model_copy(
-                deep=True,
-                update={
-                    "tailored_resume_bullets": [b.strip() for b in payload.tailored_bullets if b.strip()],
-                    "cover_letter": payload.cover_letter,
-                    "version": prev_draft.version + 1,
-                    "approved_at": None,
-                },
-            )
-            ClaimVerifier(profile, listing).audit_draft(edited)
-            drafts_map[payload.opportunity_id] = edited
-            raw_score = scores_map.get(payload.opportunity_id)
-            score = (
-                raw_score
-                if isinstance(raw_score, ScoreBreakdown)
-                else (ScoreBreakdown.model_validate(raw_score) if raw_score is not None else None)
-            )
-            if score is not None:
-                packets[payload.opportunity_id] = build_application_packet(listing, profile, edited, score)
-            await self.graph.aupdate_state(
-                run["config"],
-                {"drafts_map": drafts_map, "packets": packets},
-            )
-            return {
-                "runId": run_id,
-                "opportunityId": payload.opportunity_id,
-                "version": edited.version,
-                "tailoredBullets": edited.tailored_resume_bullets,
-                "coverLetter": edited.cover_letter,
-                "profileFactsVerified": edited.is_fully_grounded,
-                "unsupportedClaimCount": edited.unsupported_claim_count,
-                "approved": False,
-                "audit": [
-                    f"[{c.status.value}] {c.claim_text}"
-                    for c in edited.claims
-                    if c.status.value != "supported"
-                ],
-                "packet": jsonable_encoder(packets.get(payload.opportunity_id)),
-            }
+                raw_draft = drafts_map[payload.opportunity_id]
+                prev_draft = (
+                    raw_draft
+                    if isinstance(raw_draft, ApplicationDraft)
+                    else ApplicationDraft.model_validate(raw_draft)
+                )
+                edited = prev_draft.model_copy(
+                    deep=True,
+                    update={
+                        "tailored_resume_bullets": [b.strip() for b in payload.tailored_bullets if b.strip()],
+                        "cover_letter": payload.cover_letter,
+                        "version": prev_draft.version + 1,
+                        "approved_at": None,
+                    },
+                )
+                ClaimVerifier(profile, listing).audit_draft(edited)
+                drafts_map[payload.opportunity_id] = edited
+                raw_score = scores_map.get(payload.opportunity_id)
+                score = (
+                    raw_score
+                    if isinstance(raw_score, ScoreBreakdown)
+                    else (ScoreBreakdown.model_validate(raw_score) if raw_score is not None else None)
+                )
+                if score is not None:
+                    packets[payload.opportunity_id] = build_application_packet(listing, profile, edited, score)
+                    packets[payload.opportunity_id]["source_verification"] = (values.get("source_verification") or {}).get(payload.opportunity_id)
+                await self.graph.aupdate_state(
+                    run["config"],
+                    {"drafts_map": drafts_map, "packets": packets},
+                )
+                return {
+                    "runId": run_id,
+                    "opportunityId": payload.opportunity_id,
+                    "version": edited.version,
+                    "tailoredBullets": edited.tailored_resume_bullets,
+                    "coverLetter": edited.cover_letter,
+                    "profileFactsVerified": edited.is_fully_grounded,
+                    "unsupportedClaimCount": edited.unsupported_claim_count,
+                    "approved": False,
+                    "audit": [
+                        f"[{c.status.value}] {c.claim_text}"
+                        for c in edited.claims
+                        if c.status.value != "supported"
+                    ],
+                    "packet": jsonable_encoder(packets.get(payload.opportunity_id)),
+                }
+            finally:
+                self.jobs.unlock_review(run_id, workspace_id, review_token)
 
         @self.router.post("/api/agent/runs/{run_id}/resume")
         async def resume(run_id: str, payload: DecisionRequest, request: Request):
@@ -260,64 +303,72 @@ class WorkflowService:
             if run["status"] != "awaiting_approval":
                 raise HTTPException(409, "Run is not awaiting a decision")
 
-            snapshot = await self.graph.aget_state(run["config"])
-            values = dict(snapshot.values or {}) if snapshot else {}
-            raw_profile = values.get("profile")
-            profile_id_val = (
-                raw_profile.profile_id
-                if isinstance(raw_profile, Profile)
-                else (raw_profile.get("profile_id") if isinstance(raw_profile, dict) else None)
-            )
-            if payload.profile_id and profile_id_val and profile_id_val != payload.profile_id:
-                raise HTTPException(409, "Decision belongs to a different student profile")
-
-            drafts_map = values.get("drafts_map", {}) or {}
-            draft = drafts_map.get(payload.opportunity_id)
-            if payload.packet_version is not None and draft is not None:
-                current_version = draft.version if hasattr(draft, "version") else draft.get("version", 1)
-                if payload.packet_version != current_version:
-                    raise HTTPException(409, "Stale packet version. Reload or re-verify before confirming.")
-
-            if not run["lock"].acquire(blocking=False):
-                raise HTTPException(409, "A decision is already being processed")
-
-            run["status"] = "resuming"
-            if run.get("profile_id"):
-                self.tracker.save_run(
-                    run_id,
-                    run["profile_id"],
-                    "resuming",
-                    workspace_id=run["workspace_id"],
+            review_token = self.jobs.lock_review(run_id, workspace_id)
+            if not review_token:
+                raise HTTPException(409, "Another review operation is active")
+            try:
+                snapshot = await self.graph.aget_state(run["config"])
+                values = dict(snapshot.values or {}) if snapshot else {}
+                raw_profile = values.get("profile")
+                profile_id_val = (
+                    raw_profile.profile_id
+                    if isinstance(raw_profile, Profile)
+                    else (raw_profile.get("profile_id") if isinstance(raw_profile, dict) else None)
                 )
-            if hasattr(self.checkpointer, "aupdate_run_status"):
-                await self.checkpointer.aupdate_run_status(run_id, "resuming")
-            payload.decided_at = datetime.utcnow()
-            approval_data = Approval(
-                run_id=payload.run_id,
-                opportunity_id=payload.opportunity_id,
-                user_decision=payload.user_decision,
-                action=payload.action,
-                edited_fields=payload.edited_fields,
-                decided_at=payload.decided_at,
-            ).model_dump()
-            return self.stream(run_id, Command(resume=approval_data), lock_acquired=True)
+                if payload.profile_id and profile_id_val and profile_id_val != payload.profile_id:
+                    raise HTTPException(409, "Decision belongs to a different student profile")
+
+                drafts_map = values.get("drafts_map", {}) or {}
+                draft = drafts_map.get(payload.opportunity_id)
+                if draft is None:
+                    raise HTTPException(404, "Opportunity draft unavailable in this run")
+                draft_model = draft if isinstance(draft, ApplicationDraft) else ApplicationDraft.model_validate(draft)
+                if payload.packet_version is not None and draft is not None:
+                    current_version = draft.version if hasattr(draft, "version") else draft.get("version", 1)
+                    if payload.packet_version != current_version:
+                        raise HTTPException(409, "Stale packet version. Reload or re-verify before confirming.")
+
+                payload.decided_at = datetime.utcnow()
+                approval_data = Approval(run_id=payload.run_id, opportunity_id=payload.opportunity_id,
+                    user_decision=payload.user_decision, action=payload.action, edited_fields=payload.edited_fields,
+                    decided_at=payload.decided_at, packet_fingerprint=packet_fingerprint(draft_model)).model_dump(mode="json")
+                previous = self.jobs.get(run_id, workspace_id)
+                if not self.jobs.enqueue_resume(run_id, workspace_id, review_token, approval_data):
+                    raise HTTPException(409, "Review state changed. Reload before confirming.")
+                run["status"] = "queued"
+                self.ensure_worker()
+                return self.stream(run_id, after=int(previous["last_sequence"]))
+            finally:
+                self.jobs.unlock_review(run_id, workspace_id, review_token)
 
         @self.router.delete("/api/agent/runs/{run_id}")
         async def delete_run(run_id: str, request: Request):
             workspace_id = extract_workspace_id(request)
             run = await self._resolve_run(run_id, workspace_id)
-            if run["status"] in {"running", "resuming"}:
+            if run["status"] in {"queued", "running", "resuming", "editing"}:
                 raise HTTPException(409, "Wait for the active operation to finish")
             if hasattr(self.checkpointer, "adelete_run_records"):
                 await self.checkpointer.adelete_run_records(run_id)
             elif self.graph.checkpointer is not None:
                 await self.graph.checkpointer.adelete_thread(run["thread_id"])
+            self.jobs.delete(run_id, workspace_id)
             self.tracker.delete_run(run_id, workspace_id=workspace_id)
             with self._runs_lock:
                 self.runs.pop(run_id, None)
             return {"status": "deleted"}
 
     async def _resolve_run(self, run_id: str, workspace_id: str) -> dict[str, Any]:
+        queued = self.jobs.get(run_id, workspace_id)
+        if queued:
+            config = {"configurable": {"thread_id": queued["thread_id"]}, "recursion_limit": 40}
+            with self._runs_lock:
+                run = self.runs.setdefault(run_id, {"lock": Lock()})
+                run.update(config=config, status=queued["status"], workspace_id=workspace_id,
+                           profile_id=queued["profile_id"], thread_id=queued["thread_id"])
+                return run
+        expired = self.jobs.get(run_id, workspace_id, include_expired=True)
+        if expired:
+            raise HTTPException(404, "Run has expired")
         with self._runs_lock:
             run = self.runs.get(run_id)
         if run is not None:
@@ -340,9 +391,15 @@ class WorkflowService:
             raise HTTPException(404, "Run checkpoint no longer exists")
 
         status = stored["status"]
-        if snapshot.next and status in {"running", "resuming"}:
+        if any(getattr(task, "interrupts", ()) for task in snapshot.tasks) and status in {"running", "resuming"}:
             status = "awaiting_approval"
 
+        if status == "awaiting_approval":
+            review = next((item.value for task in snapshot.tasks for item in getattr(task, "interrupts", ())), None)
+            review = review or {"packets": jsonable_encoder(snapshot.values.get("packets", {}))}
+            self.jobs.create(run_id, workspace_id, stored.get("profile_id") or "legacy", thread_id,
+                             jsonable_encoder(snapshot.values), initial_status="awaiting_approval",
+                             initial_event={"type":"approval_required", "runId":run_id, "review":jsonable_encoder(review)})
         reconstructed = {
             "config": config,
             "lock": Lock(),
@@ -357,12 +414,26 @@ class WorkflowService:
 
     async def purge_workspace(self, workspace_id: str) -> list[str]:
         """Deletes all runs, checkpoints, and scoped FAISS vectors for workspace_id."""
+        import time
+        lifecycle = self.tracker.backend.fetchone("SELECT status,expires_at FROM workspace_lifecycle WHERE workspace_id=?", (workspace_id,))
+        closed = lifecycle and (lifecycle["status"] != "active" or float(lifecycle["expires_at"]) <= time.time())
+        if self.jobs.active(workspace_id) and not closed:
+            raise HTTPException(409, "Wait for active queued or review operations before deleting this workspace")
+        token = uuid4().hex
+        if not self.jobs.acquire_worker(token):
+            raise HTTPException(409, "Workflow storage is busy. Retry deletion shortly.")
+        try:
+            from tools.workspace_lifecycle import close_workspace
+            close_workspace(self.tracker.backend, workspace_id)
+            return await self._purge_closed_workspace(workspace_id)
+        finally:
+            self.jobs.release_worker(token)
+
+    async def _purge_closed_workspace(self, workspace_id: str) -> list[str]:
         scopes_to_purge: set[str] = {workspace_id}
         with self._runs_lock:
             for run_id, run in list(self.runs.items()):
                 if run.get("workspace_id") == workspace_id:
-                    if run.get("status") in {"running", "resuming"}:
-                        raise HTTPException(409, "Wait for active workflow operations to finish before deletion")
                     if run.get("profile_id"):
                         scopes_to_purge.add(run["profile_id"])
 
@@ -396,69 +467,76 @@ class WorkflowService:
                     if run_id not in deleted_runs:
                         deleted_runs.append(run_id)
 
-        for scope in scopes_to_purge:
-            self.memory_manager.delete_vector_scope(scope)
+        self.memory_manager.delete_vector_scope(workspace_id)
+        for scope in scopes_to_purge - {workspace_id}:
+            # Old cache rows were profile-scoped. Never apply those legacy keys
+            # to the new workspace-scoped semantic store.
+            self.memory_manager.vector_index.delete_by_scope(scope)
+        for job in self.tracker.backend.fetchall("SELECT run_id FROM workflow_jobs WHERE workspace_id=?", (workspace_id,)):
+            self.jobs.delete(job["run_id"], workspace_id)
         return deleted_runs
 
-    def stream(self, run_id: str, input_state: Any, *, lock_acquired: bool = False):
-        run = self.runs[run_id]
-        ws_id = run["workspace_id"]
-        profile_id = run.get("profile_id")
-        timeout_sec = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "30"))
+    async def purge_expired_jobs(self):
+        import time
+        for job in self.tracker.backend.fetchall("SELECT * FROM workflow_jobs WHERE expires_at<=?", (time.time(),)):
+            if hasattr(self.checkpointer, "adelete_run_records"):
+                await self.checkpointer.adelete_run_records(job["run_id"])
+            elif self.graph.checkpointer is not None:
+                await self.graph.checkpointer.adelete_thread(job["thread_id"])
+            self.jobs.delete(job["run_id"], job["workspace_id"])
+            self.tracker.delete_run(job["run_id"], workspace_id=job["workspace_id"])
+            with self._runs_lock:
+                self.runs.pop(job["run_id"], None)
+
+    async def purge_expired_workspaces(self):
+        import time
+        from tools.workspace_lifecycle import backfill_legacy_deadlines
+        await asyncio.to_thread(backfill_legacy_deadlines, self.tracker.backend)
+        purged = 0
+        for row in self.tracker.backend.fetchall(
+            "SELECT workspace_id FROM workspace_lifecycle WHERE (status='active' AND expires_at<=?) OR status='deleting'",
+            (time.time(),),
+        ):
+            try:
+                await self.purge_workspace(row["workspace_id"])
+                self.tracker.delete_workspace_with_receipt(workspace_id=row["workspace_id"])
+                purged += 1
+            except HTTPException as error:
+                if error.status_code != 409:
+                    raise
+        return purged
+
+    def ensure_worker(self):
+        inline = os.getenv("INTERNIQ_INLINE_WORKER", "0" if production_mode() else "1") == "1"
+        if inline:
+            self.runner.start()
+
+    async def close(self):
+        await self.runner.close()
+
+    def stream(self, run_id: str, *, after: int = 0):
+        workspace_id = self.runs[run_id]["workspace_id"]
 
         async def events():
-            try:
-                async with asyncio.timeout(max(5.0, timeout_sec)):
-                    async for update in self.graph.astream(input_state, run["config"], stream_mode="updates"):
-                        if "__interrupt__" in update:
-                            run["status"] = "awaiting_approval"
-                            if profile_id:
-                                self.tracker.save_run(run_id, profile_id, "awaiting_approval", workspace_id=ws_id)
-                            if hasattr(self.checkpointer, "aupdate_run_status"):
-                                await self.checkpointer.aupdate_run_status(run_id, "awaiting_approval")
-                            event = {
-                                "type": "approval_required",
-                                "runId": run_id,
-                                "review": update["__interrupt__"][0].value,
-                            }
-                        else:
-                            node, result = next(iter(update.items()))
-                            event = {"type": "progress", "runId": run_id, "step": node, **result}
-                        yield f"data: {json.dumps(jsonable_encoder(event))}\n\n"
-                    if run["status"] != "awaiting_approval":
-                        run["status"] = "complete"
-                        if profile_id:
-                            self.tracker.save_run(run_id, profile_id, "complete", workspace_id=ws_id)
-                        if hasattr(self.checkpointer, "aupdate_run_status"):
-                            await self.checkpointer.aupdate_run_status(run_id, "complete")
-                        yield f'data: {json.dumps({"type": "complete", "runId": run_id})}\n\n'
-            except TimeoutError:
-                run["status"] = "timed_out"
-                if profile_id:
-                    self.tracker.save_run(run_id, profile_id, "timed_out", workspace_id=ws_id)
-                if hasattr(self.checkpointer, "aupdate_run_status"):
-                    await self.checkpointer.aupdate_run_status(run_id, "timed_out")
-                yield f'data: {json.dumps({"type": "error", "runId": run_id, "message": "Workflow timed out safely within budget."})}\n\n'
-            except asyncio.CancelledError:
-                run["status"] = "disconnected"
-                if profile_id:
-                    self.tracker.save_run(run_id, profile_id, "disconnected", workspace_id=ws_id)
-                if hasattr(self.checkpointer, "aupdate_run_status"):
-                    await self.checkpointer.aupdate_run_status(run_id, "disconnected")
-                raise
-            except Exception:
-                run["status"] = "failed"
-                if profile_id:
-                    self.tracker.save_run(run_id, profile_id, "failed", workspace_id=ws_id)
-                if hasattr(self.checkpointer, "aupdate_run_status"):
-                    await self.checkpointer.aupdate_run_status(run_id, "failed")
-                yield f'data: {json.dumps({"type": "error", "runId": run_id, "message": "Workflow failed. Review the input and start another run."})}\n\n'
-            finally:
-                if lock_acquired:
-                    run["lock"].release()
+            cursor = after
+            heartbeat_at = 0.0
+            import time
+            while True:
+                rows = await asyncio.to_thread(self.jobs.events, run_id, workspace_id, cursor)
+                for row in rows:
+                    cursor = int(row["sequence"])
+                    event = json.loads(row["event_json"])
+                    event["eventId"] = cursor
+                    yield f"id: {cursor}\ndata: {json.dumps(event)}\n\n"
+                job = await asyncio.to_thread(self.jobs.get, run_id, workspace_id)
+                if job is None:
+                    return
+                if (job["status"] in TERMINAL | {"awaiting_approval"} or job["status"].startswith("failed_")) and cursor >= int(job["last_sequence"]):
+                    return
+                if time.monotonic() - heartbeat_at > 10:
+                    yield ": keepalive\n\n"
+                    heartbeat_at = time.monotonic()
+                await asyncio.sleep(.2)
 
-        return StreamingResponse(
-            events(),
-            media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-        )
+        return StreamingResponse(events(), media_type="text/event-stream", headers={
+            "Cache-Control": "private, no-cache, no-transform", "X-Accel-Buffering": "no", "X-InternIQ-Run-Id": run_id})

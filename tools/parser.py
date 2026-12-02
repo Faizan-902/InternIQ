@@ -17,6 +17,7 @@ Guarantees:
 
 import io
 import re
+import zipfile
 from datetime import datetime
 
 import docx
@@ -26,6 +27,8 @@ from tools.schemas import Education, EvidenceFact, Profile, Project
 
 # File limit: 10 MB
 MAX_RESUME_BYTES = 10 * 1024 * 1024
+MAX_RESUME_TEXT = 64_000
+MAX_PDF_PAGES = 15
 
 # Comprehensive canonical skills dictionary for extraction
 KNOWN_SKILLS = [
@@ -85,20 +88,41 @@ def extract_raw_text(file_content: bytes, filename: str) -> str:
     if lower_name.endswith(".pdf"):
         try:
             reader = pypdf.PdfReader(io.BytesIO(file_content))
+            if len(reader.pages) > MAX_PDF_PAGES:
+                raise ValueError("Resume PDF exceeds page limit")
             pages_text = []
             for page in reader.pages:
+                contents = page.get_contents()
+                if contents is not None and len(contents.get_data()) > 5 * 1024 * 1024:
+                    raise ValueError("PDF page content exceeds processing limit")
                 extracted = page.extract_text()
                 if extracted:
                     pages_text.append(extracted)
-            return "\n".join(pages_text).strip()
+            text = "\n".join(pages_text).strip()
+            if len(text.encode()) > MAX_RESUME_TEXT:
+                raise ValueError("Resume text exceeds processing limit")
+            return text
         except Exception as exc:
             raise ValueError("Could not parse PDF document.") from exc
 
     if lower_name.endswith(".docx"):
         try:
+            with zipfile.ZipFile(io.BytesIO(file_content)) as archive:
+                if sum(entry.file_size for entry in archive.infolist()) > 20 * 1024 * 1024:
+                    raise ValueError("DOCX expanded content exceeds processing limit")
             doc = docx.Document(io.BytesIO(file_content))
-            paragraphs = [p.text for p in doc.paragraphs if p.text]
-            return "\n".join(paragraphs).strip()
+            # Preserve paragraph/table ordering in mixed and two-column layouts.
+            # https://python-docx.readthedocs.io/en/latest/api/document.html#docx.document.Document.iter_inner_content
+            blocks = []
+            for item in doc.iter_inner_content():
+                if isinstance(item, docx.table.Table):
+                    blocks.extend(" | ".join(cell.text for cell in row.cells) for row in item.rows)
+                elif item.text:
+                    blocks.append(item.text)
+            text = "\n".join(blocks).strip()
+            if len(text.encode()) > MAX_RESUME_TEXT:
+                raise ValueError("Resume text exceeds processing limit")
+            return text
         except Exception as exc:
             raise ValueError("Could not parse DOCX document.") from exc
 
@@ -152,6 +176,33 @@ def extract_contact_info(text: str) -> tuple[str, str | None, str | None]:
     return full_name, email, phone
 
 
+def extract_institution(text: str) -> str:
+    """Keep candidate names inside a source line/cell; never bridge contacts.
+
+    This conservative development parser does not infer missing institution
+    names. Hosted evidence-grounded extraction remains a separate boundary.
+    """
+    for line in text.splitlines():
+        for part in re.split(r"[,|;\t]", line):
+            candidate = part.strip(" :,-•*\t")
+            if not candidate or "@" in candidate or re.search(r"https?://|www\.", candidate, re.I):
+                continue
+            labelled = re.match(r"^(?:institution|university|college|alma mater)\s*:\s*(.+)$", candidate, re.I)
+            if labelled:
+                candidate = labelled.group(1).strip()
+            else:
+                candidate = re.split(r"\s+(?:at|from)\s+", candidate, flags=re.I)[-1].strip()
+                if any(re.search(pattern, candidate, re.I) for pattern, _ in DEGREE_PATTERNS):
+                    continue
+                if not re.search(r"\b(?:University|Institute|College|Academy|School)\b", candidate, re.I) and not re.search(r"\b(?:IIT|IIIT|NIT)\b", candidate):
+                    continue
+                if re.match(r"^(?:i|we|skills|projects|experience)\b", candidate, re.I):
+                    continue
+            if 3 <= len(candidate) <= 160 and re.search(r"[A-Za-z]", candidate):
+                return candidate
+    return ""
+
+
 def extract_education(text: str) -> list[Education]:
     """Extracts explicitly stated education records; preserves unknown subfields."""
     if not text.strip():
@@ -178,7 +229,7 @@ def extract_education(text: str) -> list[Education]:
     grad_year: int | None = int(year_context_match[-1]) if year_context_match else None
 
     cgpa_val: float | None = None
-    max_cgpa = 10.0
+    max_cgpa = None
     scale_match = re.search(
         r"(?:cgpa|gpa)?[\s:\-]*([0-9]+(?:\.[0-9]{1,2})?)\s*(?:/|out\s+of)\s*(4(?:\.0)?|10(?:\.0)?)\b",
         text,
@@ -208,12 +259,7 @@ def extract_education(text: str) -> list[Education]:
             except ValueError:
                 cgpa_val = None
 
-    inst_match = re.search(
-        r"(?:at|from|university|institute|college)?[\s:]*([A-Za-z0-9\s&.,-]{3,60}?(?:University|Institute of Technology|Institute|College|Academy|School of Technology))",
-        text,
-        re.IGNORECASE,
-    )
-    institution = inst_match.group(1).strip(" :,-") if inst_match else ""
+    institution = extract_institution(text)
 
     # Do not fabricate an education record if nothing educational was found
     if not any([detected_degree, detected_branch, grad_year, cgpa_val is not None, institution]):
@@ -365,7 +411,7 @@ def parse_profile(
                 EvidenceFact(
                     fact_id=f"{profile_id}_fact_edu_{idx}_cgpa",
                     fact_type="education_metric",
-                    text=f"Academic CGPA is {edu.cgpa} out of {edu.max_cgpa}",
+                    text=f"Academic CGPA is {edu.cgpa}" + (f" out of {edu.max_cgpa}" if edu.max_cgpa is not None else "; grading scale not stated"),
                     source_doc=filename,
                     confidence=0.9,
                     confirmed_by_user=False,
@@ -399,6 +445,7 @@ def parse_profile(
         )
 
     return Profile(
+        confirmed_by_user=False,
         profile_id=profile_id,
         full_name=full_name,
         email=email or "",

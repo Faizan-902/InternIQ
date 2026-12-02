@@ -71,9 +71,9 @@ class Education(BaseModel):
         None, description="Expected or completed graduation year"
     )
     cgpa: float | None = Field(
-        None, ge=0.0, le=10.0, description="CGPA out of 10 or scale"
+        None, ge=0.0, le=100.0, description="GPA or percentage; interpretation requires explicit scale"
     )
-    max_cgpa: float = Field(10.0, description="Maximum scale, e.g. 10.0 or 4.0")
+    max_cgpa: float | None = Field(10.0, gt=0, le=100, description="Explicit maximum scale, or None when unknown")
     is_verified: bool = Field(True, description="Whether confirmed by student")
 
 
@@ -101,6 +101,13 @@ class Project(BaseModel):
     role: str | None = Field(None, description="Candidate role in project")
 
 
+class Experience(BaseModel):
+    organization: str = Field(default="", max_length=1200)
+    role: str = Field(default="", max_length=1200)
+    description: str = Field(default="", max_length=1200)
+    period: str | None = Field(default=None, max_length=1200)
+
+
 class EvidenceFact(BaseModel):
     """
     Atomic verified fact from candidate profile used for zero-hallucination claim audit.
@@ -121,6 +128,7 @@ class EvidenceFact(BaseModel):
 
 
 class Profile(BaseModel):
+    confirmed_by_user: bool = Field(True, description="Student explicitly reviewed this profile; extractors always set False")
     profile_id: str = Field(..., description="Unique student profile ID")
     full_name: str = Field(..., description="Student full name")
     email: str = Field(..., description="Contact email")
@@ -134,6 +142,8 @@ class Profile(BaseModel):
         description="Skills explicitly confirmed absent by the student; absence from a resume is not absence of skill",
     )
     projects: list[Project] = Field(default_factory=list)
+    experience: list[Experience] = Field(default_factory=list)
+    extraction_metadata: dict[str, Any] = Field(default_factory=dict)
     confirmed_facts: list[EvidenceFact] = Field(default_factory=list)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -224,6 +234,8 @@ class Listing(BaseModel):
     preferred_skills: list[str] = Field(default_factory=list)
     stipend: float | None = Field(None, description="Monthly stipend amount")
     currency: str = Field("INR", description="ISO-4217 currency code")
+    posting_date: str | None = Field(None, max_length=40, description="Source-reported posting timestamp; not a freshness guarantee")
+    source_evidence: list[str] = Field(default_factory=list, max_length=20)
     retrieved_at: datetime = Field(default_factory=datetime.utcnow)
     content_hash: str = Field(
         "", description="SHA-256 hash of title+org+description for deduplication"
@@ -404,6 +416,7 @@ class ApplicationDraft(BaseModel):
 
 
 class Approval(BaseModel):
+    packet_fingerprint: str | None = Field(None, pattern=r"^[a-f0-9]{64}$", description="Server-bound identity of the reviewed packet")
     run_id: str
     opportunity_id: str
     action: str = Field(..., description="e.g. save_draft, update_tracker")

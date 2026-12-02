@@ -2,7 +2,11 @@
 InternIQ Tools Package
 """
 
-from tools.schemas import (
+from tools.numerics import configure_native_environment
+
+configure_native_environment()
+
+from tools.schemas import (  # noqa: E402 - configure native pools before downstream imports
     ApplicationDraft,
     Approval,
     ClaimAudit,

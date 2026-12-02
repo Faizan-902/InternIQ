@@ -96,6 +96,20 @@ class HybridSqliteCheckpointer(BaseCheckpointSaver):
             self._sync_conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_workspace_runs_ws ON workspace_runs(workspace_id)"
             )
+            self._sync_conn.execute("CREATE TABLE IF NOT EXISTS workspace_revocations (workspace_id TEXT PRIMARY KEY)")
+            self._sync_conn.execute("CREATE TABLE IF NOT EXISTS revoked_threads (thread_id TEXT PRIMARY KEY)")
+            for table in ("workspace_runs", "checkpoints", "writes"):
+                if table == "workspace_runs":
+                    condition = "EXISTS(SELECT 1 FROM workspace_revocations WHERE workspace_id=NEW.workspace_id)"
+                else:
+                    condition = """EXISTS(SELECT 1 FROM revoked_threads WHERE thread_id=NEW.thread_id)
+                    OR EXISTS(SELECT 1 FROM workspace_revocations
+                    WHERE workspace_id=substr(NEW.thread_id,1,length(NEW.thread_id)-37)
+                    AND substr(NEW.thread_id,-37,1)=':')"""
+                for operation in ("INSERT", "UPDATE"):
+                    self._sync_conn.execute(f"""CREATE TRIGGER IF NOT EXISTS revoke_{table}_{operation.lower()}
+                        BEFORE {operation} ON {table} WHEN {condition}
+                        BEGIN SELECT RAISE(ABORT,'workspace_closed'); END""")
             self._sync_conn.commit()
 
     async def _get_async_saver(self) -> AsyncSqliteSaver:
@@ -176,6 +190,9 @@ class HybridSqliteCheckpointer(BaseCheckpointSaver):
     async def adelete_workspace(self, workspace_id: str) -> list[str]:
         """Async version deleting all runs and checkpoints belonging to workspace_id."""
         conn = await self._get_async_conn()
+        await conn.execute("INSERT INTO workspace_revocations VALUES(?) ON CONFLICT DO NOTHING", (workspace_id,))
+        await conn.execute("INSERT INTO revoked_threads SELECT thread_id FROM workspace_runs WHERE workspace_id=? ON CONFLICT DO NOTHING", (workspace_id,))
+        await conn.commit()
         conn.row_factory = sqlite3.Row
         async with conn.execute(
             "SELECT * FROM workspace_runs WHERE workspace_id = ? ORDER BY created_at DESC",
@@ -255,6 +272,10 @@ class HybridSqliteCheckpointer(BaseCheckpointSaver):
 
     def delete_workspace(self, workspace_id: str) -> list[str]:
         """Deletes all runs and LangGraph checkpoints belonging to workspace_id."""
+        with self._lock:
+            self._sync_conn.execute("INSERT INTO workspace_revocations VALUES(?) ON CONFLICT DO NOTHING", (workspace_id,))
+            self._sync_conn.execute("INSERT INTO revoked_threads SELECT thread_id FROM workspace_runs WHERE workspace_id=? ON CONFLICT DO NOTHING", (workspace_id,))
+            self._sync_conn.commit()
         runs = self.list_workspace_runs(workspace_id)
         deleted_run_ids: list[str] = []
         for run in runs:

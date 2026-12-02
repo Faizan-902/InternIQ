@@ -1,12 +1,30 @@
 """Real SSE execution and human approval through the optional Python API."""
 from datetime import datetime, timedelta
 import json
+import pytest
+from pydantic import ValidationError
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.workflows import WorkflowService
+from backend.workflows import WorkflowRequest, WorkflowService
 from tools.tracker import ApplicationTracker
+
+
+@pytest.mark.parametrize("changes", [
+    {"listings": []}, {"max_packets": 2}, {"csv_content": "title\nIntern"},
+    {"source_config": {"lever": "another-board"}}, {"operation": "auto_submit"},
+])
+def test_selected_packet_contract_rejects_ambiguous_or_expanded_operations(changes):
+    payload = {
+        "profile": {"profile_id": "p", "full_name": "Student", "email": "", "skills": ["Python"]},
+        "preference": {"profile_id": "p"}, "operation": "prepare_packet", "max_packets": 1,
+        "listings": [{"listing_id": "one", "source_id": "csv", "source_record_id": "1",
+            "canonical_url": "https://example.com/job", "title": "Python Intern", "organization": "Example", "description": "Build Python tools"}],
+    }
+    assert WorkflowRequest.model_validate(payload).operation == "prepare_packet"
+    with pytest.raises(ValidationError):
+        WorkflowRequest.model_validate({**payload, **changes})
 
 
 def test_streamed_workflow_requires_and_records_real_approval(tmp_path):
@@ -153,10 +171,11 @@ def test_durable_checkpoint_restart_recovery_and_workspace_purge(tmp_path):
 
     # Now purge workspace and verify old run checkpoints AND FAISS vectors cannot be read or resumed
     import asyncio
-    dim = service2.memory_manager.vector_index.dimension or 128
-    assert len(service2.memory_manager.vector_index.search([1.0] * dim, top_k=5, user_scope="p_alice")) <= 1
-    assert service2.memory_manager.vector_index.count() >= 1
+    dim = service2.memory_manager.listing_index.dimension
+    assert len(service2.memory_manager.listing_index.search([1.0] * dim, top_k=5, user_scope="ws_alice")) == 1
+    assert service2.memory_manager.listing_index.count() >= 1
     asyncio.run(service2.purge_workspace("ws_alice"))
+    assert service2.memory_manager.listing_index.count() == 0
     assert service2.memory_manager.vector_index.count() == 0
     assert client2.get(f"/api/agent/runs/{run_id}", headers={"X-InternIQ-Workspace": "ws_alice"}).status_code == 404
     assert (

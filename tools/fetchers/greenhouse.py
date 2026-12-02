@@ -22,11 +22,12 @@ import json
 import re
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 import httpx
 
+from tools.fetchers.application_url import is_public_https_reference
 from tools.fetchers.errors import (
     ConnectorError,
     ConnectorErrorKind,
@@ -48,6 +49,16 @@ def strip_html_tags(html_text: str) -> str:
     clean = re.sub(r"<[^>]+>", " ", clean)
     lines = [line.strip() for line in clean.splitlines() if line.strip()]
     return "\n".join(lines)
+
+
+def explicit_application_deadline(value: Any) -> str | None:
+    """Use only the source's explicit ISO deadline, never its update timestamp."""
+    if not isinstance(value, str) or not re.match(r"^\d{4}-\d{2}-\d{2}(?:T|$)", value):
+        return None
+    try:
+        return (date.fromisoformat(value) if len(value) == 10 else datetime.fromisoformat(value.replace("Z", "+00:00")).date()).isoformat()
+    except ValueError:
+        return None
 
 
 def detect_work_mode(text: str, location: str) -> WorkMode:
@@ -183,7 +194,9 @@ class GreenhouseConnector:
 
             locations = [loc_name.strip()] if loc_name.strip() else []
             work_mode = detect_work_mode(plain_desc, loc_name)
-            canonical_url = str(job.get("absolute_url") or f"https://boards.greenhouse.io/{clean_token}/jobs/{job_id}")
+            canonical_url = job.get("absolute_url")
+            if not is_public_https_reference(canonical_url):
+                continue
             content_hash = hashlib.sha256(f"{title}|{org}|{plain_desc[:200]}".encode()).hexdigest()
 
             listings.append(
@@ -197,7 +210,7 @@ class GreenhouseConnector:
                     description=plain_desc,
                     locations=locations,
                     work_mode=work_mode,
-                    deadline=None,
+                    deadline=explicit_application_deadline(job.get("application_deadline")),
                     stipend=None,
                     currency="INR",
                     retrieved_at=retrieved_at,

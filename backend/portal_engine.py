@@ -33,6 +33,7 @@ from tools.schemas import (
     ApplicationDraft,
     Education,
     EvidenceFact,
+    Experience,
     Listing,
     Preference,
     Profile,
@@ -53,11 +54,12 @@ class PortalProfile(BaseModel):
     institution: Word = ""
     branch: Word = ""
     graduationYear: int | None = None
-    gpa: float | None = Field(None, ge=0, le=10)
-    gpaScale: float | None = Field(None, ge=1, le=10)
+    gpa: float | None = Field(None, ge=0, le=100)
+    gpaScale: float | None = Field(None, ge=1, le=100)
     skills: Words = Field(default_factory=list)
     absentSkills: Words = Field(default_factory=list)
     projects: list[Text] = Field(default_factory=list, max_length=10)
+    experience: list[Text] = Field(default_factory=list, max_length=15)
     rolesPreference: Words = Field(default_factory=list)
     locationsPreference: Words = Field(default_factory=list)
     skillsPreference: Words = Field(default_factory=list)
@@ -91,7 +93,7 @@ class PortalListing(BaseModel):
     branches: Words = Field(default_factory=list)
     deadlineDate: str | None = Field(None, max_length=40)
     minGpa: float | None = Field(None, ge=0, le=10)
-    gpaScale: float | None = Field(None, ge=1, le=10)
+    gpaScale: float | None = Field(None, ge=1, le=100)
     url: Text = ""
     source: str = Field("csv", max_length=20)
     sourceRecordId: Word | None = None
@@ -134,7 +136,7 @@ def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
                 branch=value.branch or None,
                 graduation_year=value.graduationYear or 0,
                 cgpa=value.gpa,
-                max_cgpa=value.gpaScale or 10,
+                max_cgpa=value.gpaScale,
                 is_verified=True,
             )
         ]
@@ -173,6 +175,7 @@ def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
         else []
     )
     profile = Profile(
+        confirmed_by_user=bool(confirmed),
         profile_id="portal-request",
         full_name=value.name,
         email=value.email,
@@ -180,6 +183,7 @@ def canonical_profile(value: PortalProfile) -> tuple[Profile, Preference]:
         skills=value.skills if confirmed else [],
         absent_skills=value.absentSkills if confirmed else [],
         projects=projects,
+        experience=[Experience(description=text.strip()) for text in value.experience if text.strip()] if confirmed else [],
         confirmed_facts=confirmed_facts,
     )
     preference = Preference(
@@ -258,21 +262,8 @@ def assessment(value: PortalListing, candidate: PortalProfile):
             eligibility.reasons.append(
                 "Stated stipend is below the confirmed hard minimum."
             )
-    if (
-        value.source in ("greenhouse", "lever", "url")
-        and listing.deadline is None
-        and not eligibility.disqualifiers
-        and eligibility.unknown_factors == ["Deadline is unspecified in listing"]
-        and eligibility.verdict == EligibilityVerdict.UNKNOWN
-    ):
-        eligibility.verdict = EligibilityVerdict.ELIGIBLE
-        eligibility.unknown_factors = []
-        eligibility.reasons = [
-            "Open rolling posting on official ATS (no closing date specified — verify on employer portal)"
-            if r == "Deadline is unspecified in listing"
-            else r
-            for r in eligibility.reasons
-        ]
+    # A source label or ATS-looking URL does not establish current availability.
+    # Missing deadlines remain UNKNOWN consistently with the canonical graph.
     title_lower = value.role.lower()
     deg_lower = (candidate.degree or "").lower()
     if "phd" in title_lower and not any(tok in deg_lower for tok in ("phd", "doctor")):
@@ -477,7 +468,7 @@ def health():
 
 @app.post("/{operation}")
 async def dispatch(operation: str, request: Request):
-    expected = os.getenv("INTERNIQ_ENGINE_SECRET", "")
+    expected = os.getenv("INTERNIQ_ENGINE_SECRET") or os.getenv("INTERNIQ_BACKEND_API_KEY", "")
     supplied = request.headers.get("authorization", "")
     if not expected or not hmac.compare_digest(supplied, f"Bearer {expected}"):
         raise HTTPException(401, "Service authentication required.")
