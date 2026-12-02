@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-12-02T06:39:50.403Z",
+  "observed_at": "2026-12-02T18:15:10.683Z",
   "scope": "Actual local production-build Next.js route, external database/backend disabled; not hosted scheduler or Neon acceptance",
   "all_passed": true,
   "checks": [

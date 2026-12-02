@@ -1,0 +1,30 @@
+name: InternIQ Scheduled Retention Purge
+
+on:
+  schedule:
+    # Daily fallback trigger alongside web/vercel.json (03:00 UTC)
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  purge-expired-workspaces:
+    runs-on: ubuntu-latest
+    if: ${{ vars.INTERNIQ_FRONTEND_ORIGIN != '' }}
+    steps:
+      - name: Trigger authenticated frontend retention cascade
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          INTERNIQ_FRONTEND_ORIGIN: ${{ vars.INTERNIQ_FRONTEND_ORIGIN }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET secret is required." >&2
+            exit 1
+          fi
+          code=$(curl -sS -o /tmp/retention_response.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${INTERNIQ_FRONTEND_ORIGIN%/}/api/internal/retention")
+          echo "HTTP status: $code"
+          if [ "$code" -ne 200 ]; then
+            cat /tmp/retention_response.json >&2 || true
+            exit 1
+          fi
