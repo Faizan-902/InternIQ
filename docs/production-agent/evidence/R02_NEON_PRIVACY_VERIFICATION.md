@@ -1,27 +1,29 @@
 # R02 Hosted Neon Privacy & Retention Cascade Verification
 
-**Owners:** Sadiqua Parween & Samriddhi Singh (Team HumanBot)  
+**Owners:** Sadiqua Parween & Samriddhi Raj (Team HumanBot)  
 **Date:** 2026-12-02
 
-## 1. Live Neon Database Migrations (`001`–`003`)
+## 1. Live Neon Database Migrations (`001`–`003`) & Python Backend Schemas
 
-Executed `cd web && npm run db:migrate` against the configured hosted Neon `DATABASE_URL`, completing `Neon workspace migration complete.` for:
-- `001_workspace.sql` (`interniq_workspaces`, `interniq_approvals`, `interniq_tracker_events` with `ON DELETE CASCADE`)
-- `002_authoritative_tracker.sql` (`interniq_tracker_records`, `interniq_tracker_operations` with `ON DELETE CASCADE`)
-- `003_fixed_session_expiry.sql` (`interniq_keep_session_identity()` trigger `interniq_fixed_session_expiry`)
+Executed `cd web && npm run db:migrate` AND `backend.maintenance --once` against the configured hosted Neon `DATABASE_URL`, initializing and verifying all **28 public Neon PostgreSQL tables** across Next.js (`interniq_workspaces`, `interniq_approvals`, `interniq_tracker_events`, `interniq_tracker_records`, `interniq_tracker_operations`) and Python (`profiles`, `opportunities`, `preferences`, `drafts`, `approvals`, `tracker_events`, `feedback`, `audit_log`, `runs`, `workflow_events`, `workflow_jobs`, `workflow_worker_lease`, `lg_checkpoints`, `lg_checkpoint_blobs`, `lg_checkpoint_writes`, `revoked_checkpoint_threads`, `workspace_lifecycle`, `preparation_sessions`, `preparation_assessments`, `service_quotas`, `quota`, `provider_interval`, `responses`):
+- Next.js migrations: `001_workspace.sql`, `002_authoritative_tracker.sql`, `003_fixed_session_expiry.sql` (`interniq_keep_session_identity()` trigger `interniq_fixed_session_expiry`).
+- Python persistence & preparation guards: `ApplicationTracker`, `WorkflowService`, `PreparationService`, `QueryCache`, and `workspace_lifecycle` PL/pgSQL `interniq_guard_workspace()` triggers.
 
-## 2. Live Neon Immutability & Cascade Deletion Verification
+## 2. Live Neon Immutability, Closure Guard & Cascade Deletion Verification
 
-Verified directly against hosted Neon Postgres (using ephemeral synthetic `sha256` workspace identity cleaned up immediately after verification):
-- Verified all 5 tables exist: `interniq_approvals`, `interniq_tracker_events`, `interniq_tracker_operations`, `interniq_tracker_records`, `interniq_workspaces`.
-- Verified trigger `interniq_fixed_session_expiry` is active and raises `workspace_identity_and_expiry_are_immutable` (`P0001`) if `UPDATE interniq_workspaces` attempts to alter `expires_at` or `session_hash`.
-- Verified expired row detection (`expires_at <= now()`) and cascading deletion across `interniq_workspaces`, `interniq_tracker_records`, and `interniq_approvals` (`0` orphan rows remaining).
+Verified directly against hosted Neon Postgres (using ephemeral test workspace identities cleaned up immediately after verification):
+- **Next.js Workspace Schema:** Confirmed `interniq_fixed_session_expiry` raises `workspace_identity_and_expiry_are_immutable` (`P0001`) when attempting to modify `expires_at`, and confirmed deletion of expired workspaces cascades across `interniq_workspaces`, `interniq_tracker_records`, and `interniq_approvals` (`0` orphan rows remaining).
+- **Python Backend Schema (`tools/persistence.py`, `tools/tracker.py`, `tools/fetchers/job_search.py`, `tools/workspace_lifecycle.py`):** Confirmed `Profile` roundtrip save/load on `NeonPostgresBackend`, `QueryCache.reserve()` Postgres quota lock, PL/pgSQL trigger enforcement blocking post-closure writes (`WorkspaceClosed`), and `delete_all_user_data()` deletion (`remaining_profile=None`).
 
 ## 3. Built Retention Route & Scheduler Configuration
 
 - **Built Next.js Route Check (`web/scripts/verify-retention-route.mjs`):** Executed against `next build` production bundle; confirmed unauthenticated GET returns `401` with `Cache-Control: no-store`, and authenticated calls without complete backend/DB configuration fail closed with `503` without leaking `CRON_SECRET`. Receipt stored at [session-retention-next-local.json](session-retention-next-local.json).
 - **Schedulers:** `web/vercel.json` schedules `/api/internal/retention` daily at `0 3 * * *` UTC; `.github/workflows/retention.yml` adds a fallback daily & `workflow_dispatch` runner checking HTTP `200` with `CRON_SECRET`.
 
-## 4. Open Remote Infrastructure Boundary
+## 4. Live Hosted Vercel Probe (`https://interniq-sigma.vercel.app`) & Rollout Boundary
 
-- Live end-to-end execution of the scheduled cron trigger against the remote hosted Vercel deployment + Render backend instance (with `CRON_SECRET`, `INTERNIQ_FRONTEND_ORIGIN`, and `INTERNIQ_BACKEND_API_KEY` set in cloud project dashboards) must be verified by an operator with cloud dashboard credentials.
+Probed the live Vercel portal (`https://interniq-sigma.vercel.app`) and engine (`https://interniq-verification.vercel.app/health`) on 2026-12-03:
+- **`GET /api/health`:** HTTP `200` (`{"status":"healthy","engine":"Python ranker_v2 and claim verifier","verificationConfigured":true}`).
+- **Workspace Privacy Lifecycle & Deletion Cascade:** `POST /api/workspace` (`200`), `GET /api/workspace` (`200`), `DELETE /api/workspace` (`200`, `{"deleted":true}`), followed by `GET /api/workspace` returning `401` (`"Open your private workspace first."`).
+- **Fail-Closed & CSRF Protections:** Cross-origin `POST /api/workspace` (`Origin: https://evil.example`) rejected with `403`; unauthenticated `GET /api/internal/retention` rejected with `401` (`Cache-Control: private, no-store`); invalid `PUT /api/workspace` & `POST /api/tracker/record` payloads rejected with `422`.
+- **Remaining Host Deployment Boundary:** `interniq-verification.vercel.app/health` currently reports commit `c0feef7`, and `https://interniq-sigma.vercel.app/api/agent/runs/nonexistent` returns `404`, indicating the Vercel projects have not yet redeployed recent commits (`main` @ `1a1933f+`) and `INTERNIQ_BACKEND_URL`/`INTERNIQ_BACKEND_API_KEY`/`CRON_SECRET` cron execution against live Render/Vercel still requires host dashboard configuration.
