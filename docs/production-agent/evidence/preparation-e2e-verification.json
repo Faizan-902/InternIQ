@@ -1,0 +1,15 @@
+{
+  "mode": "contract_model_end_to_end",
+  "consent_gate_status": 422,
+  "confirmation_gate_status": 409,
+  "topic_statuses": {
+    "Python": "confirmed",
+    "Java": "explicitly_absent",
+    "Docker": "unknown"
+  },
+  "question_count": 3,
+  "assessment_score_percent": 75.0,
+  "evaluated_criteria": 2,
+  "cross_workspace_status": 404,
+  "restored_after_delete": null
+}
