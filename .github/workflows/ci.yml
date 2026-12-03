@@ -1,0 +1,110 @@
+name: InternIQ regression checks
+
+on:
+  push:
+    branches: [main, 'codex/**']
+    paths:
+      - 'agent/**'
+      - 'app/**'
+      - 'backend/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'eval/**'
+      - 'web/**'
+      - 'requirements*'
+      - 'scripts/**'
+      - 'vercel*.json'
+      - 'docker-compose*.yml'
+      - 'pyproject.toml'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'agent/**'
+      - 'app/**'
+      - 'backend/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'eval/**'
+      - 'web/**'
+      - 'requirements*'
+      - 'scripts/**'
+      - 'vercel*.json'
+      - 'docker-compose*.yml'
+      - 'pyproject.toml'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python 3.11 / pinned CPU dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ENV: development
+      INTERNIQ_RUNTIME_MODE: development
+      LLM_PROVIDER: deterministic
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      SQLITE_DB_PATH: ${{ runner.temp }}/interniq-ci.sqlite3
+      HF_HOME: ${{ runner.temp }}/interniq-models
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.18'
+      - name: Install the hashed Linux AMD64 dependency set
+        run: |
+          uv venv --python 3.11 .venv
+          uv pip sync --python .venv/bin/python --require-hashes --no-build --torch-backend cpu requirements.linux-amd64.lock.txt
+      - name: Fetch and verify only the frozen embedding revision
+        run: |
+          .venv/bin/python - <<'PY'
+          from sentence_transformers import SentenceTransformer
+          from tools.ranker import EMBEDDING_MODEL_NAME, EMBEDDING_MODEL_REVISION
+          SentenceTransformer(EMBEDDING_MODEL_NAME, revision=EMBEDDING_MODEL_REVISION, trust_remote_code=False, device='cpu')
+          model = SentenceTransformer(EMBEDDING_MODEL_NAME, revision=EMBEDDING_MODEL_REVISION, local_files_only=True, trust_remote_code=False, device='cpu')
+          assert model.get_sentence_embedding_dimension() == 384
+          PY
+      - name: Run regression and authored-fixture evaluation offline
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          uv pip check --python .venv/bin/python
+          .venv/bin/python -m compileall -q agent backend app tools scripts eval tests
+          .venv/bin/python -m pytest -q
+          .venv/bin/python -m eval.run_eval --check --output-dir "${RUNNER_TEMP}/interniq-evaluation"
+
+  frontend:
+    name: Node 22 / frontend checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install without dependency lifecycle scripts
+        run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
