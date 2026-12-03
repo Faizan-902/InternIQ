@@ -149,9 +149,11 @@ def check_eligibility(
     disqualifiers: list[str] = []
     unknown_factors: list[str] = []
     if listing.requirements_review_required:
-        reason = "Source contains unresolved academic, authorization or conflicting requirements; manual review is required"
-        unknown_factors.append(reason)
-        reasons.append(reason)
+        clauses = [value.removeprefix("Eligibility clause: ") for value in listing.source_evidence
+                   if value.startswith("Eligibility clause: ")]
+        unknown_factors.extend(f"Check the employer’s stated requirement: {clause}" for clause in clauses)
+        if not clauses:
+            unknown_factors.append("The posting contains ambiguous or conflicting requirements. Check the employer’s wording.")
 
     # 1. Deadline Expiration Check
     deadline_date = _parse_iso_date(listing.deadline)
@@ -226,7 +228,7 @@ def check_eligibility(
 
     return EligibilityResult(
         verdict=verdict,
-        reasons=reasons,
+        reasons=list(dict.fromkeys([*disqualifiers, *unknown_factors, *reasons])),
         evidence=evidence,
         disqualifiers=disqualifiers,
         unknown_factors=unknown_factors,

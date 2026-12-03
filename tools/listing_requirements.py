@@ -32,6 +32,16 @@ ACADEMIC = re.compile(
 )
 
 
+# Ignore protected characteristics only inside an explicit nondiscrimination
+# list. A separate work-authorization clause on the same line still applies.
+PROTECTED_LIST = re.compile(
+    r"\bregardless of\s+(?:(?:race|colou?r|ancestry|religion|sex|national origin|"
+    r"sexual orientation|age|citizenship|marital status|disability|gender identity"
+    r"(?:/expression)?|veteran status)\b(?:\s*,\s*|\s+or\s+)?)+",
+    re.IGNORECASE,
+)
+
+
 def is_internship(listing: Listing) -> bool:
     return bool(re.search(r"\bintern(?:ship)?\b", listing.title, re.IGNORECASE)) or any(
         value.casefold()
@@ -71,6 +81,7 @@ def normalize_listing_requirements(listing: Listing) -> Listing:
     ):
         review = True
 
+    review_quotes = []
     years = set()
     required, preferred = [], []
     for line in re.split(r"[\n;]", text):
@@ -79,9 +90,9 @@ def normalize_listing_requirements(listing: Listing) -> Listing:
             continue
         # Academic level, related disciplines and legal work conditions are not
         # interpreted by the limited typed fields below; never silently ignore.
-        if ACADEMIC.search(line):
+        if ACADEMIC.search(PROTECTED_LIST.sub("", line)):
             review = True
-            quotes.append(line[:1200])
+            review_quotes.append("Eligibility clause: " + line[:500])
         optional = bool(
             re.search(
                 r"\b(?:preferred|bonus|nice\s+to\s+have|not\s+required)\b",
@@ -154,6 +165,7 @@ def normalize_listing_requirements(listing: Listing) -> Listing:
     updates["source_evidence"] = list(
         dict.fromkeys(
             [
+                *review_quotes,
                 *listing.source_evidence,
                 *("Requirement quote: " + quote for quote in quotes),
             ]

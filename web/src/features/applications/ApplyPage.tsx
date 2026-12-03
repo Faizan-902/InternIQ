@@ -166,10 +166,10 @@ export function ApplyPage() {
       </h1>
       <div className="apply-badges">
         <span className="apply-badge" data-color={eligible && verified ? 'green' : 'amber'}>
-          {opportunity.eligible} · {legitimacyLabel}
+          {opportunity.eligible === 'UNKNOWN' ? 'Eligibility needs review' : opportunity.eligible === 'INELIGIBLE' ? 'Ineligible' : 'Eligible'} · {legitimacyLabel}
         </span>
         <span className="apply-badge" data-color="blue">
-          {opportunity.scoreAvailable === false ? 'Needs review' : `${opportunity.matchScore}% match`}
+          {opportunity.scoreAvailable === false ? 'Unranked' : `${opportunity.matchScore}% match`}
         </span>
         {packet?.version && (
           <span className="apply-badge" data-color="blue">
@@ -187,7 +187,7 @@ export function ApplyPage() {
       )}
       <div className="apply-details">
         <section>
-          <h2>01 Verified eligibility</h2>
+          <h2>01 Eligibility check</h2>
           <details>
             <summary>
               {eligible ? (

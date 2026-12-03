@@ -137,10 +137,10 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
             ) : (
               <>
                 <span className="listing-status" data-eligible={item.eligible === 'ELIGIBLE'}>
-                  {item.eligible}
+                  {item.eligible === 'UNKNOWN' ? 'Eligibility needs review' : item.eligible === 'INELIGIBLE' ? 'Ineligible' : 'Eligible'}
                 </span>
                 <span className="listing-score">
-                  {item.scoreAvailable === false ? 'Needs review' : `${item.matchScore}% match`}
+                  {item.scoreAvailable === false ? 'Unranked' : `${item.matchScore}% match`}
                 </span>
               </>
             )}
@@ -207,7 +207,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
             </>
           ) : (
             <>
-              <div className="match-factors">
+              {details.scoreAvailable !== false && <div className="match-factors">
                 {(details.factorScores
                   ? Object.entries(details.factorScores).map(
                       ([key, score]) =>
@@ -232,17 +232,18 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
                     <strong>{score === null ? 'Unavailable' : `${score}%`}</strong>
                   </div>
                 ))}
-              </div>
+              </div>}
+              {!!details.matchedSkills?.length && <p>Confirmed skills: {details.matchedSkills.join(', ')}</p>}
               <p>
                 {details.missingSkills.length
                   ? `Skills explicitly marked absent: ${details.missingSkills.join(', ')}`
-                  : 'No required skills explicitly marked absent.'}
+                  : details.evidenceCoverage != null ? 'No required skills explicitly marked absent.' : null}
               </p>
               {!!details.unknownSkills?.length && <p>Unknown skill evidence: {details.unknownSkills.join(', ')}</p>}
               {details.evidenceCoverage != null && (
                 <p>Skill evidence coverage: {Math.round(details.evidenceCoverage * 100)}%</p>
               )}
-              {details.weightsVersion && (
+              {details.scoreAvailable !== false && details.weightsVersion && (
                 <p className="match-note">
                   {details.weightsVersion} · {details.semanticBackend || 'Semantic evidence unavailable'}
                   {details.embeddingRevision && ` · model revision ${details.embeddingRevision}`}
@@ -254,9 +255,9 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
                   role="status"
                 >
                   <p>
-                    <strong>Why this is {details.eligible}:</strong> {details.eligibilityReasons.slice(0, 2).join(' · ')}
+                    <strong>{details.eligible === 'INELIGIBLE' ? 'Eligibility decision' : 'What needs checking'}</strong> — {details.eligibilityReasons.join(' · ')}
                   </p>
-                  {portal && (
+                  {portal && details.eligibilityReasons.some(reason => /unspecified in profile|from the profile|candidate or listing branch/i.test(reason)) && (
                     <button type="button" className="text-action" onClick={() => setView('app-profile')}>
                       Review education / graduation year on Profile →
                     </button>
@@ -265,7 +266,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
               )}
               <details key={details.id}>
                 <summary>Eligibility and scoring details</summary>
-                {details.weightsUsed && (
+                {details.weightsUsed && Object.keys(details.weightsUsed).length > 0 && (
                   <p>
                     Effective weights:{' '}
                     {Object.entries(details.weightsUsed)
@@ -284,7 +285,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
               )}
               {details.source && details.source !== 'catalog' && (
                 <p className="match-note">
-                  Imported source: {details.source}
+                  Listing source: {details.source}
                   {details.sourceRecordId ? ` · Record: ${details.sourceRecordId}` : ''}
                   {details.retrievedAt ? ` · Retrieved: ${details.retrievedAt}` : ''}
                   {' · Source link recorded; confirm current availability and employer legitimacy.'}
@@ -312,7 +313,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
                   setView('app-apply');
                 }}
               >
-                Guided apply <ArrowUpRight size={13} aria-hidden="true" />
+                {canPrepare ? 'Guided apply' : 'Review posting'} <ArrowUpRight size={13} aria-hidden="true" />
               </button>
             </div>
           )}

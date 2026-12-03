@@ -133,3 +133,12 @@ def test_review_flag_and_quotes_survive_sqlite(tmp_path):
         restored.requirements_review_required
         and restored.source_evidence == item.source_evidence
     )
+
+
+def test_equal_opportunity_statement_is_not_an_authorization_requirement():
+    statement = "Equal opportunity regardless of race, age, citizenship, marital status."
+    item = normalize_listing_requirements(listing(statement))
+    result = check_eligibility(item, profile())
+    assert result.unknown_factors == ["Deadline is unspecified in listing"]
+    mixed = normalize_listing_requirements(listing(statement + " Work authorization is required."))
+    assert mixed.requirements_review_required
