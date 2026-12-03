@@ -4,7 +4,7 @@ import { deleteTrackerRecord, recordDecision, saveTrackerNotes } from '../../lib
 import { deadlineLabel, downloadResume, triggerTextDownload } from '../../lib/downloadResume';
 import { exportDeadlineIcs } from '../../lib/reminders';
 import { useAppStore } from '../../store/useAppStore';
-import type { ApplicationStatus, TrackerItem } from '../../types';
+import type { ApplicationStatus, TailoredPacket, TrackerItem } from '../../types';
 
 const statuses: ApplicationStatus[] = [
   'Saved',
@@ -47,10 +47,11 @@ function TrackerNotes({ item }: { item: TrackerItem }) {
 }
 
 export function TrackerPage() {
-  const { trackerItems, packets, profile, opportunities, selectOpportunity, setView } = useAppStore();
+  const { trackerItems, packets, profile, opportunities } = useAppStore();
   const [filter, setFilter] = useState<ApplicationStatus | 'All'>('All');
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
+  const [viewed, setViewed] = useState<{ item: TrackerItem; packet: TailoredPacket } | null>(null);
   const items = filter === 'All' ? trackerItems : trackerItems.filter((item) => item.status === filter);
 
   const icsAll = exportDeadlineIcs(
@@ -102,7 +103,6 @@ export function TrackerPage() {
           <tbody>
             {items.map((item) => {
               const packet = item.packetSnapshot ?? packets[item.opportunityId];
-              const listing = opportunities.find((option) => option.id === item.opportunityId);
               return (
                 <tr key={item.id}>
                   <th scope="row">
@@ -126,13 +126,10 @@ export function TrackerPage() {
                   </td>
                   <td>
                     <div className="tracker-actions">
-                      {listing && (
+                      {packet && (
                         <button
                           className="text-action"
-                          onClick={() => {
-                            selectOpportunity(listing);
-                            setView('app-apply');
-                          }}
+                          onClick={() => setViewed({ item, packet })}
                         >
                           View packet
                         </button>
@@ -162,6 +159,16 @@ export function TrackerPage() {
         {!items.length && <p className="listing-empty">No applications to show.</p>}
       </div>
       {notice && <p className="portal-toast" role="status">{notice}</p>}
+      {viewed && (
+        <Modal title="Saved application packet" onClose={() => setViewed(null)}>
+          <p>{viewed.item.company} · {viewed.item.role} · Recorded {viewed.item.timestamp}</p>
+          <p>This is a saved record. Check current eligibility and source availability before preparing another application.</p>
+          <h3>Tailored résumé bullets</h3>
+          <ul>{viewed.packet.tailoredBullets.map((bullet, index) => <li key={index}>{bullet}</li>)}</ul>
+          <label className="saved-packet-letter">Saved cover letter<textarea aria-label="Saved cover letter" readOnly rows={12} value={viewed.packet.coverLetter} /></label>
+          {viewed.packet.sourceVerification && <p className="match-note">Source evidence at review: {viewed.packet.sourceVerification.reason}</p>}
+        </Modal>
+      )}
       {pending && (
         <Modal title={pending.status ? 'Confirm status change' : 'Delete tracker entry'} onClose={() => setPending(null)}>
           <p>

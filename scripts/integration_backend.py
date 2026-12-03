@@ -42,6 +42,8 @@ if os.environ.get("INTERNIQ_TEST_STRICT_SOURCE_VERIFICATION") == "1":
 
     def checked_source(listing, **kwargs):
         def provider(request):
+            if request.url.host == "careers.interniq-fixture.example.com" and request.url.path == "/openings" and request.url.params.get("gh_jid") == "131":
+                return httpx.Response(200, text='<iframe src="https://boards.greenhouse.io/embed/job_app?for=interniq_test_fixture&amp;token=131"></iframe>', headers={"content-type": "text/html"})
             prefix = "/v1/boards/interniq_test_fixture/jobs/"
             if request.url.host != "boards-api.greenhouse.io" or not request.url.path.startswith(prefix):
                 raise RuntimeError("External provider access is forbidden by this fixture")

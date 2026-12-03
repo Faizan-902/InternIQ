@@ -12,6 +12,7 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import { userInfo } from 'node:os';
+import { parseEnv } from 'node:util';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -27,7 +28,19 @@ await mkdir(sockets);
 const children = [], logs = [];
 let pgStarted = false, pool, bridge;
 const checks = [];
-const verifySourceFreshness = process.argv.includes('--verify-source-freshness');
+const hostedMode = process.argv.includes('--hosted');
+const hostedSettings = {};
+if (hostedMode) {
+  const values = parseEnv(await readFile(path.join(root, '.env'), 'utf8'));
+  if (values.LLM_PROVIDER !== 'gemini' || !values.GEMINI_API_KEY || !values.LLM_MODEL) {
+    throw new Error('Hosted verification requires private Gemini configuration in the project .env');
+  }
+  for (const key of ['GEMINI_API_KEY', 'LLM_MODEL']) hostedSettings[key] = values[key];
+  Object.assign(hostedSettings, { LLM_PROVIDER: 'gemini', INTERNIQ_RUNTIME_MODE: 'production',
+    LLM_MAX_OUTPUT_TOKENS: '2400', LLM_TIMEOUT_SECONDS: '30' });
+}
+const verifyOps = process.argv.includes('--verify-ops');
+const verifySourceFreshness = process.argv.includes('--verify-source-freshness') || verifyOps;
 const verifyAts = process.argv.includes('--verify-ats') || verifySourceFreshness;
 let sourceRevision = 'initial';
 const atsRequests = [];
@@ -52,7 +65,8 @@ function command(program, args, env = safeEnv) {
 function child(program, args, env, name) {
   const log = createWriteStream(path.join(scratch, `${name}-${logs.length}.log`));
   logs.push(log);
-  const processHandle = spawn(program, args, { env, cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  const engine = name.startsWith('backend') || name.includes('worker');
+  const processHandle = spawn(program, args, { env: hostedMode && engine ? { ...env, ...hostedSettings } : env, cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   processHandle.stdout.pipe(log, { end: false }); processHandle.stderr.pipe(log, { end: false });
   children.push(processHandle);
   return processHandle;
@@ -85,7 +99,7 @@ try {
       atsRequests.push(atsId);
       const status = { 503: 503, 429: 429, 404: 404 }[atsId] || 200;
       const body = atsId === '124' ? {} : { id: Number(atsId), title: 'Synthetic Verification Intern',
-        absolute_url: `https://job-boards.greenhouse.io/interniq_test_fixture/jobs/${atsId}`,
+        absolute_url: atsId === '131' ? 'https://careers.interniq-fixture.example.com/openings?gh_jid=131' : atsId === '130' ? 'https://careers.example.com/internships/130?gh_jid=130' : `https://job-boards.greenhouse.io/interniq_test_fixture/jobs/${atsId}`,
         company_name: 'Synthetic Employer', content: 'Synthetic fixture, no live vacancy', location: { name: 'Remote' },
         application_deadline: new Date(Date.now() + 10 * 86400_000).toISOString().slice(0, 10), metadata: { sourceRevision } };
       response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body)); return;
@@ -154,6 +168,24 @@ try {
   const token = cookie.slice(cookie.indexOf('=') + 1);
   const owner = createHash('sha256').update(token).digest('hex');
   checks.push('actual_Next_private_session_persisted_in_local_PostgreSQL');
+  if (verifyOps) {
+    const health = await fetch(frontend + '/api/health');
+    const body = await health.json();
+    assert.equal(health.status, 503, JSON.stringify(body));
+    assert.equal(body.ready, false); assert.equal(body.backend.worker_alive, false);
+    checks.push('frontend_propagates_backend_degradation_before_worker_start');
+    const storageChild = spawn(path.join(root, '.venv/bin/python'), ['scripts/verify_query_cache_storage.py'], { env: common, cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    children.push(storageChild);
+    let storageText = '', storageError = '';
+    storageChild.stdout.on('data', data => { storageText += data; });
+    storageChild.stderr.on('data', data => { storageError += data; });
+    const storageExit = await new Promise(resolve => storageChild.once('exit', resolve));
+    assert.equal(storageExit, 0, storageError.slice(-1500));
+    const storage = JSON.parse(storageText.trim());
+    assert.equal(storage.all_passed, true);
+    checks.push(...storage.checks);
+  }
+
   if (verifyAts) {
     const verify = (url, includeCookie = true, origin = frontend) => fetch(frontend + '/api/sources/check', {
       method: 'POST', headers: { Origin: origin, ...(includeCookie ? { Cookie: cookie } : {}), 'Content-Type': 'application/json' },
@@ -180,11 +212,11 @@ try {
 
   const docx = path.join(scratch, 'synthetic-resume.docx');
   command(path.join(root, '.venv/bin/python'), ['-c', "from docx import Document; import sys; d=Document(); d.add_heading('Engineering Fixture Student',0); d.add_paragraph('fixture@example.invalid'); d.add_paragraph('B.Tech Computer Science, Synthetic University, Graduation 2027'); d.add_paragraph('CGPA: 8.3/10'); d.add_paragraph('Skills: Python, SQL'); d.save(sys.argv[1])", docx], common);
-  const form = new FormData(); form.set('file', new File([await readFile(docx)], 'synthetic-resume.docx')); form.set('hosted_processing_consent', 'false');
+  const form = new FormData(); form.set('file', new File([await readFile(docx)], 'synthetic-resume.docx')); form.set('hosted_processing_consent', String(hostedMode));
   const uploaded = await fetch(frontend + '/api/profile/upload', { method: 'POST', headers: { Origin: frontend, Cookie: cookie }, body: form });
   let extracted = await uploaded.json();
   assert.equal(uploaded.status, 200, JSON.stringify(extracted));
-  assert.equal(extracted.extractionMetadata.backend, 'rules');
+  assert.equal(extracted.extractionMetadata.backend, hostedMode ? 'hosted_structured_extraction' : 'rules');
   assert.equal(extracted.profileConfirmed, false);
   assert.equal(extracted.institution, 'Synthetic University');
   const pdf = await PDFDocument.create();
@@ -196,6 +228,7 @@ try {
     ['Graduation 2027', 42, 626], ['CGPA: 8.3/10', 42, 598],
   ]) page.drawText(text, { x, y, font, size: 12 });
   const pdfForm = new FormData(); pdfForm.set('file', new File([await pdf.save()], 'synthetic-two-column-resume.pdf'));
+  pdfForm.set('hosted_processing_consent', String(hostedMode));
   const pdfResponse = await fetch(frontend + '/api/profile/upload', { method: 'POST', headers: { Origin: frontend, Cookie: cookie }, body: pdfForm });
   extracted = await pdfResponse.json();
   assert.equal(pdfResponse.status, 200, JSON.stringify(extracted));
@@ -230,6 +263,15 @@ try {
     headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: 0, snapshot }) });
   assert.equal(savedResponse.status, 200, await savedResponse.text());
   const worker = child(path.join(root, '.venv/bin/python'), ['scripts/integration_backend.py', '--worker'], common, 'worker');
+  if (verifyOps) {
+    await waitFor(async () => {
+      const response = await fetch(frontend + '/api/health');
+      const body = await response.json();
+      return response.status === 200 && body.ready === true && body.backend.worker_alive === true && body.hostedModelAccessVerified === false;
+    }, worker);
+    checks.push('frontend_observes_idle_worker_heartbeat_without_claiming_hosted_AI_acceptance');
+  }
+
   const runResponse = await fetch(frontend + '/api/agent/run', { method: 'POST',
     headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ profile, sources }),
     signal: AbortSignal.timeout(120000) });
@@ -241,6 +283,12 @@ try {
   assert.ok(review?.runId && Object.keys(review.packets || {}).length, runText.slice(-1200));
   const opportunityId = Object.keys(review.packets)[0];
   const packet = review.packets[opportunityId];
+  if (hostedMode) {
+    assert.equal(packet.generationMetadata?.backend, 'model');
+    assert.equal(packet.generationMetadata?.provider, 'gemini');
+    assert.equal(packet.generationMetadata?.fallback, false);
+    checks.push('actual_Gemini_DOCX_PDF_and_worker_draft_without_deterministic_fallback');
+  }
   assert.equal((await pool.query('SELECT count(*)::int AS count FROM tracker_events WHERE workspace_id=$1', [owner.slice(0, 32)])).rows[0].count, 0);
   checks.push('actual_Next_LangGraph_worker_rank_and_packet_pause_without_tracker_write');
   const edit = async text => {
@@ -347,10 +395,87 @@ try {
     assert.equal(result.trackerRecord.packetSnapshot.sourceVerification.status, 'matched');
     assert.equal((await pool.query('SELECT count(*)::int AS count FROM tracker_events WHERE workspace_id=$1', [owner.slice(0, 32)])).rows[0].count, 2);
     checks.push('fresh_source_baseline_requires_new_review_then_records_explicit_approval');
+
+    // Exercise saved opportunity -> source -> durable Python job, with no entry
+    // in snapshot.sources and no request to the arbitrary custom domain.
+    const customUrl = 'https://careers.example.com/internships/130?gh_jid=130';
+    const customOpportunity = { ...snapshot.selectedOpportunity, id: 'custom-source-fixture',
+      company: 'Synthetic Employer', role: 'Synthetic Verification Intern', description: freshSource.description,
+      deadlineDate: deadline,
+      source: 'greenhouse', sourceTarget: 'interniq_test_fixture', sourceRecordId: '130',
+      canonicalUrl: customUrl, applyUrl: customUrl };
+    const workspace = await (await fetch(frontend + '/api/workspace', { headers: { Cookie: cookie } })).json();
+    const savedCustom = await fetch(frontend + '/api/workspace', { method: 'PUT',
+      headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: workspace.revision, snapshot: { ...workspace.snapshot,
+        opportunities: [...workspace.snapshot.opportunities, customOpportunity] } }) });
+    assert.equal(savedCustom.status, 200, await savedCustom.text());
+    const checkedCustom = await fetch(frontend + '/api/sources/check', { method: 'POST',
+      headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: customUrl, source: 'greenhouse', sourceTarget: 'interniq_test_fixture', sourceRecordId: '130' }) });
+    const inspectedCustom = await checkedCustom.json();
+    assert.equal(checkedCustom.status, 200, JSON.stringify(inspectedCustom));
+    assert.equal(inspectedCustom.status, 'active', JSON.stringify(inspectedCustom));
+    assert.equal(inspectedCustom.employerIdentityVerified, false);
+    const customResponse = await fetch(frontend + '/api/agent/packet', { method: 'POST',
+      headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile, opportunityId: customOpportunity.id }), signal: AbortSignal.timeout(90000) });
+    const customText = await customResponse.text();
+    assert.equal(customResponse.status, 200, customText.slice(-1200));
+    const customEvents = customText.split('\n').filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5).trim()));
+    const customReview = customEvents.findLast(event => event.status === 'awaiting_approval');
+    assert.equal(customReview?.packets?.[customOpportunity.id]?.sourceVerification?.status, 'matched', customText.slice(-1200));
+    const customJob = await pool.query('SELECT input_json FROM workflow_jobs WHERE run_id=$1', [customReview.runId]);
+    assert.equal(JSON.parse(customJob.rows[0].input_json).listings[0].source_target, 'interniq_test_fixture');
+    assert.equal((await pool.query('SELECT count(*)::int AS count FROM tracker_events WHERE workspace_id=$1', [owner.slice(0, 32)])).rows[0].count, 2);
+    checks.push('custom_Greenhouse_URL_retains_board_provenance_through_saved_opportunity_and_durable_packet');
+
+    const corroborated = { ...freshSource, id: 'gh_interniq_test_fixture_131', sourceTarget: 'interniq_test_fixture',
+      sourceRecordId: '131', url: 'https://careers.interniq-fixture.example.com/openings?gh_jid=131' };
+    const before = await (await fetch(frontend + '/api/workspace', { headers: { Cookie: cookie } })).json();
+    const savedEvidence = await fetch(frontend + '/api/workspace', { method: 'PUT',
+      headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: before.revision, snapshot: { ...before.snapshot, sources: [...before.snapshot.sources, corroborated] } }) });
+    assert.equal(savedEvidence.status, 200, await savedEvidence.text());
+    const evidenceResponse = await fetch(frontend + '/api/agent/packet', { method: 'POST',
+      headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile, opportunityId: corroborated.id }), signal: AbortSignal.timeout(90000) });
+    const evidenceText = await evidenceResponse.text();
+    assert.equal(evidenceResponse.status, 200, evidenceText.slice(-1200));
+    const evidenceEvents = evidenceText.split('\n').filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5).trim()));
+    const evidenceReview = evidenceEvents.findLast(event => event.status === 'awaiting_approval');
+    const evidencePacket = evidenceReview?.packets?.[corroborated.id];
+    assert.equal(evidencePacket?.sourceVerification?.domainBindingVerified, true, evidenceText.slice(-1200));
+    assert.equal(evidencePacket.sourceVerification.employerIdentityVerified, false);
+    assert.ok(evidencePacket.sourceVerification.domainVerificationEvidence.length);
+    const editedEvidence = await fetch(`${frontend}/api/agent/runs/${evidenceReview.runId}/edit`, { method: 'POST',
+      headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ opportunityId: corroborated.id, tailoredBullets: evidencePacket.tailoredBullets, coverLetter: evidencePacket.coverLetter }) });
+    const editedPacket = await editedEvidence.json();
+    assert.equal(editedEvidence.status, 200, JSON.stringify(editedPacket));
+    assert.deepEqual(editedPacket.sourceVerification, evidencePacket.sourceVerification);
+    checks.push('qualified_posting_evidence_survives_Python_mapping_packet_seal_and_edit');
+    const approvedEvidence = await fetch(`${frontend}/api/agent/runs/${evidenceReview.runId}/resume`, { method: 'POST',
+      headers: { Origin: frontend, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ opportunityId: corroborated.id, packetVersion: editedPacket.version,
+        userDecision: 'approve', action: 'save_draft' }), signal: AbortSignal.timeout(90000) });
+    const evidenceResult = await approvedEvidence.json();
+    assert.equal(approvedEvidence.status, 200, JSON.stringify(evidenceResult));
+    assert.equal(evidenceResult.trackerRecord.packetSnapshot.sourceVerification.domainBindingVerified, true);
+    assert.equal(evidenceResult.trackerRecord.packetSnapshot.sourceVerification.employerIdentityVerified, false);
+    checks.push('approved_tracker_preserves_corroboration_without_employer_identity_claim');
   }
 
 
   await stop(worker);
+  if (verifyOps) {
+    await waitFor(async () => {
+      const response = await fetch(frontend + '/api/health');
+      const body = await response.json();
+      return response.status === 503 && body.ready === false && body.backend.worker_alive === false;
+    }, next);
+    checks.push('stopped_worker_degrades_website_readiness');
+  }
   // Test-only time advancement; production identity/expiry trigger is restored
   // in this same transaction before any application request resumes.
   await pool.query("BEGIN; ALTER TABLE interniq_workspaces DISABLE TRIGGER interniq_fixed_session_expiry; UPDATE interniq_workspaces SET expires_at=now()-interval '1 minute'; ALTER TABLE interniq_workspaces ENABLE TRIGGER interniq_fixed_session_expiry; COMMIT;");
@@ -369,10 +494,11 @@ try {
   assert.equal((await fetch(frontend + '/api/workspace', { headers: { Cookie: cookie } })).status, 401);
   checks.push('expired_browser_identity_cannot_restore_deleted_workspace');
   const receipt = { observed_at: new Date().toISOString(), all_passed: true, checks,
-    scope: 'Actual local built Next.js, Python HTTPS and PostgreSQL; test-only Neon transport bridge; synthetic data and explicit rules extraction; not hosted Neon/LLM acceptance',
+    scope: hostedMode ? 'Actual Gemini calls through local built Next.js, Python HTTPS, durable worker and disposable PostgreSQL; synthetic resumes/listings, test-only Neon bridge; not hosted deployment, live-job or participant acceptance' : 'Actual local built Next.js, Python HTTPS and PostgreSQL; test-only Neon transport bridge; synthetic data and explicit rules extraction; not hosted Neon/LLM acceptance',
+    actual_model: hostedMode ? packet.generationMetadata : undefined,
     provider_transport: verifyAts ? 'Exact synthetic ATS path redirected to local HTTP fixtures; not live source evidence' : 'No ATS fixtures enabled',
     scratch_directory: scratch, automatic_application_submission: false };
-  const output = path.join(root, 'docs/production-agent/evidence', verifySourceFreshness ? 'source-freshness-local.json' : verifyAts ? 'ats-local-verification.json' : 'combined-local-retention.json');
+  const output = path.join(root, 'docs/production-agent/evidence', hostedMode ? 'gemini-combined-local.json' : verifyOps ? 'operations-readiness-local.json' : verifySourceFreshness ? 'source-freshness-local.json' : verifyAts ? 'ats-local-verification.json' : 'combined-local-retention.json');
   await writeFile(output, JSON.stringify(receipt, null, 2) + '\n');
   console.log(JSON.stringify({ all_passed: true, checks: checks.length, receipt: output }));
   if (process.argv.includes('--inspect')) {

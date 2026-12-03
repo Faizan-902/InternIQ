@@ -64,7 +64,7 @@ export function extractMinGpa(text: string): { minGpa?: number; gpaScale?: numbe
   );
   if (!m) return {};
   const val = Number(m[1]);
-  const scale = m[2] ? Number(m[2]) : val > 4 && val <= 10 ? 10 : undefined;
+  const scale = m[2] ? Number(m[2]) : undefined;
   if (!Number.isFinite(val) || val <= 0 || val > 10) return {};
-  return scale ? { minGpa: val, gpaScale: scale } : {};
+  return { minGpa: val, ...(scale ? { gpaScale: scale } : {}) };
 }

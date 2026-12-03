@@ -48,6 +48,7 @@ export function ApplyPage() {
           url: opportunity.canonicalUrl || opportunity.applyUrl,
           source: opportunity.source,
           sourceRecordId: opportunity.sourceRecordId,
+          sourceTarget: opportunity.sourceTarget,
         }),
       });
       if (!res.ok) throw new Error('Listing availability could not be checked. Retry later.');
@@ -363,7 +364,17 @@ export function ApplyPage() {
         </p>
       )}
       {packet?.sourceVerification && (
-        <p className="match-note">Source check: {packet.sourceVerification.reason} · {packet.sourceVerification.checkedAt}</p>
+        <div className="match-note">
+          <p>Source check: {packet.sourceVerification.reason} · {packet.sourceVerification.checkedAt}</p>
+          {packet.sourceVerification.domainBindingVerified && <p>The careers page links back to this ATS posting. Employer identity remains unverified.</p>}
+          {!!packet.sourceVerification.domainVerificationEvidence?.length && (
+            <details>
+              <summary>Source observations</summary>
+              <ul>{packet.sourceVerification.domainVerificationEvidence.map((item, index) => <li key={index}>{item}</li>)}</ul>
+            </details>
+          )}
+          {packet.sourceVerification.resolvedCanonicalUrl && <p><a href={packet.sourceVerification.resolvedCanonicalUrl} target="_blank" rel="noopener noreferrer">Review the source-provided posting</a></p>}
+        </div>
       )}
       {message && (
         <div className="portal-toast" role="status">

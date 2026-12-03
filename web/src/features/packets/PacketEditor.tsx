@@ -210,7 +210,7 @@ export function PacketEditor({ modal = false, onClose }: { modal?: boolean; onCl
             </button>
             <button
               className="pill pill--light"
-              disabled={working || !letter.trim() || opportunity.scamSignal || opportunity.eligible !== 'ELIGIBLE'}
+              disabled={working || !letter.trim() || existing?.profileFactsVerified === false || opportunity.scamSignal || opportunity.eligible !== 'ELIGIBLE'}
               onClick={() => void save(true)}
             >
               {working ? 'Verifying…' : 'Approve & record'}

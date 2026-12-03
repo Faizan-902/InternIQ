@@ -11,6 +11,7 @@ import { reviewRun } from '../../../server/workflow/review';
 import { getPythonBackendUrl, getWorkspaceContext, readBackendJson } from '../../../server/workflow/client';
 import { streamPythonGraph, streamVerificationDiscovery } from '../../../server/workflow/stream';
 import type { StudentProfile } from '../../../types';
+import { backendReadiness } from '../../../server/readiness';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,17 +50,19 @@ export async function GET(request: Request, { params }: Context) {
   if (path === 'health') {
     if (!pythonUrl) {
       return Response.json({
-        status: 'healthy',
+        status: 'unconfigured',
+        ready: false,
         engine: 'Python ranker_v2 and claim verifier',
         verificationConfigured: Boolean(process.env.INTERNIQ_ENGINE_URL && process.env.INTERNIQ_ENGINE_SECRET),
-      });
+      }, { status: 503 });
     }
     try {
-      const res = await fetch(`${pythonUrl}/api/health`, { signal: AbortSignal.timeout(5_000) });
+      const res = await fetch(`${pythonUrl}/api/health?strict=true`, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5_000) });
       const data = await res.json().catch(() => null);
+      const ready = backendReadiness(res.ok, data);
       return Response.json(
-        { status: res.ok ? 'healthy' : 'degraded', engine: 'InternIQ Python LangGraph', backend: data },
-        { status: res.ok ? 200 : 503 },
+        { status: ready ? 'healthy' : 'degraded', ready, readinessScope: 'runtime_and_configuration', hostedModelAccessVerified: false, engine: 'InternIQ Python LangGraph', backend: data },
+        { status: ready ? 200 : 503 },
       );
     } catch {
       return Response.json({ status: 'degraded', engine: 'InternIQ Python LangGraph', detail: 'Backend unreachable' }, { status: 503 });
@@ -156,6 +159,7 @@ export async function POST(request: Request, { params }: Context) {
           url: z.string().min(1).max(4000),
           source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive']).optional(),
           sourceRecordId: z.string().max(160).optional(),
+          sourceTarget: z.string().max(80).regex(/^[a-zA-Z0-9_-]+$/).optional(),
         })
         .parse(await readJson(request, 50_000));
       return Response.json(await revalidateLiveListing(input));

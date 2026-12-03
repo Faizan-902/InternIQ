@@ -4,8 +4,12 @@ export function Modal({ title, children, onClose, drawer = false }: { title: str
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      element?.close();
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
   return (
     <dialog ref={dialog} className={`portal-modal${drawer ? ' portal-modal--drawer' : ''}`} aria-label={title}

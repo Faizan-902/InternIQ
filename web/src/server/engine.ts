@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isIP } from 'node:net';
 import type { InternshipOpportunity, ListingSource, StudentProfile, TailoredPacket } from '../types';
 
 const text = z.string().max(16000);
@@ -15,7 +16,8 @@ export const opportunitySchema = z.object({
   weightsVersion: text.optional(), semanticBackend: text.nullable().optional(), embeddingRevision: text.nullable().optional(),
   deadline: text, deadlineDate: text.nullable().optional(), applyUrl: text, portalVerified: z.boolean(),
   sourceChecked: z.boolean().optional(), employerLegitimacyGuaranteed: z.boolean().optional(),
-  sourceRecordId: z.string().max(160).optional(), canonicalUrl: text.optional(), retrievedAt: z.string().max(160).nullish().transform(value => value ?? undefined),
+  sourceRecordId: z.string().max(160).optional(), sourceTarget: z.string().max(80).regex(/^[a-zA-Z0-9_-]+$/).optional(), canonicalUrl: text.optional(), retrievedAt: z.string().max(160).nullish().transform(value => value ?? undefined),
+  requirementsReviewRequired: z.boolean().optional(),
   description: text.optional(), source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive']).optional(), evidence: words.optional(),
 });
 export const tailoredPacketSchema = z.object({
@@ -27,6 +29,14 @@ export const tailoredPacketSchema = z.object({
   sourceVerification: z.object({
     status: z.enum(['matched', 'changed', 'unknown', 'manual_unverified']), reason: z.string().max(1000),
     checkedAt: z.string().datetime({ offset: true }), employerIdentityVerified: z.literal(false),
+    domainBindingVerified: z.boolean().optional(),
+    domainVerificationEvidence: z.array(z.string().max(1000)).max(10).optional(),
+    resolvedCanonicalUrl: z.string().max(4000).url().refine(value => {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      return url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+        !isIP(host.replace(/^\[|\]$/g, '')) && host.includes('.') && !/\.(local|localhost|internal|test|invalid)$/.test(host);
+    }).optional(),
   }).optional(),
   claims: z.array(z.object({ claim_text: text, status: text, supporting_fact_ids: words }).passthrough()).max(200).optional(),
 });

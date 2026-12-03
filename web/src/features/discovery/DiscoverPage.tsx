@@ -287,7 +287,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
                   Imported source: {details.source}
                   {details.sourceRecordId ? ` · Record: ${details.sourceRecordId}` : ''}
                   {details.retrievedAt ? ` · Retrieved: ${details.retrievedAt}` : ''}
-                  {' · Checked source; employer legitimacy is not guaranteed.'}
+                  {' · Source link recorded; confirm current availability and employer legitimacy.'}
                 </p>
               )}
             </>

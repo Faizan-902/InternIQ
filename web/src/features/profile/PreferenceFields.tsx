@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 
 export function PreferenceFields({ disabled }: { disabled: boolean }) {
   const { profile, updateProfile } = useAppStore();
   const [custom, setCustom] = useState('');
   const [addingCustom, setAddingCustom] = useState(false);
+  const [roleText, setRoleText] = useState(profile.rolesPreference.join(', '));
+  useEffect(() => setRoleText(profile.rolesPreference.join(', ')), [profile.rolesPreference]);
   const groups = [
     { values: ['SDE Intern', 'AI / ML Intern'], field: 'rolesPreference' },
     { values: ['Bengaluru', 'Remote'], field: 'locationsPreference' },
@@ -17,6 +19,17 @@ export function PreferenceFields({ disabled }: { disabled: boolean }) {
   return (
     <fieldset className="profile-preferences" disabled={disabled}>
       <legend>Career goals, preferences &amp; hard constraints</legend>
+      <label className="profile-subsection">
+        Target roles (comma-separated)
+        <input
+          aria-label="Target roles"
+          maxLength={600}
+          value={roleText}
+          onChange={(event) => setRoleText(event.target.value)}
+          onBlur={() => updateProfile({ rolesPreference: [...new Set(roleText.split(',').map(role => role.trim().slice(0, 160)).filter(Boolean))].slice(0, 20) })}
+          placeholder="e.g. Python Intern, Data Analyst Intern"
+        />
+      </label>
       <label className="profile-subsection" style={{ marginBottom: 12 }}>
         Natural-language internship goal
         <input

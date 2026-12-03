@@ -243,6 +243,7 @@ export async function fetchGreenhouseBoard(
           canonicalUrl,
           source: 'greenhouse',
           sourceRecordId: idStr,
+          sourceTarget: token,
           retrievedAt: now,
           sourceEvidence: [
             `Live opening fetched from Greenhouse (${token}, record ${idStr}) at ${now}.`,
@@ -335,6 +336,7 @@ export async function fetchLeverSite(
       canonicalUrl,
       source: 'lever',
       sourceRecordId: job.id,
+      sourceTarget: site,
       retrievedAt,
       sourceEvidence: [
         `Live opening fetched from Lever (${site}, record ${job.id}) at ${retrievedAt}.`,
@@ -359,8 +361,10 @@ export async function revalidateLiveListing(input: {
   url: string;
   source?: ListingSource['source'];
   sourceRecordId?: string;
+  sourceTarget?: string;
 }) {
   const inspection = await inspectAtsListing(input.url, fetchJsonWithRetry, {
+    ...input,
     fetchHtml: probePublicHtml,
   });
   // Return only public verification evidence, not the provider's raw job body.

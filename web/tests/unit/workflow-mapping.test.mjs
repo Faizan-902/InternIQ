@@ -15,10 +15,22 @@ const { buildWorkflowPayload, buildOpportunitiesFromState, buildPacketsMap, deri
 test('source evidence preserves unknown/manual status and never asserts employer identity', () => {
   const evidence = { status: 'manual_unverified', reason: 'Manual import', checked_at: '2026-12-02T00:00:00Z', employer_identity_verified: false };
   assert.equal(mapSourceVerification(evidence).status, 'manual_unverified');
-  assert.equal(mapSourceVerification({ ...evidence, employer_identity_verified: true }), undefined);
+  assert.equal(mapSourceVerification({ ...evidence, employer_identity_verified: true }).employerIdentityVerified, false);
+  assert.match(mapSourceVerification({ ...evidence, employer_identity_verified: true }).reason, /not adopted/);
   assert.equal(mapSourceVerification({ ...evidence, checked_at: 'invalid' }), undefined);
   assert.equal(mapSourceVerification({ ...evidence, status: 'matched' }), undefined);
   assert.equal(mapSourceVerification({ ...evidence, status: 'matched', digest: 'a'.repeat(64) }).status, 'matched');
+});
+
+test('posting corroboration and resolved link survive mapping without becoming employer identity', () => {
+  const raw = { status: 'matched', reason: 'Synthetic ATS backlink', digest: 'a'.repeat(64), checked_at: '2026-12-03T00:00:00Z',
+    employer_identity_verified: false, domain_binding_verified: true,
+    domain_verification_evidence: ['Source-returned URL and exact posting backlink'], resolved_canonical_url: 'https://careers.example.com/job' };
+  const result = mapSourceVerification(raw);
+  assert.equal(result.domainBindingVerified, true);
+  assert.deepEqual(result.domainVerificationEvidence, raw.domain_verification_evidence);
+  assert.equal(result.resolvedCanonicalUrl, raw.resolved_canonical_url);
+  assert.equal(result.employerIdentityVerified, false);
 });
 
 test('display rounding cannot reorder close Python ranking scores', () => {
@@ -186,6 +198,7 @@ test('mergeDiscoveredListings preserves newly discovered Python listings with pr
       listing_id: 'gh-stripe-999',
       source_id: 'greenhouse',
       source_record_id: '999',
+      source_target: 'stripe',
       canonical_url: 'https://boards.greenhouse.io/stripe/jobs/999',
       title: 'Backend Intern',
       organization: 'Stripe',
@@ -198,4 +211,18 @@ test('mergeDiscoveredListings preserves newly discovered Python listings with pr
   assert.equal(merged[1].id, 'gh-stripe-999');
   assert.equal(merged[1].source, 'greenhouse');
   assert.equal(merged[1].sourceRecordId, '999');
+  assert.equal(merged[1].sourceTarget, 'stripe');
+  const [opportunity] = buildOpportunitiesFromState([merged[1]], {}, {}, {});
+  assert.equal(opportunity.sourceTarget, 'stripe');
+  assert.equal(buildWorkflowPayload(profile, [merged[1]], 'workspace').listings[0].source_target, 'stripe');
+});
+
+test('profile identity survives JSONB key ordering while binding facts and workspace', () => {
+  const original = { name: 'Synthetic', skills: ['Python'], profileConfirmed: true,
+    extractionMetadata: { provider: 'gemini', consent: { purpose: 'extraction', accepted: true } } };
+  const restored = { extractionMetadata: { consent: { accepted: true, purpose: 'extraction' }, provider: 'gemini' },
+    profileConfirmed: true, skills: ['Python'], name: 'Synthetic' };
+  assert.equal(deriveProfileId(original, 'workspace-a'), deriveProfileId(restored, 'workspace-a'));
+  assert.notEqual(deriveProfileId(original, 'workspace-a'), deriveProfileId(restored, 'workspace-b'));
+  assert.notEqual(deriveProfileId(original, 'workspace-a'), deriveProfileId({ ...restored, skills: ['Rust'] }, 'workspace-a'));
 });

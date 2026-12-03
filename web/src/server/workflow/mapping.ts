@@ -1,8 +1,19 @@
 import { createHash } from 'node:crypto';
+import { isIP } from 'node:net';
 import type { InternshipOpportunity, ListingSource, StudentProfile, TailoredPacket } from '../../types';
 
 export function deriveProfileId(profile: StudentProfile, workspaceId: string): string {
-  const basis = JSON.stringify([workspaceId, profile]);
+  // JSONB storage may reorder keys, including nested extraction/consent metadata.
+  // Bind every value and the workspace, without treating key order as a revision.
+  const canonical = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(canonical);
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, entry]) => [key, canonical(entry)]));
+    }
+    return value;
+  };
+  const basis = JSON.stringify([workspaceId, canonical(profile)]);
   return `stu_${createHash('sha256').update(basis).digest('hex').slice(0, 16)}`;
 }
 
@@ -78,10 +89,12 @@ export function buildWorkflowPayload(
     listing_id: item.id,
     source_id: item.source === 'catalog' ? 'manual_csv' : item.source,
     source_record_id: item.sourceRecordId || item.id,
+    source_target: item.sourceTarget,
     canonical_url: item.canonicalUrl || item.url,
     retrieved_at: item.retrievedAt,
     posting_date: item.postingDate,
     source_evidence: item.sourceEvidence ?? [],
+    requirements_review_required: item.requirementsReviewRequired ?? false,
     title: item.role,
     organization: item.company || 'Unverified employer',
     description: item.description,
@@ -201,6 +214,8 @@ export function buildOpportunitiesFromState(
         description: src.description,
         source: src.source,
         sourceRecordId: src.sourceRecordId || src.id,
+        sourceTarget: src.sourceTarget,
+        requirementsReviewRequired: src.requirementsReviewRequired,
         canonicalUrl: canonical,
         retrievedAt: src.retrievedAt,
         evidence: [
@@ -255,8 +270,10 @@ export function mergeDiscoveredListings(
       canonicalUrl,
       source,
       sourceRecordId: typeof item.source_record_id === 'string' ? item.source_record_id : id,
+      sourceTarget: typeof item.source_target === 'string' ? item.source_target : undefined,
       retrievedAt: typeof item.retrieved_at === 'string' ? item.retrieved_at : new Date().toISOString(),
       sourceEvidence: Array.isArray(item.source_evidence) ? item.source_evidence.map(String) : [],
+      requirementsReviewRequired: item.requirements_review_required === true,
     });
   }
   return Array.from(byId.values());
@@ -267,10 +284,25 @@ export function mapSourceVerification(value: unknown): TailoredPacket['sourceVer
   const item = value as RawRecord;
   if (!['matched', 'changed', 'unknown', 'manual_unverified'].includes(String(item.status)) ||
       typeof item.reason !== 'string' || typeof item.checked_at !== 'string' ||
-      !Number.isFinite(Date.parse(item.checked_at)) || item.employer_identity_verified !== false ||
+      !Number.isFinite(Date.parse(item.checked_at)) || typeof item.employer_identity_verified !== 'boolean' ||
       item.status === 'matched' && (typeof item.digest !== 'string' || !/^[a-f0-9]{64}$/.test(item.digest))) return undefined;
-  return { status: item.status as NonNullable<TailoredPacket['sourceVerification']>['status'],
-    reason: item.reason.slice(0, 1000), checkedAt: item.checked_at, employerIdentityVerified: false };
+  const result: NonNullable<TailoredPacket['sourceVerification']> = {
+    status: item.status as NonNullable<TailoredPacket['sourceVerification']>['status'],
+    reason: (item.reason + (item.employer_identity_verified ? ' Legacy employer-identity assertion is unverified and was not adopted.' : '')).slice(0, 1000),
+    checkedAt: item.checked_at, employerIdentityVerified: false,
+  };
+  if (typeof item.domain_binding_verified === 'boolean') result.domainBindingVerified = item.domain_binding_verified;
+  if (Array.isArray(item.domain_verification_evidence)) result.domainVerificationEvidence = item.domain_verification_evidence
+    .filter((value): value is string => typeof value === 'string').slice(0, 10).map(value => value.slice(0, 1000));
+  if (typeof item.resolved_canonical_url === 'string' && item.resolved_canonical_url.length <= 4000) {
+    try {
+      const url = new URL(item.resolved_canonical_url);
+      const host = url.hostname.toLowerCase();
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+          !isIP(host.replace(/^\[|\]$/g, '')) && host.includes('.') && !/\.(local|localhost|internal|test|invalid)$/.test(host)) result.resolvedCanonicalUrl = url.toString();
+    } catch { /* Invalid source metadata is not promoted to an application link. */ }
+  }
+  return result;
 }
 
 export function buildPacketsMap(

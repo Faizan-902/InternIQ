@@ -49,6 +49,8 @@ export interface InternshipOpportunity {
   description?: string;
   source?: ListingSource['source'];
   sourceRecordId?: string;
+  sourceTarget?: string;
+  requirementsReviewRequired?: boolean;
   canonicalUrl?: string;
   retrievedAt?: string;
   postingDate?: string | null;
@@ -120,6 +122,9 @@ export interface TailoredPacket {
     reason: string;
     checkedAt: string;
     employerIdentityVerified: false;
+    domainBindingVerified?: boolean;
+    domainVerificationEvidence?: string[];
+    resolvedCanonicalUrl?: string;
   };
   claims?: { claim_text: string; status: string; supporting_fact_ids: string[] }[];
 }
@@ -213,7 +218,9 @@ export interface ListingSource {
   url: string;
   source: 'catalog' | 'csv' | 'url' | 'greenhouse' | 'lever' | 'adzuna' | 'remotive';
   sourceRecordId?: string;
+  sourceTarget?: string;
   canonicalUrl?: string;
   retrievedAt?: string;
   sourceEvidence?: string[];
+  requirementsReviewRequired?: boolean;
 }

@@ -16,13 +16,15 @@ test('source evidence survives workspace packet validation and is bound into its
   const previous = process.env.INTERNIQ_ENGINE_SECRET;
   process.env.INTERNIQ_ENGINE_SECRET = 'synthetic-test-only-engine-secret-123456789';
   try {
-    const sourceVerification = { status: 'manual_unverified', reason: 'Source not checked', checkedAt: '2026-12-02T00:00:00Z', employerIdentityVerified: false };
+    const sourceVerification = { status: 'manual_unverified', reason: 'Source not checked', checkedAt: '2026-12-02T00:00:00Z', employerIdentityVerified: false,
+      domainBindingVerified: true, domainVerificationEvidence: ['Synthetic posting backlink'], resolvedCanonicalUrl: 'https://careers.example.com/job' };
     const raw = { opportunityId: 'one', tailoredBullets: ['Python'], coverLetter: 'Synthetic fixture', profileFactsVerified: true, approved: false, sourceVerification };
     const sealed = sealPacket('owner', {}, {}, raw);
     const saved = tailoredPacketSchema.parse(sealed);
     assert.deepEqual(saved.sourceVerification, sourceVerification);
     assert.equal(validPacketSeal('owner', {}, {}, saved), true);
     assert.equal(validPacketSeal('owner', {}, {}, { ...saved, sourceVerification: { ...sourceVerification, status: 'matched' } }), false);
+    assert.equal(validPacketSeal('owner', {}, {}, { ...saved, sourceVerification: { ...sourceVerification, domainBindingVerified: false } }), false);
     assert.throws(() => tailoredPacketSchema.parse({ ...sealed, sourceVerification: { ...sourceVerification, employerIdentityVerified: true } }));
   } finally {
     if (previous === undefined) delete process.env.INTERNIQ_ENGINE_SECRET;

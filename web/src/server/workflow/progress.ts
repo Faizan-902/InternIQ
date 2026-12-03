@@ -45,7 +45,7 @@ export function formatNodeMessage(node: string, payload: RawRecord): string {
     const count = Array.isArray(payload.listings) ? payload.listings.length : 0;
     const events = Array.isArray(payload.tool_events) ? payload.tool_events as RawRecord[] : [];
     const executed = events.slice(-3).map(event => `${event.provider}: ${event.query} → ${event.status} (${event.count} results)`).join('; ');
-    return `Fetched and deduplicated ${count} listings across configured sources.${executed ? ` ${executed}` : ''}`;
+    return `Source processing produced ${count} deduplicated listings, including any saved inputs.${executed ? ` ${executed}` : ''}`;
   }
   if (node === 'observe') {
     const ev = (payload.evaluation as RawRecord | undefined) ?? {};

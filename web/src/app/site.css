@@ -184,6 +184,8 @@ summary { cursor: pointer; font-weight: 520; padding-block: 4px; }
 .portal-modal header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
 .portal-modal p { margin-bottom: 16px; line-height: 1.6; }
 .packet-editor label { display: block; margin-block: 14px; line-height: 1.5; }
+.saved-packet-letter { display: grid; gap: 8px; margin-block: 16px; }
+.saved-packet-letter textarea { display: block; width: 100%; min-height: 16rem; resize: vertical; line-height: 1.6; }
 @media (max-width: 750px) {
   .topbar-inner { min-height: 61px; gap: 10px; }
   .nav-toggle { display: inline-flex; align-items: center; gap: 5px; color: inherit; background: transparent; border: 0; }

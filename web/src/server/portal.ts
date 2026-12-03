@@ -42,8 +42,9 @@ const sourceSchema = z.object({
   minGpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(100).optional(),
   stipend: z.number().nonnegative().optional(), workMode: z.enum(['remote', 'hybrid', 'on_site', 'unknown']).optional(),
   url: safeText, source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive']),
-  sourceRecordId: word.optional(), canonicalUrl: safeText.optional(), retrievedAt: word.optional(),
+  sourceRecordId: word.optional(), sourceTarget: z.string().max(80).regex(/^[a-zA-Z0-9_-]+$/).optional(), canonicalUrl: safeText.optional(), retrievedAt: word.optional(),
   sourceEvidence: z.array(safeText).max(20).optional(),
+  requirementsReviewRequired: z.boolean().optional(),
 });
 export const runSchema = z.object({ profile: profileSchema, sources: z.array(sourceSchema).max(120).default([]) });
 export const packetSchema = z.object({
@@ -93,6 +94,7 @@ export async function importSources(input: { url?: string; csv_text?: string; de
       url: url.href, canonicalUrl: job?.canonicalUrl ?? url.href,
       source: sourceKind,
       sourceRecordId: job?.sourceRecordId ?? createHash('sha256').update(url.href).digest('hex').slice(0, 12),
+      sourceTarget: job?.sourceTarget,
       retrievedAt,
       sourceEvidence: [
         `Source imported (${sourceKind}) at ${retrievedAt}; live availability unverified.`,
@@ -198,6 +200,8 @@ export function opportunityToListingSource(opp: InternshipOpportunity): ListingS
     canonicalUrl: opp.canonicalUrl || opp.applyUrl || '',
     source: opp.source ?? 'greenhouse',
     sourceRecordId: opp.sourceRecordId,
+    sourceTarget: opp.sourceTarget,
+    requirementsReviewRequired: opp.requirementsReviewRequired,
     retrievedAt: opp.retrievedAt,
     sourceEvidence: opp.evidence,
   };
