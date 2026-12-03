@@ -298,3 +298,4 @@ summary { cursor: pointer; font-weight: 520; padding-block: 4px; }
 .ranking-feedback form, .ranking-feedback label { display: grid; gap: .5rem; }
 .ranking-feedback form { margin-block: .75rem; gap: .75rem; }
 .ranking-feedback select, .ranking-feedback textarea { max-width: 100%; width: 100%; font: inherit; padding: .5rem; border: 1px solid var(--muted); border-radius: .25rem; color: inherit; background: var(--surface, white); }
+.match-details { min-width: 0; overflow-wrap: anywhere; }
