@@ -82,6 +82,8 @@ export function ProfilePage() {
     useAppStore.setState({
       profile: { ...INITIAL_PROFILE },
       packets: {},
+      opportunities: [],
+      opportunitiesRestored: false,
       activeRunId: null,
     });
   };

@@ -18,6 +18,7 @@ const filters = [
 export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const {
     opportunities,
+    opportunitiesRestored,
     profile,
     setOpportunities,
     selectedOpportunity,
@@ -146,6 +147,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
           {activeFilter === 'preferred' && ` Showing roles: ${targetRoles.join(', ')}.`}
         </p>
       )}
+      {portal && opportunitiesRestored && <p className="match-note" role="status">Showing saved discovery results with their original retrieval times. Refresh live sources to check for changes. Preparing or approving a packet still requires fresh server checks.</p>}
       <div className="discovery-list" aria-label="Internship listings" onMouseLeave={() => setPreviewOpportunity(null)}>
         {filtered.map((item) => (
           <button

@@ -40,6 +40,7 @@ interface AppState {
   previewOpportunity: InternshipOpportunity | null;
   showcaseOpportunity: InternshipOpportunity;
   opportunities: InternshipOpportunity[];
+  opportunitiesRestored: boolean;
   profile: StudentProfile;
   sources: ListingSource[];
   packets: Record<string, TailoredPacket>;
@@ -77,6 +78,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   previewOpportunity: null,
   showcaseOpportunity: EMPTY_OPPORTUNITY,
   opportunities: [],
+  opportunitiesRestored: false,
   profile: INITIAL_PROFILE,
   sources: [],
   packets: {},
@@ -108,7 +110,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       profileConfirmed: updates.profileConfirmed === true,
       factsConfirmed: updates.profileConfirmed === true,
     },
-    packets: {}, opportunities: [], activeRunId: null,
+    packets: {}, opportunities: [], opportunitiesRestored: false, activeRunId: null,
   })),
   confirmProfile: () => set((state) => ({
     profile: { ...state.profile, profileConfirmed: true, factsConfirmed: true },
@@ -129,6 +131,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   addAgentLog: (event) => set((state) => ({ agentLog: [...state.agentLog, event].slice(-40) })),
   setOpportunities: (opportunities) => set((state) => ({
     opportunities,
+    opportunitiesRestored: false,
     selectedOpportunity: opportunities.find((item) => item.id === state.selectedOpportunity.id) ?? opportunities[0] ?? state.selectedOpportunity,
   })),
   setEditorOpen: (editorOpen) => set({ editorOpen }),
@@ -137,4 +140,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
 export function workspaceSnapshot(state = useAppStore.getState()) {
   const { profile, sources, packets, trackerItems, opportunities, selectedOpportunity, activeRunId } = state;
   return { profile, sources, packets, trackerItems, opportunities, selectedOpportunity, ...(activeRunId ? { activeRunId } : {}) };
+}
+
+export function restoreWorkspaceSnapshot(snapshot: ReturnType<typeof workspaceSnapshot>) {
+  useAppStore.setState({ ...snapshot, opportunitiesRestored: snapshot.opportunities.length > 0 });
 }
