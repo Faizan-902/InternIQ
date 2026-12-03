@@ -45,6 +45,9 @@ test('résumé matches require relevant evidence and preferred location', () => 
   assert.deepEqual(matchesResume({ ...item, role: 'Marketing Intern' }, profile), []);
   assert.deepEqual(matchesResume({ ...item, location: 'Remote (US only)' }, profile), []);
   assert.deepEqual(matchesResume({ ...item, location: 'New York, NY' }, profile), []);
+  assert.deepEqual(matchesResume({ ...item, location: 'India', workMode: 'remote' }, profile), ['Node.js', 'SQL']);
+  assert.deepEqual(matchesResume({ ...item, location: 'United States', workMode: 'remote' }, profile), []);
+  assert.deepEqual(matchesResume({ ...item, location: 'India', workMode: 'onsite' }, profile), []);
   assert.deepEqual(matchesResume({ ...item, location: 'Remote' }, profile), ['Node.js', 'SQL']);
   assert.deepEqual(matchesResume({ ...item, availabilityStatus: 'closed' }, profile), []);
 });

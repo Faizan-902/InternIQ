@@ -39,6 +39,7 @@ const leverPostingSchema = z.array(
     id: z.string(),
     text: z.string(),
     hostedUrl: z.string().url().optional(),
+    workplaceType: z.enum(['remote', 'hybrid', 'onsite', 'unspecified']).catch('unspecified').optional(),
     createdAt: z.number().optional(),
     descriptionPlain: z.string().optional(),
     description: z.string().optional(),
@@ -316,6 +317,9 @@ export async function fetchLeverSite(
     const location = plainText(job.categories?.location ?? '').slice(0, 160) || 'Unspecified';
     const canonicalUrl = job.hostedUrl!;
     const gpa = extractMinGpa(description);
+    let workMode = detectWorkMode(location, description);
+    if (job.workplaceType === 'onsite') workMode = 'on_site';
+    if (job.workplaceType === 'remote' || job.workplaceType === 'hybrid') workMode = job.workplaceType;
     const postingDate = job.createdAt ? new Date(job.createdAt).toISOString().slice(0, 10) : null;
 
     return {
@@ -325,7 +329,7 @@ export async function fetchLeverSite(
       location,
       description: description || `${job.text} opening at ${companyName} (Lever).`,
       requiredSkills: extractSkillsFromText(description),
-      workMode: detectWorkMode(location, description),
+      workMode,
       eligibleYears: extractEligibleYears(description),
       branches: extractEligibleBranches(description),
       deadlineDate: extractExplicitDeadline(description),

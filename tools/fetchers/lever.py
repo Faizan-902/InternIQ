@@ -35,7 +35,7 @@ from tools.fetchers.errors import (
 from tools.fetchers.greenhouse import detect_work_mode, strip_html_tags
 from tools.fetchers.sources import get_source_register, is_target_permitted
 from tools.fetchers.url_safety import safe_stream_get_typed
-from tools.schemas import Listing
+from tools.schemas import Listing, WorkMode
 
 
 def posting_description(posting: dict[str, Any]) -> str:
@@ -167,7 +167,13 @@ class LeverConnector:
             locations = [loc_name.strip()] if loc_name.strip() else []
 
             commitment = str(categories.get("commitment", "") or "") if isinstance(categories, dict) else ""
-            work_mode = detect_work_mode(f"{plain_desc} {commitment}", loc_name)
+            work_mode = {
+                "remote": WorkMode.REMOTE,
+                "hybrid": WorkMode.HYBRID,
+                "onsite": WorkMode.ON_SITE,
+            }.get(str(posting.get("workplaceType", "")).casefold())
+            if work_mode is None:
+                work_mode = detect_work_mode(f"{plain_desc} {commitment}", loc_name)
             canonical_url = posting.get("hostedUrl")
             if not is_public_https_reference(canonical_url):
                 continue

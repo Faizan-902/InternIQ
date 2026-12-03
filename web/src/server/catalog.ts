@@ -117,7 +117,7 @@ export async function fetchLiveDiscovery(options?: {
       ]);
 
       const ghBoards = Array.from(new Set([...envGhBoards, ...simplify.greenhouseBoards])).slice(0, 8);
-      const leverSites = Array.from(new Set([...envLeverSites, ...simplify.leverSites])).slice(0, 4);
+      const leverSites = Array.from(new Set([...envLeverSites, ...simplify.leverSites])).slice(0, 8);
 
       const tasks = [
         ...ghBoards.map((token) => () => fetchGreenhouseBoard(token, { maxJobs: 8, signal: options?.signal })),

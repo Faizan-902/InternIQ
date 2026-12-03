@@ -289,6 +289,10 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
 
     newly_fetched: list[Listing] = []
     tool_events = list(state.tool_events)
+    checked_boards = {
+        (event.get("provider"), event.get("target_identifier"))
+        for event in tool_events if event.get("status") in {"ok", "empty"}
+    }
     budget_exhausted = False
 
     def fetch_target(source_id, target_identifier):
@@ -375,6 +379,9 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                     token = state.preference.constraints.get("greenhouse_tokens")
                 if token:
                     tokens = [token] if isinstance(token, str) else list(token)
+                    tokens = [tok for tok in tokens if ("greenhouse", tok) not in checked_boards]
+                    if not tokens:
+                        continue
                     count_for_source = 0
                     typed_statuses: list[str] = []
                     for tok in tokens:
@@ -414,6 +421,9 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                     site = state.preference.constraints.get("lever_sites")
                 if site:
                     sites = [site] if isinstance(site, str) else list(site)
+                    sites = [site for site in sites if ("lever", site) not in checked_boards]
+                    if not sites:
+                        continue
                     count_for_source = 0
                     typed_statuses = []
                     for s in sites:

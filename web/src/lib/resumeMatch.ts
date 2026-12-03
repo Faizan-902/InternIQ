@@ -10,8 +10,10 @@ function matchesPreferredLocation(item: InternshipOpportunity, preferences: read
   if (!preferred.length) return true;
   if (preferred.some(place => place !== 'remote' && location.includes(place))) return true;
   if (!preferred.includes('remote')) return false;
+  const prefersIndia = preferred.some(place => /\b(?:india|bengaluru)\b/.test(place));
   return /^(?:remote|worldwide|global|anywhere)$/.test(location)
-    || (item.workMode === 'remote' && /\b(?:worldwide|anywhere)\b/.test(location));
+    || (item.workMode === 'remote' && /\b(?:worldwide|anywhere)\b/.test(location))
+    || (item.workMode === 'remote' && prefersIndia && /^(?:remote[ ,–-]+)?india(?:[ ,–-]+remote)?$/.test(location));
 }
 
 export function matchesResume(item: InternshipOpportunity, profile: StudentProfile): string[] {
