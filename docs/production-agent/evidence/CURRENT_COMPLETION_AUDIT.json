@@ -49,13 +49,13 @@
     "Independent relevance labels for real listings",
     "Exploratory interviews and survey evidence",
     "Team confirmation of contribution and complete AI-use statements",
-    "Institutional report-length confirmation",
-    "Automatic daily scheduler observation and sustained hosting/provider reliability"
+    "Automatic daily scheduler observation and sustained hosting/provider reliability",
+    "Privacy review and confirmation of minimal revocation-metadata retention policy"
   ],
   "deployment": {
-    "id": "dpl_43hTyZqSEGUXGmM5EjeTLSbsNGrW",
+    "id": "dpl_3s4dgeK8STCRCsB212qwurz1Wwys",
     "state": "READY",
-    "runtime_commit": "07824db60fb3c22eadfeb77cef6bda770abeae34",
+    "runtime_commit": "2dbd56271838881dd9cede277078457a77d3b363",
     "production_url": "https://interniq-sigma.vercel.app"
   },
   "configured_model_fallback": {
@@ -115,13 +115,13 @@
   },
   "documentation_commit": "ee2282a",
   "remaining_software_review": [],
-  "ci_commit": "07824db",
+  "ci_commit": "2dbd562",
   "ci": {
-    "observed_at": "2026-12-03T17:06:06.042163+00:00",
-    "run_id": 47157871040,
-    "url": "https://github.com/Faizan-902/InternIQ/actions/runs/47157871040",
+    "observed_at": "2026-12-03T17:19:55.984031+00:00",
+    "run_id": 47160409025,
+    "url": "https://github.com/Faizan-902/InternIQ/actions/runs/47160409025",
     "event": "push",
-    "commit": "07824db60fb3c22eadfeb77cef6bda770abeae34",
+    "commit": "2dbd56271838881dd9cede277078457a77d3b363",
     "conclusion": "success",
     "os": "Ubuntu 24.04 native AMD64",
     "python": "3.11.15",
@@ -135,13 +135,13 @@
     "fixture_gates": "passed; full recovery remains 7/10, target not met",
     "production_secrets_used": false,
     "prior_workflow_failure": "Job-level runner context rejected before jobs; corrected to initialize paths inside a runner step.",
-    "previous_successful_run": 47156105711
+    "previous_successful_run": 47157871040
   },
   "dependency_audit": "dependency-audit-summary.json",
   "reproducibility_manifest": "final-integration-manifest.json",
   "ci_workflow": ".github/workflows/ci.yml",
   "ci_push_observed": true,
-  "latest_runtime_commit": "07824db",
+  "latest_runtime_commit": "2dbd562",
   "currency_safety": {
     "commit": "a01415b",
     "local_tests_passed": 576,
@@ -167,5 +167,23 @@
       "receipt": "production-acceptance-batched-erasure-text-workflow.json",
       "prior_startup_and_extraction_failures_preserved": true
     }
+  },
+  "privacy_notice": {
+    "receipt": "privacy-notice-browser.json",
+    "retained_metadata": "Pseudonymous closure and checkpoint-revocation identifiers; no automatic expiry policy; not profile/application content",
+    "privacy_review": "pending"
+  },
+  "hosted_extraction_followup": {
+    "website_probe": "hosted-extraction-provider-failure.json",
+    "direct_component_probe": "hosted-extraction-component-success.json",
+    "inference": "Intermittent failures observed; sustained availability unproven",
+    "validation_weakened": false
+  },
+  "final_report": {
+    "path": "deliverables/InternIQ_Final_Submission/InternIQ_Project_Report_3_Pages.pdf",
+    "pages": 3,
+    "requirement_source": "User supplied maximum 2\u20133 pages",
+    "visually_reviewed": true,
+    "editable_source": "InternIQ_Project_Report_3_Pages.html"
   }
 }

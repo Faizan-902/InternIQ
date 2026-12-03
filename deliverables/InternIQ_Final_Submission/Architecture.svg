@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="238" viewBox="0 0 660 238">
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7" fill="#354b65"/></marker></defs>
+<g font-family="Times New Roman,serif" font-size="13" fill="#142739" text-anchor="middle">
+<g fill="#f3f6fa" stroke="#6e8298"><rect x="10" y="10" width="135" height="58" rx="5"/><rect x="175" y="10" width="155" height="58" rx="5"/><rect x="360" y="10" width="280" height="58" rx="5"/></g>
+<text x="77" y="27" font-weight="bold">Student</text><text x="77" y="44" font-size="12">Review profile</text><text x="77" y="59" font-size="12">Approve packet</text>
+<text x="252" y="31" font-weight="bold">Next.js 15 portal</text><text x="252" y="50">Private browser workspace</text>
+<text x="500" y="29" font-weight="bold">Private FastAPI service and durable worker</text><text x="500" y="47">Python LangGraph agent; independent claim audit</text><text x="500" y="61" font-size="11">MiniLM / FAISS scoped cache; bounded execution</text>
+<g fill="#fafafa" stroke="#8a959f"><rect x="10" y="125" width="195" height="56" rx="5"/><rect x="225" y="125" width="160" height="56" rx="5"/><rect x="405" y="125" width="235" height="56" rx="5"/></g>
+<text x="107" y="145" font-weight="bold">Authorized read-only sources</text><text x="107" y="162" font-size="12">Greenhouse, Lever, Himalayas</text>
+<text x="305" y="145" font-weight="bold">Server-side Gemini</text><text x="305" y="162" font-size="12">Planning, drafts, preparation</text>
+<text x="522" y="145" font-weight="bold">Shared Neon PostgreSQL</text><text x="522" y="162" font-size="12">Profiles, queue, checkpoints and tracker</text>
+<rect x="10" y="199" width="630" height="32" rx="4" fill="#f3f6fa" stroke="#6e8298"/>
+<text x="325" y="219" font-size="12">Perceive → Plan → Act → Observe → Vet → Rank → Generate → Approve → Record</text>
+</g><g fill="none" stroke="#354b65" stroke-width="1.4" marker-end="url(#a)"><path d="M145 39H173"/><path d="M330 39H358"/><path d="M107 125V94H408V70"/><path d="M305 125V109H490V70"/><path d="M550 70V123"/><path d="M252 68V79H652V153H642" stroke-dasharray="4 3"/></g></svg>

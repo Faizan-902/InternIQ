@@ -1,0 +1,178 @@
+InternIQ: Agentic AI Internship Discovery
+and Application-Preparation Assistant
+S-VYASA University × Newton School of Technology
+Department of Computer Science & Engineering
+Course: Agentic AI (AI-IA), academic year 2026
+Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
+Instructors: Venkata Gopal E and Mahfooz Ali
+3 December 2026
+1. Problem Statement
+Students must reconcile fragmented internship listings, incomplete eligibility rules and application
+requirements. Simple keyword matching can mistake missing résumé evidence for a missing skill,
+while unchecked generated applications may introduce unsupported achievements. InternIQ combines
+live opportunity discovery, conservative eligibility checks, explainable ranking and evidence-
+grounded preparation. The expected reduction in student effort remains a hypothesis until measured
+with real participants.
+2. Architecture and Workflow
+The deployed Next.js portal connects to an authenticated Python FastAPI service and durable worker.
+LangGraph coordinates the workflow [1]; shared Neon storage preserves jobs, checkpoints and
+application records. Figure 1 shows the deployed design.
+Student
+Review profile
+Approve packet
+Next.js 15 portal
+Private browser workspace
+Private FastAPI service and durable worker
+Python LangGraph agent; independent claim audit
+MiniLM / FAISS scoped cache; bounded execution
+Authorized read-only sources
+Greenhouse, Lever, Himalayas
+Server-side Gemini
+Planning, drafts, preparation
+Shared Neon PostgreSQL
+Profiles, queue, checkpoints and tracker
+Perceive → Plan → Act → Observe → Vet → Rank → Generate → Approve → Record
+Figure 1. Deployed architecture and nine-stage agent workflow. Solid arrows indicate service/data dependencies; the
+dashed arrow shows portal access to shared storage. Applications are submitted manually.
+The agent plans source queries, retrieves authorized postings, observes failures and can re-plan within
+its budget. Eligibility has three states: eligible, ineligible and unknown. Clean unknown cases can
+receive relevance scores but require review; only eligible, risk-cleared opportunities enter packet
+generation. Edited drafts are independently audited against confirmed profile evidence before human
+approval and an idempotent tracker write.
+Implementation: Python 3.11, LangGraph, Pydantic, Gemini, SQLite for local use, Neon PostgreSQL online,
+pinned MiniLM embeddings, FAISS and Next.js 15. Streamlit remains the reference interface. Ranking uses
+proposed weights of 0.35 skills, 0.35 semantic fit, 0.20 preferences and 0.10 deadline urgency, renormalized over
+available factors. Unknown evidence is distinct from explicit absence. Sources are configured Greenhouse/Lever
+boards and Himalayas search; no LinkedIn, Glassdoor or AICTE collection is enabled.
+InternIQ — Team HumanBot
+1 / 3
+
+
+3. Guardrails, Exceptions and Failure Handling
+Control
+Implemented behavior and boundary
+Source and URL safety
+Read-only authorized endpoints; HTTPS allowlists, DNS/IP validation, pinned
+connections, redirect revalidation, timeouts and response-size bounds defend
+against server-side request forgery. No CAPTCHA bypass or unauthorized
+scraping.
+Eligibility and risk
+Expired/ineligible opportunities are excluded from the eligible application path.
+Missing dates, GPA scales or requirements remain unknown. A foreign-currency
+stipend cannot be compared with an INR hard minimum. Scam signals trigger
+warnings; they do not certify legitimacy.
+Grounding and approval
+Résumé values require supporting text; column headings are rejected as
+institutions. Untrusted page/document instructions are treated as data.
+Unsupported edited claims block approval. Fresh eligibility checks, expiry and
+ownership checks protect approval; replay cannot create duplicate tracker records.
+Bounded execution
+At most three re-plans, 15 tool calls and 50,000 tokens; hosted active execution is
+bounded at 90 seconds. Model calls have bounded retry/fallback. Empty sources,
+exhausted budgets and expired approval produce explicit no-write stops rather
+than invented jobs or silent success.
+Privacy and deletion
+Private workspace isolation and 30-day content retention; original résumé files are
+not retained. Content/checkpoint erasure is distinct from eventual per-instance
+cache cleanup. Minimal closure/revocation identifiers remain to reject late writes;
+downloaded copies and provider backups have external deletion limits.
+4. Test Set Coverage and Evaluation Protocol
+Set or suite
+Composition and scenarios
+Regression suites
+578 Python tests and 78 frontend tests: parsing, evidence semantics, tools,
+ranking, workflow state, privacy, UI/server contracts and failures [2].
+Eligibility and ranking
+42 authored eligibility cases: 24 eligible, 16 ineligible and two unknown. A
+separate 48-listing, four-query challenge covers ML, backend, frontend and
+data science, including hard negatives [3].
+Claims and workflow
+100 final assertions across ten drafts; two unsupported positive controls.
+Twenty scripted end-to-end tasks and ten injected faults cover malformed
+output, provider/source failure, prompt injection, budget exhaustion, rejection,
+expiry and replay [3].
+Hosted acceptance
+22 actual Vercel/Gemini/Neon checks using synthetic applicants and supplied
+test opportunities: normal text parsing, AI generation, editing, approval,
+isolation, preparation, retention and deletion [4].
+Labels were authored for software fixtures, not independently reviewed student judgments. Ranking is compared
+with keyword/rules and embedding-only baselines. P@10 uses ten results as its denominator; shorter lists require a
+separately reported P@k. Raw counts and eligibility classes are retained. Reference-date fixtures are distinct from
+live source freshness; these samples do not establish population-level accuracy or student time savings.
+Evaluation scope and remaining work. InternIQ implements a bounded, human-approved workflow with live
+retrieval and claim-audited preparation. Real pilot timings, independent labels and privacy review remain pending.
+Optional hosted extraction has both failures and a successful component check; sustained availability is unproven.
+Proposed targets remain: ≥60% time reduction, P@10 ≥0.70, eligibility ≥90%, zero unsupported claims, task
+completion ≥85% and full recovery ≥90%.
+InternIQ — Team HumanBot
+2 / 3
+
+
+5. Evaluation Results and Metrics
+Executed software evidence is shown below [2]–[4]. All student-benefit and generalization targets remain proposed.
+Metric
+Measured result
+Interpretation
+Regression and build
+578/578 Python;
+78/78 frontend
+Native Linux CI also passed typecheck, lint,
+production build and npm audit.
+Eligibility accuracy
+42/42 (100%)
+Confusion-matrix diagonal: 24 eligible, 16
+ineligible, two unknown; all off-diagonal
+counts zero.
+False-eligible outcomes
+0/24 predicted eligible;
+0/16 actual ineligible
+False-eligible share and false-positive rate,
+respectively. Unknown-to-eligible errors:
+0/2.
+Four-query macro P@10
+Hybrid 1.00;
+keywords 1.00;
+embeddings 0.95
+Authored challenge labels; improvement
+over keywords is not established.
+Final unsupported claims
+0/100 assertions
+Ten drafts audited; 2/2 deliberately
+unsupported controls rejected.
+Task completion
+20/20 (100%)
+Scripted synthetic tasks; not participant
+completion measurements.
+Full failure recovery
+7/10 (70%);
+3/10 safe escalations
+Recovery alone misses the proposed 90%
+target. All ten faults were handled safely
+under the protocol.
+Hosted workflow
+22/22 checks
+Actual Gemini generation; both test
+workspaces deleted via HTTP 200 in 1.158s
+and 0.859s.
+6. Team Contributions and Responsibilities
+Member
+Repository-recorded contribution and responsibility [5]
+Samriddhi Raj
+Agent/workflow and portal integration; multi-host query cache,
+readiness/telemetry, distinct-goal planning and application-lifecycle verification.
+Sadiqua Parween
+Data, parsing and privacy; experience extraction/layout checks, source-access
+documentation, retention scheduling and Neon expiry/cascade verification.
+Mohd Faizan Khan
+Eligibility/ranking, verification and evaluation; conservative evidence rules,
+feedback integration, failure analysis, deletion batching and final hosted
+verification.
+Attribution follows Git authorship and recorded responsibilities, not an independent authorship audit. OpenAI Codex
+assisted integration, testing and report preparation; members must confirm their full AI-use statements.
+References and verification records
+[1] LangChain, LangGraph overview. [2] HumanBot, executed Linux CI, 3 Dec. 2026.
+[3] HumanBot, authored-fixture evaluation and raw counts. [4] HumanBot, hosted acceptance receipt.
+[5] HumanBot, repository contribution history; representative commits: 41d5a23, eeb983b, aa26b5b, 6b7f5e1, a01415b, 07824db
+and 2dbd562.
+InternIQ — Team HumanBot
+3 / 3

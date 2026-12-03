@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "metadata": {
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "prompt_version": "interniq-hosted-evidence-v1",
+    "model_calls": 1,
+    "input_tokens": 260,
+    "output_tokens": 344,
+    "tool_calls": 0,
+    "strategy": "hosted_structured_generation",
+    "last_http_status": 200,
+    "actual_model": "gemini-2.5-flash",
+    "extraction_prompt_version": "resume-quoted-extraction-v1",
+    "document_sha256": "c8a92ad60ace34127f15cc009529c9a54a5ce84063643cdf466f7b228388ac57",
+    "raw_file_retained": false,
+    "backend": "hosted_structured_extraction",
+    "consent": {
+      "purpose": "hosted_resume_profile_extraction",
+      "accepted": true,
+      "recorded_at": "2026-12-03T17:13:47.439555+00:00"
+    }
+  },
+  "http_calls": [
+    {
+      "http_status": 200
+    }
+  ],
+  "scope": "Direct local-to-Gemini component check using the configured production provider and synthetic DOCX; not website end-to-end acceptance",
+  "limitation": "One successful quote-verified extraction; does not prove sustained availability or erase deployed failures"
+}

@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-03T17:12:21.348950+00:00",
+  "status": "failed",
+  "scope": "Strict actual website hosted-extraction probe; synthetic DOCX, no job submission; provider fallback surfaced",
+  "checks": [
+    "production_strict_readiness_observes_Neon_checkpoints_and_daemon",
+    "unauthenticated_retention_rejected",
+    "private_session_cookie_security_attributes",
+    "production_session_persisted_in_real_Neon"
+  ],
+  "cleanup": [
+    {
+      "deleted": true,
+      "http_status": 200,
+      "elapsed_seconds": 1.203
+    }
+  ],
+  "resume_mode": "hosted",
+  "extraction": {
+    "backend": "document_text_rules",
+    "fallback": true,
+    "reason": "model_provider_unavailable"
+  },
+  "stage": "consented_extraction",
+  "http_status": 200,
+  "failure": "actual_Gemini_DOCX_extraction_requires_user_confirmation"
+}

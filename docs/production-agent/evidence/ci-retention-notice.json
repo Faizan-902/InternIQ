@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-12-03T17:19:55.984031+00:00",
+  "run_id": 47160409025,
+  "url": "https://github.com/Faizan-902/InternIQ/actions/runs/47160409025",
+  "event": "push",
+  "commit": "2dbd56271838881dd9cede277078457a77d3b363",
+  "conclusion": "success",
+  "os": "Ubuntu 24.04 native AMD64",
+  "python": "3.11.15",
+  "python_tests_passed": 578,
+  "frontend_tests_passed": 78,
+  "node": "22",
+  "typecheck": "passed",
+  "lint": "passed",
+  "production_build": "passed",
+  "npm_audit_vulnerabilities": 0,
+  "fixture_gates": "passed; full recovery remains 7/10, target not met",
+  "production_secrets_used": false,
+  "prior_workflow_failure": "Job-level runner context rejected before jobs; corrected to initialize paths inside a runner step.",
+  "previous_successful_run": 47157871040
+}

@@ -1,0 +1,21 @@
+{
+  "scope": "Actual deployed privacy notice; disposable empty workspace; no resume upload or model calls",
+  "checks": [
+    "retained_revocation_metadata_disclosed",
+    "delete_action_describes_content_erasure",
+    "desktop_and_mobile_no_horizontal_overflow"
+  ],
+  "cleanupAttempts": [
+    200
+  ],
+  "status": "passed",
+  "runtime_commit": "2dbd56271838881dd9cede277078457a77d3b363",
+  "deployment_id": "dpl_3s4dgeK8STCRCsB212qwurz1Wwys",
+  "retained_metadata_validation": {
+    "closed_guard_row_retained": true,
+    "closure_status": "deleted",
+    "frontend_snapshot_remaining": 0,
+    "profile_records_remaining": 0,
+    "scope": "Own disposable empty browser workspace; does not replace populated erasure tests"
+  }
+}

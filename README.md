@@ -23,7 +23,7 @@ Discovery reads ten configured Greenhouse and Lever employer boards plus authori
 
 See [current verification](docs/production-agent/CURRENT_STATUS.md), [hosted release evidence](docs/production-agent/HOSTED_RELEASE.md) and [deployment operations](deployment/README.md). Real participant timings, independently reviewed relevance labels, team contribution confirmation and complete individual AI-use statements remain outstanding academic evidence. The 90% recovery target is not established by the authored-fixture protocol's 7/10 full recoveries.
 
-Current submission files: [updated report](deliverables/InternIQ_Team_Completion_Output/InternIQ_Report_Updated.pdf), [updated presentation](deliverables/InternIQ_Team_Completion_Output/InternIQ_Presentation_Updated.pdf) and [editable sources](deliverables/InternIQ_Team_Completion_Output/InternIQ_Updated_Documents_and_Sources.zip). Original proposal PDFs remain historical design records.
+Current submission: [three-page project report](deliverables/InternIQ_Final_Submission/InternIQ_Project_Report_3_Pages.pdf), [editable report](deliverables/InternIQ_Final_Submission/InternIQ_Project_Report_3_Pages.html) and [source bundle](deliverables/InternIQ_Final_Submission/InternIQ_Final_Submission.zip). This follows the supplied maximum 2–3-page requirement. The [presentation](deliverables/InternIQ_Team_Completion_Output/InternIQ_Presentation_Updated.pdf) and earlier report/proposal files remain preserved.
 
 Start local services with `.venv/bin/python scripts/run_local.py` using Node 22; see [local startup](docs/production-agent/LOCAL_START.md). Private environment files and original personal PDFs are excluded from Git and deployment uploads.
 
