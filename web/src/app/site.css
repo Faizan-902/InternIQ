@@ -234,6 +234,7 @@ summary { cursor: pointer; font-weight: 520; padding-block: 4px; }
 .demo-factors meter::-webkit-meter-optimum-value {background:#ea6946;}
 .pill,.discovery-filter button {border-radius:99px;background:transparent;}
 .pill--light,.pill[aria-pressed=true],.discovery-filter button[aria-pressed=true] {background:#151514;color:var(--cream);}
+.pill--light:hover,.pill[aria-pressed=true]:hover {background:#292926;color:var(--cream);}
 .workspace :is(input:not([type=file]),textarea,select),.portal-modal textarea {background:#fffdf8;}
 .workspace h1 em {font:inherit;}
 .discovery-row {padding:16px 18px;}
