@@ -1,0 +1,11 @@
+{
+  "observed_at": "2026-12-03T08:49:58.900368+00:00",
+  "image_size_bytes": 687960817,
+  "image_id": "sha256:f3c5b43511f9cef39c9560d60979d5bd1e084fc7300fae15717b9d057ae8b831",
+  "architecture": "amd64",
+  "user": "interniq",
+  "network": "none",
+  "scope": "Local Docker execution, not hosted deployment or live AI acceptance",
+  "all_passed": true,
+  "pytest_exit_code": 0
+}

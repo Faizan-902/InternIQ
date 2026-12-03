@@ -45,3 +45,16 @@ presence. Manual CSV/URL inputs remain explicitly unverified; unsupported live
 aggregator/original-link resolution remains pending and cannot bypass the live-source
 gate by claiming a verified source. Development fixtures may inject the verifier;
 production has no flag that disables this requirement.
+
+## Shared provider reservations and readiness correction
+
+Daily provider quota and minimum request interval must be accepted or rejected in
+one conditional database UPSERT on a provider-keyed ledger. Carry forward existing
+quota/interval usage before switching; reject invalid limits and backward clocks.
+Rejected reservations must not consume quota or advance the interval. SQLite and
+PostgreSQL must enforce the same rules under concurrent independent instances.
+
+Health reporting must propagate actual backend readiness, distinguish configured
+provider access from a successful live completion, and observe worker heartbeats
+rather than treating an inline-worker flag or the transient graph-writer lease as
+proof that a worker is alive. No health probe sends profile data or paid model calls.

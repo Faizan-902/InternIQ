@@ -1,0 +1,63 @@
+{
+  "observed_at": "2026-12-03T03:58:58.718475+00:00",
+  "data": "synthetic_only",
+  "scope": "Actual hosted component calls; not full website/worker or participant acceptance",
+  "status": "passed",
+  "checks": [
+    "distinct_goals_produce_distinct_real_function_calls",
+    "actual_quoted_resume_extraction_remains_unconfirmed",
+    "actual_hosted_draft_passes_independent_claim_audit_without_fallback",
+    "actual_preparation_questions_and_excerpt_checked_assessment"
+  ],
+  "live_search": [],
+  "actual_model_requests": 6,
+  "configuration": {
+    "provider": "gemini",
+    "readiness_scope": "configuration_only",
+    "access_status": "not_probed",
+    "access_verified": false,
+    "mode": "hosted",
+    "ready": true,
+    "credentials_configured": true,
+    "model_configured": true,
+    "endpoint_host": "generativelanguage.googleapis.com",
+    "reason": null
+  },
+  "queries": [
+    "Machine Learning PyTorch internship India",
+    "Frontend React TypeScript internship India"
+  ],
+  "claim_audit": {
+    "claims": 8,
+    "unsupported": 0
+  },
+  "assessment": {
+    "criteria": 3
+  },
+  "provider_metadata": [
+    {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "prompt_version": "interniq-hosted-evidence-v1",
+      "model_calls": 5,
+      "input_tokens": 1106,
+      "output_tokens": 1206,
+      "tool_calls": 2,
+      "strategy": "hosted_structured_generation",
+      "last_http_status": 200,
+      "actual_model": "gemini-2.5-flash"
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "prompt_version": "interniq-hosted-evidence-v1",
+      "model_calls": 1,
+      "input_tokens": 200,
+      "output_tokens": 95,
+      "tool_calls": 0,
+      "strategy": "hosted_structured_generation",
+      "last_http_status": 200,
+      "actual_model": "gemini-2.5-flash"
+    }
+  ]
+}

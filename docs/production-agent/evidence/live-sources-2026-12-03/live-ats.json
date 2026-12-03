@@ -1,0 +1,43 @@
+{
+  "scope": "Actual read-only ATS connectors; not broad search, employer identity or full workflow acceptance",
+  "observed_at": "2026-12-03T03:59:47.254188+00:00",
+  "sources": [
+    {
+      "source": "greenhouse",
+      "target": "figma",
+      "status": "ok",
+      "error_kind": null,
+      "listings": 137,
+      "internships": 10,
+      "examples": [
+        {
+          "id": "gh_figma_6233043004",
+          "title": "AI Engineer, Internal Tools",
+          "url": "https://boards.greenhouse.io/figma/jobs/6233043004?gh_jid=6233043004",
+          "deadline": null
+        },
+        {
+          "id": "gh_figma_6178851004",
+          "title": "Data Engineer Intern (2027)",
+          "url": "https://boards.greenhouse.io/figma/jobs/6178851004?gh_jid=6178851004",
+          "deadline": null
+        },
+        {
+          "id": "gh_figma_6207801004",
+          "title": "PhD Intern, AI Applied Scientist (2027)",
+          "url": "https://boards.greenhouse.io/figma/jobs/6207801004?gh_jid=6207801004",
+          "deadline": null
+        }
+      ]
+    },
+    {
+      "source": "lever",
+      "target": "palantir",
+      "status": "error",
+      "error_kind": "malformed_response",
+      "listings": 0,
+      "internships": 0,
+      "examples": []
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"all_passed":true,"checks":25,"receipt":"/Users/mohdfaizankhan/Documents/ChatGPT/AI project/InternIQ_Production_Agent_Worktree/docs/production-agent/evidence/operations-readiness-local.json"}

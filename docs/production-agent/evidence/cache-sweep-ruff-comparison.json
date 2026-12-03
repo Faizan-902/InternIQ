@@ -1,0 +1,22 @@
+{
+  "agent/memory.py": {
+    "baseline": {
+      "I001": 1,
+      "SIM102": 2
+    },
+    "current": {
+      "I001": 1,
+      "SIM102": 2
+    },
+    "new_code_counts": {}
+  },
+  "tests/unit/test_semantic_memory.py": {
+    "baseline": {
+      "I001": 1
+    },
+    "current": {
+      "I001": 1
+    },
+    "new_code_counts": {}
+  }
+}

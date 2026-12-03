@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-12-03T09:12:10.906978+00:00",
+  "schema_backup_passed": true,
+  "scope": "Private schema and provider quota backup; no applicant table rows copied",
+  "schema_bytes": 46585,
+  "database_region_matches_iad1": false,
+  "workflow_status_counts": [],
+  "provider_ledger_rows": {
+    "quota": 0,
+    "provider_interval": 0
+  }
+}

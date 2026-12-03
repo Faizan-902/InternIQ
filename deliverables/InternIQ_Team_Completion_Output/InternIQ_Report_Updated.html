@@ -1,0 +1,440 @@
+<!doctype html><meta charset="utf-8"><title>Editable InternIQ text</title><style>body{font:16px Arial;max-width:900px;margin:40px auto}section{page-break-after:always;white-space:pre-wrap;line-height:1.5}</style><section>AGENTIC AI (AI-IA) • FINAL TECHNICAL REPORT
+TEAM HUMANBOT • S-VYASA UNIVERSITY × NST
+InternIQ: Agentic AI Internship Discovery, Eligibility Verification &amp;
+Application Assistant
+1. Problem Statement
+Missing Hard Constraint &amp; Evidence Logic: Generic keyword matchers conflate missing resume evidence (unknown GPA scales
+or unstated skills) with disqualification or confirmed proficiency, producing false negatives and overconfident fit scores.
+Opaque Aggregator URLs &amp; SSRF/Scam Risks: Redirect links hide original employer application destinations, while scraping
+unauthorized portals or following unvalidated URLs introduces SSRF, legal/ToS, and recruitment-scam risks.
+Generative Hallucination: Unconstrained LLMs fabricate resume claims, academic credentials, or application facts if outputs are
+not quote-grounded and claim-audited.
+Unbounded Loops &amp; Data Privacy Gaps: Naive agents loop indefinitely on noisy feeds or retain student PII without enforceable
+expiry triggers and cascading workspace erasure.
+2. System Architecture &amp; End-to-End Workflow
+InternIQ runs a split Next.js 15 App Router UI backed by an authenticated FastAPI Service &amp; Durable Worker executing a
+resumable 9-stage LangGraph State Machine with dual SQLite WAL + Neon PostgreSQL persistence.
+Next.js 15 Web Portal
+Profile Review, Discover, Studio
+web/src/app/api/ + Portal UI
+Neon PostgreSQL
+SHA-256 Sessions &amp; Tracker
+30d Immutable Trigger + Cascade
+FastAPI + Durable Queue
+Auth Proxy &amp; Lease Worker
+backend/main.py • workflows.py
+Resume Parser &amp; AI
+Quote-Grounded + Rules
+OCR Boundary Enforced
+9-Stage Bounded LangGraph State Machine (agent/pipeline.py • ExecutionBudget: max 3 replans, 15 calls, 50k tok, 30s exec)
+1. Perceive
+Confirmed Profile
+2. Plan / Query
+3. Act (Fetch &amp; Resolve)
+ATS + Custom Domains
+4. Observe &amp; Replan
+Bounded 3-Round Loop
+5. Vet (3-State + Scam)
+Eligible / Ineligible / Unknown
+6. Rank Fit (v2 + FAISS)
+Skill Evidence + MiniLM Cosine
+7. Generate &amp; ClaimVerifier
+Max 2 Repair Retries; 0 Unsupported
+8. Human Interrupt Gate
+Approve / Edit / Reject (No Auto-Submit)
+9. Record &amp; Seal
+Idempotent Tracker Event
+Authorized Public Connectors (Read-Only)
+Greenhouse • Lever • CSV • HTTPS URL Import
+SSRF DNS Pinning • Two-Way ?gh_jid= Binding
+Adzuna needs keys • Remotive off •
+Hybrid Persistence &amp; FAISS Memory
+SQLite WAL Checkpoints + FAISS IndexFlatIP
+Workspace Isolation (X-InternIQ-Workspace)
+Cascade Purge + Tombstone Index Compaction
+Model Adapters &amp; Prep Module
+Ollama (qwen2.5-coder:3b) / OpenAI-Compat
+Bounded Hourly Quotas &amp; Rubric Excerpt Check
+Hosted LLM
+Hosted AI required in production
+AICTE excluded
+A bounded, human-in-the-loop agent workflow retrieves opportunities from authorized sources, checks eligibility and risk, ranks
+evidence of fit, and generates claim-audited application packets. Applications remain manual student actions.
+Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan | Instructors: Venkata Gopal E, Mahfooz Ali | 3 December 2026
+Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has
+not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:
+InternIQ / Team HumanBot / 3 December 2026                                      1 / 5
+</section><section>INTERNIQ TECHNICAL REPORT
+GUARDRAILS, EDGE CASES, EXCEPTIONS &amp; FAILURE HANDLING
+3. Guardrails, Edge Cases, Exceptions &amp; Failure Handling
+Source SSRF Defense &amp; Original Link Resolution ( R01 )
+Public HTTPS &amp; DNS Pinning ( url_safety.py ): Enforces
+public HTTPS-only ports, blocks loopback, RFC 1918 private
+subnets, link-local, octal/hex IP encodings, embedded
+credentials, and metadata IP 169.254.169.254 across
+every redirect hop.
+Aggregator Redirect Resolution: Strips tracking params
+( utm_* , fbclid , gclid ) and safely resolves aggregator
+hops while failing closed if links remain on aggregators or
+hit private IPs.
+Resume Parsing Grounding &amp; OCR Boundary ( P04 )
+Verbatim Quote Verification ( resume_intelligence.py ):
+Rejects any structured academic, skill, project, or
+experience value whose quote does not match source text
+( resume_evidence_mismatch ) and refuses hosted calls
+without consent ( consent_required ).
+Deterministic Parity &amp; Unconfirmed Default
+( parser.py ): Extracts contact, education, skills, projects,
+and experience ( extract_experience ); ambiguous ≤4.0
+GPA without denominator preserves max_cgpa=None . All
+facts start confirmed_by_user=False .
+OCR Explicitly Out of Scope: Image-only or scanned blank
+PDFs without a text layer fail explicitly with
+resume_text_unavailable_ocr_required rather than
+fabricating qualifications.
+Three-State Eligibility, Ranking &amp; Scam Firewall
+3-State Verdicts: Separates ELIGIBLE , INELIGIBLE
+(expired deadline, branch mismatch, graduation year
+outside cohort, CGPA below cutoff), and UNKNOWN (missing
+CGPA scale or deadline).
+Ranking Honesty ( ranker_v2 ): Unknown skill evidence is
+isolated from explicit absence and confirmed skills and
+excluded from positive score coverage instead of being
+replaced with fake zeroes.
+Prompt Injection &amp; Scam Quarantine: Strips HTML/scripts
+before prompt assembly; ignores injected text instructions
+attempting to bypass deadlines or fee disqualifiers; isolates
+suspicious free-email or advance-fee listings.
+Bounded Execution, Privacy &amp; Crash Recovery ( R02 )
+Execution Budgets &amp; Review Isolation: Caps runs at 3
+replans, 15 tool calls, 50,000 tokens, 5 MB ATS response
+size, and 30s active execution timeout; human review
+pauses stop execution clocks cleanly.
+ClaimVerifier &amp; Approval Interrupts: Audits packet
+sentences against student evidence (max 2 repair retries
+); zero tracker writes happen
+unless explicitly approved.
+Immutable Expiry &amp; Cascade Erasure: Neon Postgres
+trigger interniq_fixed_session_expiry raises
+workspace_identity_and_expiry_are_immutable on
+tampering; daily cron ( web/vercel.json +
+.github/workflows/retention.yml ) and DELETE
+/api/workspace cascade-delete Neon rows, SQLite
+checkpoints, and FAISS vectors.
+4. Source Authorization &amp; Access Governance ( P02 )
+Source ID
+Access Method &amp; Limits
+Compliance / Terms Status
+Current Verification State
+greenhouse /
+lever
+Public Read-Only GET JSON
+APIs; 10s timeout, 5 MB
+cap, max 200 rows, POST
+excluded
+Permitted read-only public
+endpoints; tenant slugs strictly
+regex-validated
+adzuna
+Read-Only Search API with
+daily quota ledger &amp; optional
+redirect resolution
+Requires licensed ADZUNA_APP_ID
+&amp; ADZUNA_APP_KEY
+Blocked on Keys: Returns clean
+not_configured with zero fabricated rows
+remotive
+Remote Jobs JSON API
+( 4/day limit, &gt;2/min cap)
+Terms verified: mandates Remotive
+attribution + backlink, 24h delay
+notice, no aggregator resale
+Intentionally Disabled: Held at
+REMOTIVE_ENABLED=0 until operator UI sign-off
+manual_csv /
+user_url
+Local CSV ( 512 KB ) &amp;
+SSRF-pinned HTTPS URL
+import ( 2 MB )
+Student-supplied local/public inputs
+preserved with SHA-256 provenance
+aicte
+Blocked ( NONE )
+Automated collection excluded per
+Portal T&amp;Cs without institutional
+authorization
+Enforced Blocked:
+is_target_permitted(&quot;aicte&quot;) == False
+Local fixture coverage only
+before blocking unsafe output
+Local tests exercise fail-closed URL checks, evidence states, bounded retries and approval isolation. These controls reduce risk; they do not establish
+complete security or hosted readiness.
+Posting corroboration: Exact matching ATS links in actual HTML
+attributes can corroborate a custom URL. Bare IDs do not suffice.
+domain_binding_verified is separate from employer identity, which
+remains unverified.
+Live graph: Figma 9 + Palantir 26 internships. All
+missing deadlines; review required. Configured
+employer feeds only.
+InternIQ / Team HumanBot / 3 December 2026                                      2 / 5
+</section><section>INTERNIQ TECHNICAL REPORT
+TEST SET COVERAGE &amp; EVALUATION METRICS
+5. Test Set Coverage (Standard, Edge, Adversarial &amp; Injected Failure Scenarios)
+Validation combines exhaustive unit/scenario test suites across Python and Next.js with reproducible evaluation corpora:
+Full Python Regression Suite (
+ tests across 
+): Covers multi-format PDF/DOCX/text parsing, experience parity &amp;
+scanned-PDF OCR error handling ( test_parser.py , test_resume_intelligence.py ), SSRF &amp; custom Greenhouse two-way
+domain verification + aggregator redirect blocking ( test_source_freshness.py , test_job_search.py , test_fetchers.py ), 3-
+state eligibility, scam detection, hybrid ranker v2, ClaimVerifier repairs, LangGraph checkpoints, durable queues, prep quotas, and
+workspace deletion ( test_scenarios.py , test_workspace_lifecycle.py ).
+Next.js Frontend &amp; Server Suite (
+ unit tests + tsc + eslint + next build ): Validates ATS inspection &amp; custom domain
+binding ( 15 tests), retention cron auth &amp; Neon trigger SQL preservation, tracker idempotency, unknown score isolation, and
+workflow event ordering.
+Eligibility Confusion Corpus ( 42 constructed listings): 24 eligible, 16 ineligible (expired deadlines, branch/year/GPA
+mismatches), and 2 unknown-evidence edge cases (missing CGPA scale / deadline).
+Multi-Query &amp; Adversarial Ranking Corpus ( 48 synthetic listings across 4 roles): ML, Backend, Frontend, and Data Science
+queries paired with hard negative lookalikes (e.g., matching keywords inside non-engineering sales roles).
+Task &amp; Failure Injection Harness ( 20 tasks + 10 injected faults): Tests full end-to-end graph runs (T01–T20) including
+approval pause, rejection with zero tracker write, and idempotent resume, alongside injected faults (F01–F10): HTTP 429,
+upstream timeouts, malformed JSON/model output, unsupported LLM claims, budget exhaustion, prompt injections, and packet
+expiry during approval pause.
+6. Evaluation Metrics &amp; Verified Software Results
+Metric / Suite
+Target
+Observed Result (Executed 
+)
+Provenance / Boundary Note
+Python &amp; Next.js Suites
+100% pass
+ / 
+ Python; 
+ / 
+ Web unit + typecheck
++ lint + build
+Post-final-edit local execution across all
+code modules
+Eligibility Classification
+Accuracy
+≥ 90%
+42 / 42 (100.00%) • Precision/Recall 1.0 on all
+3 classes
+0/16 ineligible false positives; 0/2
+unknown false positives
+Original Fixture Ranking
+(P@10)
+≥ 0.70
+10 / 10 (1.000) hybrid vs 1.000 baselines
+Evaluated strictly over eligible, non-risky
+filtered pool
+4-Query Adversarial
+Macro P@10
+Baseline
+comp.
+1.00 Hybrid vs 1.00 Keyword vs 0.95 Embedding
+Embedding baseline drops to 0.80 on
+query-ml hard negatives
+Audit
+0 unsupported
+0 / 100 unsupported assertions across 10 drafts;
+2/2 controls rejected
+Adversarial hallucinated skills automatically
+caught &amp; repaired
+End-to-End Task
+Completion
+≥ 85%
+20 / 20 (100.00%) end-to-end graph tasks
+Synthetic fixtures exercising real SQLite-
+checkpointed graph
+Failure Recovery &amp;
+Escalation
+≥ 90%
+Zero silent writes or unhandled exceptions
+under fault injection
+Neon Postgres Privacy &amp;
+Cascade
+Migrations 001–003 , trigger block P0001 , &amp;
+cascade delete verified live
+synthetic test rows cleaned
+Local Ollama Adapter
+(Prior Run)
+Grounded
+JSON
+qwen2.5-coder:3b passed without fallback on
+approve &amp; reject runs
+Not re-invoked in current run_eval ;
+Student Shortlist Time &amp;
+Satisfaction
+≥ 60% / ≥
+4.0/5
+Pending Real Study (R04)
+Requires 5–10 consenting students +
+independent reviewers
+552
+552
+552
+66
+66
+66
+2026-12-03
+current modules
+Factual Claim
+Gemini verified separately
+Earlier receipt
+Earlier Neon receipt only;
+7/10 recovered; 3/10 safely escalated. Recovery
+alone: 70%, target not met.
+Evidence boundary: Synthetic fixtures and local infrastructure checks do not establish real student benefit or complete hosted acceptance. Earlier
+Neon and Ollama receipts are historical; this increment did not repeat those hosted checks.
+InternIQ / Team HumanBot / 3 December 2026                                      3 / 5
+</section><section>INTERNIQ TECHNICAL REPORT
+TEAM CONTRIBUTIONS, AI DISCLOSURES &amp; OPEN BOUNDARIES
+7. 
+Team Member
+&amp; Role
+Implemented Subsystems &amp; Modules
+Final Verification
+Ownership
+Samriddhi Raj
+Agent Core,
+Workflow &amp;
+Web Portal
+9-stage resumable LangGraph workflow ( agent/graph.py , pipeline.py ),
+ExecutionBudget &amp; pause isolation ( limits.py ), FAISS IndexFlatIP memory
+( memory.py ), HybridSqliteCheckpointer , Next.js 15 UI &amp; API proxy ( web/ ), hosted
+multi-provider LLM &amp; prep contracts ( P01 , P06 ), LLM planner ( P03 ), ATS matrix ( P05 ),
+shared ops queue ( P07 ), Neon migrations ( R02 ), scope architecture ( R05 ).
+End-to-end portal graph
+pause/resume across
+restarts, Next.js build &amp; 
+unit tests, hosted AI/prep
+contract tests, Neon
+migration scripts.
+Sadiqua
+Parween
+Data,
+Connectors,
+Link Safety,
+Parser &amp;
+Privacy
+PDF/DOCX/text resume parser &amp; deterministic experience parity ( tools/parser.py ), quote-
+grounded AI extraction &amp; OCR boundary ( tools/resume_intelligence.py , P04 ),
+authorized connectors ( greenhouse.py , lever.py , url_import.py , job_search.py ),
+SSRF firewall &amp; aggregator resolution ( url_safety.py , application_url.py , R01 ), two-
+way custom Greenhouse domain binding ( source_freshness.py , atsVerification.ts ,
+R01 ), DPDP deletion, retention workflow &amp; live Neon cascade checks ( tracker.py , R02 ),
+packet builder ( packet.py ), source register &amp; final report reconciliation ( P02 , R05 ).
+R01 domain binding &amp;
+aggregator tests, live read-
+only Greenhouse board
+checks, live Neon trigger &amp;
+cascade delete proof,
+parser/layout tests, course
+report.
+Mohd Faizan
+Khan
+Eligibility,
+Verification,
+Ranking &amp; Eval
+Harness
+3-state eligibility verifier (
+), scam detector
+( tools/scam_check.py ), skill-evidence weighting &amp; hybrid ranker v2 (
+,
+FK-01 ), ClaimVerifier 
+ ( agent/verifier.py ), synthetic
+acceptance &amp; fault-injection harness ( eval/acceptance.py , FK-02 ), Ollama live adapter
+integration ( FK-03 ), MiniLM reproducibility manifests &amp; multi-query harness
+( eval/run_eval.py , FK-04 ), two-reviewer collection &amp; pilot study tooling
+( eval/review_labels.py , pilot_study.py ).
+42/42 eligibility matrix,
+20/20 tasks, 10/10
+0/100 audited claim lines,
+Ollama live run, blank
+research collection
+templates.
+8. AI-Use Disclosures
+9. Remaining Open External Dependencies
+Task
+ID
+What Code / Docs Completed
+Genuine External / Human Blocker Remaining
+R04
+eval/pilot_study.py , eval/review_labels.py ,
+blank consented templates in
+docs/research_collection/
+Collecting real paired timings, survey responses, and independent
+two-reviewer relevance labels from 5–10 consenting students
+(synthetic data intentionally excluded).
+P02 /
+P04
+Remotive terms verified (held off); live Greenhouse verified;
+experience parity &amp; OCR errors tested
+Provisioning valid ADZUNA_APP_ID / ADZUNA_APP_KEY ; collecting
+external consenting student resumes for independent human
+accuracy audits.
+R02
+Live Neon migrations 001–003 , trigger &amp; cascade delete
+proof, .github/workflows/retention.yml , built route
+test
+Setting runtime secrets ( CRON_SECRET ,
+INTERNIQ_BACKEND_API_KEY ) and verifying live scheduled cron
+execution in Vercel/Render dashboards.
+66
+tools/eligibility.py
+tools/ranker.py
+factual claim audit gate
+Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and
+preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.
+Current verification: 552 tests pass on each Linux architecture, 66 frontend tests and 27 operational checks pass. A separate Gemini-backed
+combined run passes 28 checks. These local synthetic-data results do not establish hosted release or participant outcomes.
+AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support
+software claims. Individual contributions and each member&#x27;s full AI-use disclosure require team confirmation.
+Team Responsibilities and Verification Ownership
+fault responses,
+InternIQ / Team HumanBot / 3 December 2026                                      4 / 5
+</section><section>Veriﬁcation record and references
+InternIQ, Team HumanBot
+Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
+S-VYASA University x Newton School of Technology
+Computer Science &amp; Engineering
+Agentic AI (AI-IA), academic year 2026
+Instructors: Venkata Gopal E and Mahfooz Ali
+Scope of this revision, 3 December 2026
+The working tree is based on 2e15848 with additional unpublished ﬁxes. The originals remain unchanged. 552 Python tests, 66
+frontend tests and 27 combined checks passed. TypeScript, ESLint and the Next.js production build passed. npm and the
+installed Python dependency audit reported no known vulnerabilities.
+Linux packaging: Both CPU images load the exact 384-dimension MiniLM revision as UID 10001 oﬄine. Each passed 552
+tests: native ARM64 and emulated AMD64. Sizes: 2.54 GB ARM64 and 688 MB AMD64. All 53 application source ﬁles match
+the current tree. No Vercel runtime acceptance is implied.
+Evidence and boundaries
+The operational test uses actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A
+separate actual Gemini-backed combined run passed 28 checks. Browser review covered consent, claim edits, approval,
+preparation and reload; keyboard and responsive checks passed. Hosted deployment and scheduled retention remain
+pending.
+Two real goal-speciﬁc Gemini search graphs used conﬁgured Greenhouse and Lever feeds, including one bounded re-plan.
+Their latest snapshot returned 35 internships, all without deadlines: 19 unknown and 16 ineligible for the synthetic proﬁle. No
+live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled.
+Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish
+employer legitimacy or domain ownership. HTTPS transport validates every DNS answer, pins connections and revalidates
+redirects within time and size bounds. Human approval remains mandatory. Shared SQL blocks closed-workspace access;
+separate-host vector erasure uses bounded periodic sweeps.
+Evaluation and proposed targets
+The refreshed authored-ﬁxture evaluation records 42/42 eligibility cases, 0/100 unsupported claims, 20/20 scripted tasks and 7
+recoveries plus 3 safe escalations across 10 failures. Four-query macro P@10 is 1.00 for hybrid, 1.00 for keyword rules and
+0.95 for embeddings alone. These small synthetic samples cannot establish generalization or real student beneﬁt.
+Proposed empirical targets remain: at least 60% less shortlist preparation time, P@10 at least 0.70, eligibility accuracy at least
+90%, zero unsupported claims, task completion at least 85% and failure recovery at least 90%. Participant timings and
+independent labels remain uncollected.
+Source contracts and transport: [1], [2], [4], [6]. Durable workﬂow: [3]. Gemini adapter contract: [5].
+References
+[1] Greenhouse, Job Board API.
+[2] Lever, Postings API documentation.
+[3] LangChain, LangGraph persistence.
+[4] OWASP, SSRF Prevention Cheat Sheet.
+[5] Google, Gemini OpenAI compatibility.
+[6] Node.js, Node 22 HTTPS request options.
+All accessed 3 December 2026. Technical checks do not constitute legal certiﬁcation.
+InternIQ / Team HumanBot / 3 December 2026                                      5 / 5
+</section>

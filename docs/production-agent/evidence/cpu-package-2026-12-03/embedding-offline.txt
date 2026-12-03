@@ -1,0 +1,4 @@
+{"uid": 10001, "python": "3.11.18", "architecture": "aarch64", "embedding_dimension": 384, "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41", "offline": true}
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 4105.34it/s]

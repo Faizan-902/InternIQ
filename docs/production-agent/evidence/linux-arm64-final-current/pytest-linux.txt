@@ -1,0 +1,49 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0, anyio-4.16.0, langsmith-0.14.17
+collected 527 items
+
+tests/scenarios/test_scenarios.py .............                          [  2%]
+tests/unit/test_api.py ..............                                    [  5%]
+tests/unit/test_checkpoint_serde.py ...                                  [  5%]
+tests/unit/test_docgen_verifier.py ................                      [  8%]
+tests/unit/test_durable_jobs.py .........                                [ 10%]
+tests/unit/test_eligibility.py .........                                 [ 12%]
+tests/unit/test_evaluation_protocols.py .....                            [ 13%]
+tests/unit/test_evidence_persistence.py ..                               [ 13%]
+tests/unit/test_fetchers.py ......................                       [ 17%]
+tests/unit/test_frontend_retention.py ....                               [ 18%]
+tests/unit/test_graph.py ............................................    [ 26%]
+tests/unit/test_hosted_llm.py .......................                    [ 31%]
+tests/unit/test_job_search.py .................                          [ 34%]
+tests/unit/test_label_review.py ..                                       [ 34%]
+tests/unit/test_limits.py ...........                                    [ 36%]
+tests/unit/test_local_llm.py ...........                                 [ 38%]
+tests/unit/test_memory.py ................                               [ 41%]
+tests/unit/test_packet.py ..                                             [ 42%]
+tests/unit/test_parser.py .........                                      [ 44%]
+tests/unit/test_pilot_study.py ....................                      [ 47%]
+tests/unit/test_pipeline.py ...................................          [ 54%]
+tests/unit/test_planner.py .......................................       [ 61%]
+tests/unit/test_portal_engine.py ..................                      [ 65%]
+tests/unit/test_preparation.py ....................                      [ 69%]
+tests/unit/test_production_discovery.py ......                           [ 70%]
+tests/unit/test_provider_reservations.py .............                   [ 72%]
+tests/unit/test_ranker.py .........                                      [ 74%]
+tests/unit/test_resume_intelligence.py ...............                   [ 77%]
+tests/unit/test_runtime_readiness.py ......                              [ 78%]
+tests/unit/test_scam_check.py .......                                    [ 79%]
+tests/unit/test_semantic_memory.py ............                          [ 81%]
+tests/unit/test_skill_evidence.py .............                          [ 84%]
+tests/unit/test_source_freshness.py .................................... [ 91%]
+.......                                                                  [ 92%]
+tests/unit/test_tracker.py ..........                                    [ 94%]
+tests/unit/test_ui.py ......                                             [ 95%]
+tests/unit/test_web_contract.py .....                                    [ 96%]
+tests/unit/test_workflows_api.py ..........                              [ 98%]
+tests/unit/test_workspace_lifecycle.py ........                          [100%]
+
+============================= 527 passed in 34.68s =============================

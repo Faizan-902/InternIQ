@@ -1,0 +1,7 @@
+{
+  "scope": "Current nonignored text files checked for exact configured private keys/connection strings; not a complete secret-history scan",
+  "files_scanned": 516,
+  "matching_paths": [],
+  "private_env_mode": "0o600",
+  "passed": true
+}

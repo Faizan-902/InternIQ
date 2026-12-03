@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-12-02T22:16:31.987481+00:00",
+  "data": "synthetic_only",
+  "scope": "Actual hosted component calls; not full website/worker or participant acceptance",
+  "status": "blocked",
+  "checks": [],
+  "live_search": [],
+  "actual_model_requests": 0,
+  "configuration": {
+    "provider": "vercel",
+    "readiness_scope": "configuration_only",
+    "access_status": "not_probed",
+    "access_verified": false,
+    "mode": "hosted",
+    "ready": false,
+    "credentials_configured": false,
+    "model_configured": false,
+    "endpoint_host": "ai-gateway.vercel.sh",
+    "reason": "hosted_model_credentials_or_model_missing"
+  },
+  "reason": "hosted_model_credentials_or_model_missing"
+}

@@ -1,0 +1,60 @@
+{
+  "scope": "Ruff comparison for all locally changed/new Python files against cac6291, not an all-repository clean-lint claim",
+  "files_with_findings": [
+    {
+      "path": "agent/checkpointer.py",
+      "baseline_findings": 9,
+      "current_findings": 9,
+      "introduced": []
+    },
+    {
+      "path": "agent/pipeline.py",
+      "baseline_findings": 2,
+      "current_findings": 2,
+      "introduced": []
+    },
+    {
+      "path": "backend/main.py",
+      "baseline_findings": 6,
+      "current_findings": 6,
+      "introduced": []
+    },
+    {
+      "path": "tests/unit/test_api.py",
+      "baseline_findings": 2,
+      "current_findings": 2,
+      "introduced": []
+    },
+    {
+      "path": "tests/unit/test_hosted_llm.py",
+      "baseline_findings": 1,
+      "current_findings": 1,
+      "introduced": []
+    },
+    {
+      "path": "tools/fetchers/greenhouse.py",
+      "baseline_findings": 2,
+      "current_findings": 2,
+      "introduced": []
+    },
+    {
+      "path": "tools/fetchers/lever.py",
+      "baseline_findings": 1,
+      "current_findings": 1,
+      "introduced": []
+    },
+    {
+      "path": "tools/packet.py",
+      "baseline_findings": 2,
+      "current_findings": 2,
+      "introduced": []
+    },
+    {
+      "path": "tools/persistence.py",
+      "baseline_findings": 2,
+      "current_findings": 2,
+      "introduced": []
+    }
+  ],
+  "introduced_findings": 0
+}

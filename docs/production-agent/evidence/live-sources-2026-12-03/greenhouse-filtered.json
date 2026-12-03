@@ -1,0 +1,11 @@
+{
+  "observed_at": "2026-12-03T04:21:36.624255+00:00",
+  "source": "greenhouse",
+  "target": "figma",
+  "status": "ok",
+  "raw_records": 137,
+  "internships": 9,
+  "unresolved_requirements": 9,
+  "missing_deadlines": 9,
+  "scope": "Actual bounded employer feed; Internal is not Intern; no universal search or employer identity claim"
+}

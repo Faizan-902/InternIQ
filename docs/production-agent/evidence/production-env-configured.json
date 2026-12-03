@@ -1,0 +1,81 @@
+{
+  "scope": "Variable names and command outcomes only; no secret values",
+  "variables": [
+    {
+      "key": "ENV",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_RUNTIME_MODE",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_INLINE_WORKER",
+      "passed": true
+    },
+    {
+      "key": "PORT",
+      "passed": true
+    },
+    {
+      "key": "SQLITE_DB_PATH",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_SOURCE_CACHE_DB",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_BACKEND_API_KEY",
+      "passed": true
+    },
+    {
+      "key": "CRON_SECRET",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_ALLOWED_ORIGINS",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_FRONTEND_ORIGIN",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_DATABASE_URL",
+      "passed": true
+    },
+    {
+      "key": "LLM_PROVIDER",
+      "passed": true
+    },
+    {
+      "key": "LLM_MODEL",
+      "passed": true
+    },
+    {
+      "key": "GEMINI_API_KEY",
+      "passed": true
+    },
+    {
+      "key": "LLM_MAX_OUTPUT_TOKENS",
+      "passed": true
+    },
+    {
+      "key": "LLM_TIMEOUT_SECONDS",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_GREENHOUSE_BOARDS",
+      "passed": true
+    },
+    {
+      "key": "INTERNIQ_LEVER_SITES",
+      "passed": true
+    },
+    {
+      "key": "OMP_NUM_THREADS",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "observed_at": "2026-12-03T04:40:20.965508+00:00",
+  "status": "passed",
+  "scope": "Real Gemini + public configured employer feeds + search graph + deterministic eligibility; no hosted website or broad-search proof",
+  "candidate": "synthetic",
+  "runs": [
+    {
+      "role": "Software Engineering Intern",
+      "plans": [
+        {
+          "plan_id": "plan_26e2d0f0_att1",
+          "attempt": 1,
+          "target_sources": [
+            "greenhouse",
+            "lever"
+          ],
+          "query_keywords": [
+            "Software Engineering Intern",
+            "Python",
+            "React",
+            "Figma"
+          ],
+          "search_queries": [
+            "Software Engineering Intern Python React remote hybrid",
+            "SWE Intern Python Figma remote hybrid"
+          ],
+          "filters": {
+            "locations": [],
+            "work_modes": [
+              "remote",
+              "hybrid"
+            ],
+            "min_stipend": null,
+            "target_graduation_years": [
+              2027
+            ]
+          },
+          "relaxed_mode": false,
+          "relaxation_notes": [],
+          "rationale": "Search configured Greenhouse and Lever boards for Software Engineering Intern positions matching the candidate's skills in Python, React, and Figma, considering remote and hybrid work modes.",
+          "planner_type": "llm",
+          "fallback_reason": null
+        },
+        {
+          "plan_id": "plan_de9f4ecf_att2",
+          "attempt": 2,
+          "target_sources": [
+            "greenhouse",
+            "lever"
+          ],
+          "query_keywords": [
+            "Software Engineering Intern",
+            "Python",
+            "React",
+            "Figma"
+          ],
+          "search_queries": [
+            "Software Engineering Intern remote greenhouse",
+            "Software Engineer Intern hybrid lever",
+            "Software Engineer Intern remote lever",
+            "Software Engineering Intern hybrid greenhouse"
+          ],
+          "filters": {
+            "locations": [],
+            "work_modes": [
+              "remote",
+              "hybrid"
+            ],
+            "min_stipend": null,
+            "target_graduation_years": [
+              2027
+            ]
+          },
+          "relaxed_mode": true,
+          "relaxation_notes": [],
+          "rationale": "Broadening search queries to catch various combinations of Software Engineering Intern roles across approved Greenhouse and Lever sources for remote and hybrid work modes.",
+          "planner_type": "llm",
+          "fallback_reason": null
+        }
+      ],
+      "completion_status": "partial_budget_exhausted",
+      "source_status": {
+        "greenhouse": "ok: 137 listings",
+        "lever": "ok: 26 listings"
+      },
+      "tool_events": [
+        {
+          "tool": "fetch_opportunities",
+          "provider": "greenhouse",
+          "status": "ok",
+          "count": 137,
+          "internship_count": 9,
+          "target_identifier": "figma",
+          "duration_ms": 1436
+        },
+        {
+          "tool": "fetch_opportunities",
+          "provider": "lever",
+          "status": "ok",
+          "count": 26,
+          "internship_count": 26,
+          "target_identifier": "palantir",
+          "duration_ms": 2867
+        },
+        {
+          "tool": "fetch_opportunities",
+          "provider": "greenhouse",
+          "status": "ok",
+          "count": 137,
+          "internship_count": 9,
+          "target_identifier": "figma",
+          "duration_ms": 375
+        },
+        {
+          "tool": "fetch_opportunities",
+          "provider": "lever",
+          "status": "ok",
+          "count": 26,
+          "internship_count": 26,
+          "target_identifier": "palantir",
+          "duration_ms": 1647
+        }
+      ],
+      "listing_count": 35,
+      "eligibility_counts": {
+        "unknown": 19,
+        "ineligible": 16
+      },
+      "missing_deadlines": 35,
+      "requirements_review": 29,
+      "replans": 1,
+      "tool_calls": 4,
+      "evaluation": {
+        "is_sufficient": false,
+        "total_observations": 35,
+        "relevant_observations": 0,
+        "reasons": [
+          "No listings matched target roles: Software Engineering Intern."
+        ],
+        "diagnosis": "Observations are insufficient (0/35 relevant; required 3). Primary factors: No listings matched target roles: Software Engineering Intern.. Re-planning recommended.",
+        "recommend_replan": true,
+        "relevant_listing_ids": [],
+        "unusable_count": 0,
+        "role_match_count": 0,
+        "domain_match_count": 35,
+        "location_match_count": 35
+      }
+    },
+    {
+      "role": "Product Design Intern",
+      "plans": [
+        {
+          "plan_id": "plan_57999180_att1",
+          "attempt": 1,
+          "target_sources": [
+            "greenhouse",
+            "lever"
+          ],
+          "query_keywords": [
+            "Product Design Intern",
+            "Python",
+            "React",
+            "Figma"
+          ],
+          "search_queries": [
+            "Product Design Intern",
+            "Product Design Intern Python React Figma"
+          ],
+          "filters": {
+            "locations": [],
+            "work_modes": [
+              "remote",
+              "hybrid"
+            ],
+            "min_stipend": null,
+            "target_graduation_years": [
+              2027
+            ]
+          },
+          "relaxed_mode": false,
+          "relaxation_notes": [],
+          "rationale": "Target roles and skills for Product Design Intern across configured ATS platforms greenhouse and lever.",
+          "planner_type": "llm",
+          "fallback_reason": null
+        }
+      ],
+      "completion_status": "observed",
+      "source_status": {
+        "greenhouse": "ok: 137 listings",
+        "lever": "ok: 26 listings"
+      },
+      "tool_events": [
+        {
+          "tool": "fetch_opportunities",
+          "provider": "greenhouse",
+          "status": "ok",
+          "count": 137,
+          "internship_count": 9,
+          "target_identifier": "figma",
+          "duration_ms": 397
+        },
+        {
+          "tool": "fetch_opportunities",
+          "provider": "lever",
+          "status": "ok",
+          "count": 26,
+          "internship_count": 26,
+          "target_identifier": "palantir",
+          "duration_ms": 1660
+        }
+      ],
+      "listing_count": 35,
+      "eligibility_counts": {
+        "unknown": 19,
+        "ineligible": 16
+      },
+      "missing_deadlines": 35,
+      "requirements_review": 29,
+      "replans": 0,
+      "tool_calls": 2,
+      "evaluation": {
+        "is_sufficient": true,
+        "total_observations": 35,
+        "relevant_observations": 4,
+        "reasons": [],
+        "diagnosis": "Observations are sufficient: 4 of 35 listings match user preferences (threshold: 3).",
+        "recommend_replan": false,
+        "relevant_listing_ids": [
+          "gh_figma_6180005004",
+          "lever_palantir_1a935143-e857-480c-bc5a-ad625d754eb6",
+          "lever_palantir_44129013-01e0-4699-8fc1-7a189bb37b63",
+          "lever_palantir_8f7bbffa-92aa-4d25-9586-943b3322a27d"
+        ],
+        "unusable_count": 0,
+        "role_match_count": 4,
+        "domain_match_count": 35,
+        "location_match_count": 35
+      }
+    }
+  ],
+  "checks": {
+    "real_model_plans": true,
+    "distinct_goal_queries": true,
+    "both_live_employer_protocols": true,
+    "bounded_runs": true,
+    "nonempty_public_results": true
+  }
+}

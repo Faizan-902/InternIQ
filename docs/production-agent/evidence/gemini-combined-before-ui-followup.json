@@ -1,0 +1,39 @@
+{
+  "observed_at": "2026-12-03T04:13:43.594Z",
+  "all_passed": true,
+  "checks": [
+    "actual_Next_private_session_persisted_in_local_PostgreSQL",
+    "actual_two_column_PDF_upload_preserves_evidence_and_requires_confirmation",
+    "real_DOCX_Next_to_Python_to_PostgreSQL_with_authoritative_deadline",
+    "actual_Gemini_DOCX_PDF_and_worker_draft_without_deterministic_fallback",
+    "actual_Next_LangGraph_worker_rank_and_packet_pause_without_tracker_write",
+    "actual_edited_unsupported_claim_blocks_frontend_approval",
+    "explicit_approval_records_in_both_stores_once_and_replay_is_rejected",
+    "additional_selected_packet_uses_its_own_durable_LangGraph_review",
+    "additional_packet_unsupported_edit_blocks_durable_approval",
+    "production_stateless_tracker_cannot_bypass_graph_approval",
+    "backend_outage_retains_frontend_retry_target",
+    "actual_Next_authenticated_cleanup_erases_Python_and_frontend_records",
+    "expired_browser_identity_cannot_restore_deleted_workspace"
+  ],
+  "scope": "Actual Gemini calls through local built Next.js, Python HTTPS, durable worker and disposable PostgreSQL; synthetic resumes/listings, test-only Neon bridge; not hosted deployment, live-job or participant acceptance",
+  "actual_model": {
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "prompt_version": "grounded-verbatim-drafting-v2",
+    "model_calls": 1,
+    "input_tokens": 202,
+    "output_tokens": 97,
+    "tool_calls": 0,
+    "strategy": "hosted_structured_generation",
+    "last_http_status": 200,
+    "actual_model": "gemini-2.5-flash",
+    "backend": "model",
+    "model_attempts": 1,
+    "fallback": false,
+    "failure_categories": []
+  },
+  "provider_transport": "No ATS fixtures enabled",
+  "scratch_directory": "/tmp/interniq-combined-ldmtwW",
+  "automatic_application_submission": false
+}

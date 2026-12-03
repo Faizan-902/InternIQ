@@ -4,17 +4,17 @@ This implementation is prepared on `codex/production-agent-local`. Hosted deploy
 The full acceptance map is [OBJECTIVE_AND_ACCEPTANCE.md](OBJECTIVE_AND_ACCEPTANCE.md).
 Passing contract tests does not establish production readiness or user-study targets.
 
-Current evidence: [durable execution](evidence/DURABLE_VERIFICATION.md), [semantic listing memory](SEMANTIC_MEMORY.md), [workspace closure](evidence/WORKSPACE_LIFECYCLE_VERIFICATION.md) and [session expiry alignment](evidence/SESSION_EXPIRY_VERIFICATION.md). The latest Python regression is 473 passed, with 52 frontend tests and eighteen combined local Next.js–Python-worker–PostgreSQL checks (including simulated ATS transport and source-change cases). Earlier separate checks covered nine backend process checks, two local Next.js route checks and ten disposable PostgreSQL checks. [Selected-packet verification](evidence/SELECTED_PACKET_VERIFICATION.md) records the latest additional-packet and browser evidence. Hosted generation remains unverified.
+Current evidence is consolidated in [team completion verification](evidence/TEAM_COMPLETION_VERIFICATION.md). Earlier receipts remain dated snapshots and their counts must not be reused as evidence for changed code. The latest local combined run exercises 27 checks using actual Next.js, Python, a durable worker and disposable PostgreSQL with synthetic ATS transport. Hosted generation remains unverified.
 
 ## Implemented in this increment
 
 - A bounded hosted OpenAI-compatible adapter supports strict Pydantic JSON schemas and a validated, forced `search_opportunities` function call. Only server-configured provider endpoints are accepted. Authentication, billing/access, refusal, truncation, schema, timeout and rate-limit failures are classified without exposing provider bodies or prompts. Production configuration forbids deterministic planner/generator fallback.
-- Query-based Adzuna and explicitly opted-in Remotive connectors execute model-proposed public search terms, preserve returned URLs and provenance, exclude non-internship vacancies, cap bytes/time/results and expose actual source outcomes. Cached public responses expire after six hours; query strings are omitted from stored response payloads. SQLite request reservations enforce provider limits on one shared database file. A replicated deployment still needs a shared quota/cache implementation.
+- Query-based Adzuna and explicitly opted-in Remotive connectors execute model-proposed public search terms, preserve returned URLs and provenance, exclude non-internship vacancies, cap bytes/time/results and expose actual source outcomes. Cached public responses expire after six hours; query strings are omitted from stored response payloads. Provider reservations and cache support shared SQLite or PostgreSQL. The current follow-up enforces daily quota and interval in one atomic ledger operation; deployed multi-host load acceptance remains pending.
 - LangGraph's initial and re-planner receive the natural-language goal. Its Act node executes bounded generated queries and records tool outcomes, timing, attribution and source status. Failed production planners stop both graph entry points and emit an API error, never a successful completed run. Configured employer board identifiers are read from the authorization register.
 - Hosted résumé extraction requires affirmative consent and typed outputs with independently checked verbatim document quotes for every non-null value. Institution, degree, branch, year, GPA, explicit scale, skills, projects and experience are represented. Absent scales remain unknown; malformed numerical evidence is rejected. Extracted facts/profile remain unconfirmed. DOCX tables are extracted in document order, and PDF page/content and DOCX expanded-size limits apply. Scans without readable text produce an explicit OCR requirement; OCR is not implemented here.
 - SQLite/Neon-compatible tracker migrations persist experience, extraction/consent metadata, confirmation state and full normalized listing snapshots. Legacy profile rows require renewed confirmation. Workspace deletion operates on the same profile/listing rows; new fields do not create a separate untracked personal-data store.
 - The existing profile screen routes configured uploads to Python, presents consent, source quotes, extraction warnings and editable experience. Unknown grading scales have an explicit selection. Model credentials remain server-side. The mounted `/verification` API lets Next.js use the same Python runtime for canonical ranking and draft audits.
-- Production semantic ranking rejects missing/failed embedding inference instead of silently substituting TF-IDF. Development retains its explicitly reported fallback. The pinned local MiniLM runtime was actually executed; this is not proof that deployment images include its weights.
+- Production semantic ranking rejects missing/failed embedding inference instead of silently substituting TF-IDF. Development retains its explicitly reported fallback. The pinned MiniLM runtime was executed locally and in the native ARM64 Linux image with networking disabled. This is not proof that a hosted deployment uses that image.
 - Production discovery requires the Python graph. Next.js no longer prefills it with feed results before planning. The optional public preview emits only real fetch/verification activity, without fabricated Generate/Approve/Record stages. Actual graph queries and tool outcomes appear in its trace. Shared public feed caching no longer captures the first student's profile in the fetch closure.
 - Missing deadlines remain unknown in both portal and graph eligibility. A caller-supplied ATS source label alone no longer promotes a listing to eligible.
 
@@ -34,9 +34,9 @@ integration contract, not authorization for arbitrary reuse or universal coverag
 - Actual successful hosted model planning, extraction and drafting; empirical extraction accuracy over diverse documents; real source queries for distinct goals and adaptive re-planning.
 - Successful hosted preparation generation/assessment and complete user-flow acceptance. The local preparation service and UI are implemented and tested as described below.
 - Employer/original-application-link and freshness evidence beyond source retrieval/heuristic checks. An aggregator URL is not an original employer URL.
-- Final hosted-provider/browser acceptance for the implemented durable worker; shared multi-instance quotas/cache, production telemetry and complete retention/deletion/recovery validation. Local process recovery and scoped semantic deletion evidence are linked below.
+- Final hosted-provider/browser acceptance for the implemented durable worker; deployed multi-instance quota/cache and telemetry validation, plus complete hosted retention/deletion/recovery validation. Local process recovery and scoped semantic deletion evidence are linked below.
 - Full browser résumé→goal→live results→edited claim audit→approval→tracker flow using the final hosted provider/source setup. Existing public previews are not this proof.
-- Execution of the new container packaging with pinned model weights, Linux dependency/image reproducibility, combined acceptance evidence and final release instructions. Compose configuration validates; the Docker daemon is unavailable locally.
+- Native ARM64 image evidence is recorded separately; AMD64 dependencies are resolved but execution on that platform remains unverified. See the release runbook for packaging and rollout limits.
 - Real participant timings and independently reviewed labels. No user-study target has been achieved by the synthetic software tests.
 
 ## Development commands
@@ -65,7 +65,7 @@ In the Next.js process set `INTERNIQ_BACKEND_URL=http://127.0.0.1:8000`, the sam
 Then run `npm --prefix web run dev`. No model service or original résumé file is
 stored in browser localStorage.
 
-For hosted-model acceptance, set `LLM_PROVIDER=vercel`, a catalog-verified
+For Gemini acceptance, set `LLM_PROVIDER=gemini`, an account-accessible `LLM_MODEL` and `GEMINI_API_KEY` privately. The Gemini OpenAI-compatible endpoint is configured server-side. Alternatively set `LLM_PROVIDER=vercel`, a catalog-verified
 `LLM_MODEL`, and `AI_GATEWAY_API_KEY` (or a fresh authorized Vercel OIDC token).
 Alternatively select `openai` with `OPENAI_API_KEY`. Never put keys in
 `NEXT_PUBLIC_*`. `INTERNIQ_RUNTIME_MODE=production` makes missing model access,
@@ -166,7 +166,43 @@ allowlisted, DNS/IP-pinned, byte-limited GET transport. Snapshot mismatch, chang
 payload, unavailable source, missing baseline or expired execution budget blocks
 recording and requires a fresh review. The packet shows source-check evidence and
 a timestamp, protected by its workspace seal and preserved through edits and
-tracker storage. Manual imports remain explicitly unverified. Current limitations
-include custom Greenhouse domain binding and aggregator-to-original resolution;
-those live-source gaps cannot silently pass this production gate. See
+tracker storage. Manual imports remain explicitly unverified. Authorization-gated aggregator resolution now returns candidate destinations. Employer identity and domain ownership remain unverified;
+those gaps cannot silently become verified employer identity. Custom Greenhouse
+URLs now retain an explicit board token and posting ID through discovery, saved
+opportunities, selected packets and the Python freshness gate. Only the fixed ATS
+API is fetched; its returned URL must equal the saved custom URL. Conflicting
+board context or a changed custom URL requires refreshed review. See
 [source freshness verification](evidence/SOURCE_FRESHNESS_VERIFICATION.md).
+
+
+## Current local operations correction (after cac6291)
+
+Provider daily quotas and minimum intervals now use one conditional UPSERT on a
+provider-keyed `source_request_reservations` ledger. Legacy usage is carried forward
+on initialization. Quiesce old API/worker versions before rollout: mixed old/new
+reservation writers are not supported. Rejected requests do not advance either
+counter, and backward clocks cannot reset usage.
+
+Workers publish separate short-lived heartbeats while idle and executing; a configured
+inline flag or a held writer lease is no longer used as proof of liveness. Readiness
+also classifies actual checkpointer configuration and propagates backend degraded
+state through Next.js. `/api/live` reports process liveness only. Provider diagnostics
+use the same validation as the adapter and explicitly report configuration-only,
+not-probed access; health probes do not incur paid model calls.
+
+The latest inspected process and local files still have no hosted-provider API key
+or Adzuna credentials. Successful hosted planning, extraction, drafting and preparation
+remain required acceptance gates, not scope-trimmed features. Additional current
+verification is recorded in `evidence/OPERATIONS_CORRECTION_VERIFICATION.md`.
+
+Checkpoint reconstruction now uses an explicit allowlist of InternIQ domain types
+for both SQLite savers, the shared tracker saver and the in-memory development
+saver. Arbitrary modules are not imported and pickle fallback is disabled. This
+does not make checkpoint bytes a supported untrusted import format; storage access
+controls and state validation remain necessary.
+
+## Source transport and tracker follow-up, 3 December 2026
+
+The Next.js HTML probe now checks every DNS answer, pins the HTTPS connection to a validated public IP, rechecks every redirect, enforces TLS verification and bounds time, bytes and response types. Python and website corroboration require exact ATS links in actual HTML attributes; bare posting IDs are insufficient. Qualified domain observations and resolved candidate URLs survive Python mapping, packet seals, edits and tracker storage without becoming an employer identity claim. Source checks consume the execution budget. See [the transport contract](SOURCE_VERIFICATION_CONTRACT.md).
+
+After reload the Tracker opens saved packets in a read-only historical viewer even when transient live opportunities have been cleared. It exposes no new approval controls. A browser check exercised this persistence and an earlier unsupported edited claim was blocked before approval. Historical packets are not proof of current eligibility or source availability.

@@ -1,0 +1,41 @@
+W1203 09:05:42.255000 86842 .venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 12901.31it/s]
+{
+  "eligibility": 1.0,
+  "acceptance": {
+    "protocol_version": "acceptance-v2",
+    "provenance": "synthetic_software_protocol_not_user_research",
+    "reference_date": "2026-11-15",
+    "task_definition": "At least five eligible clean ranked roles, grounded packet, explicit approval pause, no early event, and correct approved or declined final state.",
+    "recovery_definition": "Injected failure handled through a valid fallback, safe exclusion, or explicit no-write escalation; unexpected exceptions fail.",
+    "task_successes": 20,
+    "task_attempts": 20,
+    "task_completion_rate": 1.0,
+    "task_target": 0.85,
+    "recovered_or_escalated": 10,
+    "injected_failures": 10,
+    "failure_recovery_rate": 1.0,
+    "recovery_target": 0.9,
+    "full_fallback_recoveries": 7,
+    "safe_escalations": 3,
+    "safe_handling_rate": 1.0,
+    "full_recovery_rate": 0.7,
+    "full_recovery_target_met": false,
+    "failure_recovery_rate_compatibility_note": "Legacy combined fallback/exclusion/escalation rate; use full_recovery_rate for recovery alone."
+  },
+  "live_model": {
+    "executed": false,
+    "status": "not_run_in_this_invocation"
+  }
+}
+{
+  "gates": {
+    "eligibility_fixture_target": true,
+    "ranking_fixture_target": true,
+    "claim_audit_target": true,
+    "task_protocol_target": true,
+    "safe_handling_protocol_target": true,
+    "multi_query_target": true
+  },
+  "all_passed": true
+}

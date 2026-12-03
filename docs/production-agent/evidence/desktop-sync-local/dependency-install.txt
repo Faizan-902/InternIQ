@@ -1,0 +1,5 @@
+Resolved 105 packages in 461ms
+Installed 3 packages in 5ms
+ + faiss-cpu==1.16.0
+ + langgraph-checkpoint-sqlite==3.1.3
+ + sqlite-vec==0.1.9

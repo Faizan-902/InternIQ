@@ -1,0 +1,96 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0, anyio-4.16.0, langsmith-0.14.17
+collected 527 items
+
+tests/scenarios/test_scenarios.py .........F...                          [  2%]
+tests/unit/test_api.py ...F..........                                    [  5%]
+tests/unit/test_checkpoint_serde.py ...                                  [  5%]
+tests/unit/test_docgen_verifier.py ................                      [  8%]
+tests/unit/test_durable_jobs.py .........                                [ 10%]
+tests/unit/test_eligibility.py .........                                 [ 12%]
+tests/unit/test_evaluation_protocols.py .....                            [ 13%]
+tests/unit/test_evidence_persistence.py ..                               [ 13%]
+tests/unit/test_fetchers.py ......................                       [ 17%]
+tests/unit/test_frontend_retention.py ....                               [ 18%]
+tests/unit/test_graph.py ............................................    [ 26%]
+tests/unit/test_hosted_llm.py .......................                    [ 31%]
+tests/unit/test_job_search.py .................                          [ 34%]
+tests/unit/test_label_review.py ..                                       [ 34%]
+tests/unit/test_limits.py ...........                                    [ 36%]
+tests/unit/test_local_llm.py ...........                                 [ 38%]
+tests/unit/test_memory.py ................                               [ 41%]
+tests/unit/test_packet.py ..                                             [ 42%]
+tests/unit/test_parser.py .........                                      [ 44%]
+tests/unit/test_pilot_study.py ....................                      [ 47%]
+tests/unit/test_pipeline.py ...................................          [ 54%]
+tests/unit/test_planner.py .......................................       [ 61%]
+tests/unit/test_portal_engine.py ..................                      [ 65%]
+tests/unit/test_preparation.py ....................                      [ 69%]
+tests/unit/test_production_discovery.py ......                           [ 70%]
+tests/unit/test_provider_reservations.py .............                   [ 72%]
+tests/unit/test_ranker.py .........                                      [ 74%]
+tests/unit/test_resume_intelligence.py ...............                   [ 77%]
+tests/unit/test_runtime_readiness.py ......                              [ 78%]
+tests/unit/test_scam_check.py .......                                    [ 79%]
+tests/unit/test_semantic_memory.py ............                          [ 81%]
+tests/unit/test_skill_evidence.py .............                          [ 84%]
+tests/unit/test_source_freshness.py .................................... [ 91%]
+.......                                                                  [ 92%]
+tests/unit/test_tracker.py ..........                                    [ 94%]
+tests/unit/test_ui.py ......                                             [ 95%]
+tests/unit/test_web_contract.py .....                                    [ 96%]
+tests/unit/test_workflows_api.py ..........                              [ 98%]
+tests/unit/test_workspace_lifecycle.py ........                          [100%]
+
+=================================== FAILURES ===================================
+_________________ test_scenario_ssrf_and_unsafe_urls_rejected __________________
+
+    def test_scenario_ssrf_and_unsafe_urls_rejected():
+        """
+        Scenario 10 (Security & Failure Recovery):
+        Malicious or internal URLs targeting private IPs, loopback, or cloud metadata endpoints
+        are strictly rejected by SSRF defense before network egress.
+        """
+        from tools.fetchers.url_safety import validate_safe_url
+    
+        # Cloud metadata endpoint (AWS / GCP / Azure)
+        is_safe, reason = validate_safe_url("http://169.254.169.254/latest/meta-data/")
+        assert not is_safe
+        assert reason is not None
+        assert any(term in reason.lower() for term in ("unsupported scheme", "private", "metadata", "ip"))
+    
+        # Localhost / loopback endpoint
+        is_safe_loop, reason_loop = validate_safe_url("http://127.0.0.1:8080/internal")
+        assert not is_safe_loop
+        assert reason_loop is not None
+    
+        # RFC 1918 private network endpoint
+        is_safe_priv, reason_priv = validate_safe_url("https://10.0.0.5/api/keys")
+        assert not is_safe_priv
+        assert reason_priv is not None
+    
+        # Valid external HTTPS domain passes
+        is_safe_valid, reason_valid = validate_safe_url("https://boards.greenhouse.io/corp/jobs/123")
+>       assert is_safe_valid
+E       assert False
+
+tests/scenarios/test_scenarios.py:312: AssertionError
+_______________________ test_api_sources_ingest_safe_url _______________________
+
+    def test_api_sources_ingest_safe_url():
+        """Verifies that safe external employer URLs pass ingest validation."""
+        payload = {"url": "https://careers.google.com/jobs/results/?q=software"}
+        res = client.post("/api/sources/ingest", json=payload)
+>       assert res.status_code == 200
+E       assert 400 == 200
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+
+tests/unit/test_api.py:82: AssertionError
+=========================== short test summary info ============================
+FAILED tests/scenarios/test_scenarios.py::test_scenario_ssrf_and_unsafe_urls_rejected
+FAILED tests/unit/test_api.py::test_api_sources_ingest_safe_url - assert 400 ...
+======================== 2 failed, 525 passed in 41.40s ========================

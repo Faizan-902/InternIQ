@@ -11,3 +11,12 @@
 ## Verification & External Limits
 - Executed `.venv/bin/pytest tests/unit/test_job_search.py tests/unit/test_durable_jobs.py tests/unit/test_api.py tests/unit/test_workflows_api.py tests/unit/test_semantic_memory.py -q` (**60 passed**).
 - Note: Local Docker Desktop daemon is unavailable (`docker_unavailable`), so live Linux container image builds/runs and live Neon/Render telemetry must be executed in CI or on the target container host.
+
+
+## Follow-up correction after cac6291
+
+The original interval read/check/write was not atomic under concurrent clients.
+[The operations correction](OPERATIONS_CORRECTION_VERIFICATION.md) supersedes that
+claim with one conditional reservation UPSERT, actual PostgreSQL concurrency
+checks, observed idle-worker heartbeats and strict website readiness propagation.
+Its larger 506/53/24 software check set remains separate from live hosted acceptance.

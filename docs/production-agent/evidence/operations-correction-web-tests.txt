@@ -1,0 +1,338 @@
+
+> interniq-web@1.0.0 test:unit
+> node --test tests/unit/*.test.mjs
+
+TAP version 13
+# Subtest: only documented exact ATS paths map to fixed read-only API origins
+ok 1 - only documented exact ATS paths map to fixed read-only API origins
+  ---
+  duration_ms: 3.227958
+  type: 'test'
+  ...
+# Subtest: unsafe or unsupported destinations never reach the network
+ok 2 - unsafe or unsupported destinations never reach the network
+  ---
+  duration_ms: 1.344708
+  type: 'test'
+  ...
+# Subtest: HTTP 0 cannot be reported as closure or active employment
+ok 3 - HTTP 0 cannot be reported as closure or active employment
+  ---
+  duration_ms: 0.689583
+  type: 'test'
+  ...
+# Subtest: HTTP 403 cannot be reported as closure or active employment
+ok 4 - HTTP 403 cannot be reported as closure or active employment
+  ---
+  duration_ms: 0.214208
+  type: 'test'
+  ...
+# Subtest: HTTP 404 cannot be reported as closure or active employment
+ok 5 - HTTP 404 cannot be reported as closure or active employment
+  ---
+  duration_ms: 0.135667
+  type: 'test'
+  ...
+# Subtest: HTTP 410 cannot be reported as closure or active employment
+ok 6 - HTTP 410 cannot be reported as closure or active employment
+  ---
+  duration_ms: 0.100417
+  type: 'test'
+  ...
+# Subtest: HTTP 429 cannot be reported as closure or active employment
+ok 7 - HTTP 429 cannot be reported as closure or active employment
+  ---
+  duration_ms: 0.082833
+  type: 'test'
+  ...
+# Subtest: HTTP 500 cannot be reported as closure or active employment
+ok 8 - HTTP 500 cannot be reported as closure or active employment
+  ---
+  duration_ms: 0.082958
+  type: 'test'
+  ...
+# Subtest: thrown transport errors remain sanitized unknown availability
+ok 9 - thrown transport errors remain sanitized unknown availability
+  ---
+  duration_ms: 0.553583
+  type: 'test'
+  ...
+# Subtest: valid Greenhouse record returns source-provided link and does not verify employer identity
+ok 10 - valid Greenhouse record returns source-provided link and does not verify employer identity
+  ---
+  duration_ms: 3.298333
+  type: 'test'
+  ...
+# Subtest: malformed or mismatched source payloads never become verified records
+ok 11 - malformed or mismatched source payloads never become verified records
+  ---
+  duration_ms: 2.40875
+  type: 'test'
+  ...
+# Subtest: custom Greenhouse careers links retain source provenance without domain ownership claims
+ok 12 - custom Greenhouse careers links retain source provenance without domain ownership claims
+  ---
+  duration_ms: 0.554291
+  type: 'test'
+  ...
+# Subtest: saved custom URLs require matching explicit Greenhouse board context
+ok 13 - saved custom URLs require matching explicit Greenhouse board context
+  ---
+  duration_ms: 0.175167
+  type: 'test'
+  ...
+# Subtest: Lever requires its matching hostedUrl, not an invented or unrelated application URL
+ok 14 - Lever requires its matching hostedUrl, not an invented or unrelated application URL
+  ---
+  duration_ms: 0.244334
+  type: 'test'
+  ...
+# Subtest: a paused run never owns an opportunity outside its generated packet batch
+ok 15 - a paused run never owns an opportunity outside its generated packet batch
+  ---
+  duration_ms: 0.337875
+  type: 'test'
+  ...
+# Subtest: completed, missing and inherited packet entries cannot route an edit to a run
+ok 16 - completed, missing and inherited packet entries cannot route an edit to a run
+  ---
+  duration_ms: 0.065458
+  type: 'test'
+  ...
+# Subtest: source evidence survives workspace packet validation and is bound into its seal
+ok 17 - source evidence survives workspace packet validation and is bound into its seal
+  ---
+  duration_ms: 8.026792
+  type: 'test'
+  ...
+# Subtest: fragmented worker events return only the selected packet with its own reviewing run
+ok 18 - fragmented worker events return only the selected packet with its own reviewing run
+  ---
+  duration_ms: 24.419583
+  type: 'test'
+  ...
+# Subtest: missing, mismatched or unowned packet cannot masquerade as a durable review
+ok 19 - missing, mismatched or unowned packet cannot masquerade as a durable review
+  ---
+  duration_ms: 1.047042
+  type: 'test'
+  ...
+# Subtest: worker failures and oversized event records fail closed
+ok 20 - worker failures and oversized event records fail closed
+  ---
+  duration_ms: 2.522458
+  type: 'test'
+  ...
+# Subtest: unknown skill evidence is distinct from explicit absence and confirmed presence
+ok 21 - unknown skill evidence is distinct from explicit absence and confirmed presence
+  ---
+  duration_ms: 2.627208
+  type: 'test'
+  ...
+# Subtest: uncertain assessments retain no score and expose raw counts
+ok 22 - uncertain assessments retain no score and expose raw counts
+  ---
+  duration_ms: 1.428541
+  type: 'test'
+  ...
+# Subtest: session contract rejects a missing plan pretending to contain generated questions
+ok 23 - session contract rejects a missing plan pretending to contain generated questions
+  ---
+  duration_ms: 1.338458
+  type: 'test'
+  ...
+# Subtest: application references preserve public source URLs and reject local or credential-bearing URLs
+ok 24 - application references preserve public source URLs and reject local or credential-bearing URLs
+  ---
+  duration_ms: 2.825125
+  type: 'test'
+  ...
+# Subtest: HTTP 200 with degraded or malformed backend evidence is not healthy
+ok 25 - HTTP 200 with degraded or malformed backend evidence is not healthy
+  ---
+  duration_ms: 0.336833
+  type: 'test'
+  ...
+# Subtest: does not extract Go, Swift, or Rust from normal English prose
+ok 26 - does not extract Go, Swift, or Rust from normal English prose
+  ---
+  duration_ms: 1.607708
+  type: 'test'
+  ...
+# Subtest: extracts Go, Swift, and Rust when explicitly listed in Skills or as Golang
+ok 27 - extracts Go, Swift, and Rust when explicitly listed in Skills or as Golang
+  ---
+  duration_ms: 0.694917
+  type: 'test'
+  ...
+# Subtest: does not match skills inside URLs or email addresses
+ok 28 - does not match skills inside URLs or email addresses
+  ---
+  duration_ms: 0.079125
+  type: 'test'
+  ...
+# Subtest: extracts university/institution, standalone CGPA, degree, branch, and graduation year
+ok 29 - extracts university/institution, standalone CGPA, degree, branch, and graduation year
+  ---
+  duration_ms: 1.7005
+  type: 'test'
+  ...
+# Subtest: extracts IIT/NIT style institution and leaves ambiguous <=4 GPA scale undefined
+ok 30 - extracts IIT/NIT style institution and leaves ambiguous <=4 GPA scale undefined
+  ---
+  duration_ms: 0.8835
+  type: 'test'
+  ...
+# Subtest: extracts explicit 4.0 scale GPA when denominator is stated
+ok 31 - extracts explicit 4.0 scale GPA when denominator is stated
+  ---
+  duration_ms: 0.20675
+  type: 'test'
+  ...
+# Subtest: extracts table-style B.Tech institution, 8.56/10.0 CGPA, skills and projects from user OCR layout
+ok 32 - extracts table-style B.Tech institution, 8.56/10.0 CGPA, skills and projects from user OCR layout
+  ---
+  duration_ms: 3.350417
+  type: 'test'
+  ...
+# Subtest: database expiry header is bounded, rounded down and never accepts missing or expired values
+ok 33 - database expiry header is bounded, rounded down and never accepts missing or expired values
+  ---
+  duration_ms: 0.840833
+  type: 'test'
+  ...
+# Subtest: cron requires a strong configured bearer secret
+ok 34 - cron requires a strong configured bearer secret
+  ---
+  duration_ms: 0.187916
+  type: 'test'
+  ...
+# Subtest: migration preserves the complete PostgreSQL function as one statement
+ok 35 - migration preserves the complete PostgreSQL function as one statement
+  ---
+  duration_ms: 6.222541
+  type: 'test'
+  ...
+# Subtest: backend failure retains frontend retry target while successful cleanup deletes in order
+ok 36 - backend failure retains frontend retry target while successful cleanup deletes in order
+  ---
+  duration_ms: 0.832125
+  type: 'test'
+  ...
+# Subtest: live rows, malformed identities and exhausted budgets never trigger erasure
+ok 37 - live rows, malformed identities and exhausted budgets never trigger erasure
+  ---
+  duration_ms: 0.232333
+  type: 'test'
+  ...
+# Subtest: Packet Approved uses the reviewed packet's durable run, never the stateless tracker endpoint
+ok 38 - Packet Approved uses the reviewed packet's durable run, never the stateless tracker endpoint
+  ---
+  duration_ms: 2.833083
+  type: 'test'
+  ...
+# Subtest: Applied uses the reviewed packet's durable run, never the stateless tracker endpoint
+ok 39 - Applied uses the reviewed packet's durable run, never the stateless tracker endpoint
+  ---
+  duration_ms: 0.093292
+  type: 'test'
+  ...
+# Subtest: unsupported claims cannot submit an approval command from tracker status controls
+ok 40 - unsupported claims cannot submit an approval command from tracker status controls
+  ---
+  duration_ms: 1.113083
+  type: 'test'
+  ...
+# Subtest: missing durable tracker confirmation is not reported as success
+ok 41 - missing durable tracker confirmation is not reported as success
+  ---
+  duration_ms: 0.258
+  type: 'test'
+  ...
+# Subtest: source evidence preserves unknown/manual status and never asserts employer identity
+ok 42 - source evidence preserves unknown/manual status and never asserts employer identity
+  ---
+  duration_ms: 0.423084
+  type: 'test'
+  ...
+# Subtest: display rounding cannot reorder close Python ranking scores
+ok 43 - display rounding cannot reorder close Python ranking scores
+  ---
+  duration_ms: 0.530792
+  type: 'test'
+  ...
+# Subtest: the authoritative graph ranking preserves its explicit tie order
+ok 44 - the authoritative graph ranking preserves its explicit tie order
+  ---
+  duration_ms: 0.10375
+  type: 'test'
+  ...
+# Subtest: graph input retains explicit evidence and constraints without inventing project skills
+ok 45 - graph input retains explicit evidence and constraints without inventing project skills
+  ---
+  duration_ms: 0.342958
+  type: 'test'
+  ...
+# Subtest: explicitly unconfirmed profile overrides the legacy confirmation field
+ok 46 - explicitly unconfirmed profile overrides the legacy confirmation field
+  ---
+  duration_ms: 0.152125
+  type: 'test'
+  ...
+# Subtest: changed profile facts bind a run to a different profile revision
+ok 47 - changed profile facts bind a run to a different profile revision
+  ---
+  duration_ms: 0.062666
+  type: 'test'
+  ...
+# Subtest: graph output preserves score factors, unknown evidence, coverage and provenance
+ok 48 - graph output preserves score factors, unknown evidence, coverage and provenance
+  ---
+  duration_ms: 0.128791
+  type: 'test'
+  ...
+# Subtest: review-only and risky results never display a ranked score
+ok 49 - review-only and risky results never display a ranked score
+  ---
+  duration_ms: 0.181791
+  type: 'test'
+  ...
+# Subtest: packet mapping keeps generation provenance and unsupported-claim explanations
+ok 50 - packet mapping keeps generation provenance and unsupported-claim explanations
+  ---
+  duration_ms: 0.28725
+  type: 'test'
+  ...
+# Subtest: unknown score factors stay null instead of becoming fake zeroes
+ok 51 - unknown score factors stay null instead of becoming fake zeroes
+  ---
+  duration_ms: 0.277666
+  type: 'test'
+  ...
+# Subtest: mergeDiscoveredListings preserves newly discovered Python listings with provenance
+ok 52 - mergeDiscoveredListings preserves newly discovered Python listings with provenance
+  ---
+  duration_ms: 0.18675
+  type: 'test'
+  ...
+# Subtest: actual planner queries and tool outcomes reach the execution trace
+ok 53 - actual planner queries and tool outcomes reach the execution trace
+  ---
+  duration_ms: 1.434625
+  type: 'test'
+  ...
+# Subtest: ordinary end of discovery does not claim a student decision was recorded
+ok 54 - ordinary end of discovery does not claim a student decision was recorded
+  ---
+  duration_ms: 0.060875
+  type: 'test'
+  ...
+1..54
+# tests 54
+# suites 0
+# pass 54
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 779.223458

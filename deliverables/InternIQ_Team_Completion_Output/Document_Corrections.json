@@ -1,0 +1,392 @@
+{
+  "outputs": [
+    {
+      "file": "InternIQ_Report_Updated.pdf",
+      "pages": 5,
+      "sha256": "befa41d1cde500c5fd293cec0bf470b291f8cc51416906e725f16e848a1da8a8"
+    },
+    {
+      "file": "InternIQ_Presentation_Updated.pdf",
+      "pages": 8,
+      "sha256": "0ad7eb87dc77854b9459e4f617e3cb4079082294bae40b66c01ab4773f033a13"
+    }
+  ],
+  "edits": [
+    {
+      "page": 1,
+      "old": "Dec 2",
+      "new": "Dec 3"
+    },
+    {
+      "page": 1,
+      "old": "LLM + Det. Fallback",
+      "new": "Hosted LLM"
+    },
+    {
+      "page": 1,
+      "old": "Deterministic Fallback on Missing Key/Error",
+      "new": "Hosted AI required in production"
+    },
+    {
+      "page": 1,
+      "old": "multi-agent",
+      "new": "agent"
+    },
+    {
+      "page": 1,
+      "old": "AICTE banned",
+      "new": "AICTE excluded"
+    },
+    {
+      "page": 2,
+      "old": "employer_identity_verified=True",
+      "new": "domain_binding_verified=True"
+    },
+    {
+      "page": 3,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 3,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 3,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 3,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 3,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 3,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 3,
+      "old": "2026-12-02",
+      "new": "2026-12-03"
+    },
+    {
+      "page": 3,
+      "old": "34 modules",
+      "new": "current modules"
+    },
+    {
+      "page": 3,
+      "old": "Zero-Hallucination Claim",
+      "new": "Factual Claim"
+    },
+    {
+      "page": 4,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 4,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 4,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 4,
+      "old": "agent/eligibility.py",
+      "new": "tools/eligibility.py"
+    },
+    {
+      "page": 4,
+      "old": "agent/ranker.py",
+      "new": "tools/ranker.py"
+    },
+    {
+      "page": 4,
+      "old": "zero-hallucination gate",
+      "new": "factual claim audit gate"
+    },
+    {
+      "page": 1,
+      "replacement_block": "A bounded, human-in-the-loop agent workflow retrieves opportunities from authorized sources, checks eligibility and risk, ranks evidence of fit, and generates claim-audited application packets. Applications remain manual student actions."
+    },
+    {
+      "page": 1,
+      "replacement_block": "Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan | Instructors: Venkata Gopal E, Mahfooz Ali | 3 December 2026"
+    },
+    {
+      "page": 1,
+      "replacement_block": "Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:"
+    },
+    {
+      "page": 4,
+      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 552 tests pass on each Linux architecture, 66 frontend tests and 27 operational checks pass. A separate Gemini-backed combined run passes 28 checks. These local synthetic-data results do not establish hosted release or participant outcomes."
+    },
+    {
+      "page": 4,
+      "replacement_block": "AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support software claims. Individual contributions and each member's full AI-use disclosure require team confirmation."
+    },
+    {
+      "page": 4,
+      "old": "Team Contributions & Responsibilities (Reconciled)",
+      "new": "Team Responsibilities and Verification Ownership"
+    },
+    {
+      "page": 4,
+      "old": "injected fault recoveries,",
+      "new": "fault responses,"
+    },
+    {
+      "page": 3,
+      "old": "hosted API key unprovisioned",
+      "new": "Gemini verified separately"
+    },
+    {
+      "page": 3,
+      "old": "Verified on DB",
+      "new": "Earlier receipt"
+    },
+    {
+      "page": 3,
+      "old": "Verified against configured Neon DB;",
+      "new": "Earlier Neon receipt only;"
+    },
+    {
+      "page": 2,
+      "old": "Verified Live:",
+      "new": "Earlier receipt:"
+    },
+    {
+      "page": 2,
+      "old": "Verified Ready (100% deterministic fallback baseline)",
+      "new": "Local fixture coverage only"
+    },
+    {
+      "page": 2,
+      "old": "before deterministic fallback",
+      "new": "before blocking unsafe output"
+    },
+    {
+      "page": 2,
+      "replacement_block": "Local tests exercise fail-closed URL checks, evidence states, bounded retries and approval isolation. These controls reduce risk; they do not establish complete security or hosted readiness."
+    },
+    {
+      "page": 2,
+      "replacement_block": "Posting corroboration: Exact matching ATS links in actual HTML attributes can corroborate a custom URL. Bare IDs do not suffice. domain_binding_verified is separate from employer identity, which remains unverified."
+    },
+    {
+      "page": 3,
+      "replacement_block": "7/10 recovered; 3/10 safely escalated. Recovery alone: 70%, target not met."
+    },
+    {
+      "page": 3,
+      "replacement_block": "Evidence boundary: Synthetic fixtures and local infrastructure checks do not establish real student benefit or complete hosted acceptance. Earlier Neon and Ollama receipts are historical; this increment did not repeat those hosted checks."
+    },
+    {
+      "page": 2,
+      "replacement_block": "Live graph: Figma 9 + Palantir 26 internships. All missing deadlines; review required. Configured employer feeds only."
+    },
+    {
+      "page": 1,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 1,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 1,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 1,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 1,
+      "old": "multi-agent",
+      "new": "agent"
+    },
+    {
+      "page": 3,
+      "old": "Deterministic Fallback on Missing Key / Billing Block",
+      "new": "Production requires successful hosted inference"
+    },
+    {
+      "page": 3,
+      "old": "AICTE banned",
+      "new": "AICTE excluded"
+    },
+    {
+      "page": 4,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 4,
+      "old": "AICTE prohibited",
+      "new": "AICTE excluded"
+    },
+    {
+      "page": 5,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 5,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 5,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 5,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 5,
+      "old": "Dec 2",
+      "new": "Dec 3"
+    },
+    {
+      "page": 5,
+      "old": "34 modules",
+      "new": "current modules"
+    },
+    {
+      "page": 6,
+      "old": "4-Page Course Report",
+      "new": "5-Page Updated Report"
+    },
+    {
+      "page": 6,
+      "old": "zero-hallucination gate",
+      "new": "factual claim audit gate"
+    },
+    {
+      "page": 8,
+      "old": "490",
+      "new": "552"
+    },
+    {
+      "page": 8,
+      "old": "54",
+      "new": "66"
+    },
+    {
+      "page": 8,
+      "old": "4-Page Course Report",
+      "new": "5-Page Updated Report"
+    },
+    {
+      "page": 8,
+      "old": "docs/InternIQ_3Page_Report.pdf",
+      "new": "InternIQ_Report_Updated.pdf"
+    },
+    {
+      "page": 2,
+      "old": "Design Guarantees Enforced",
+      "new": "Implemented Safety Controls"
+    },
+    {
+      "page": 2,
+      "old": "Why Traditional Internship Search Fails Students",
+      "new": "Internship Search Problems to Validate"
+    },
+    {
+      "page": 2,
+      "replacement_block": "The design addresses fragmented sources, uncertain eligibility and unsupported application claims. Student research remains pending."
+    },
+    {
+      "page": 3,
+      "old": "Slide architecture matches deployed codebase (`web/` + `backend/` + `agent/` + `tools/`)",
+      "new": "Local architecture verified; complete hosted worker acceptance remains pending"
+    },
+    {
+      "page": 6,
+      "old": "Verified across commit history on `Faizan-902/InternIQ` (`main` @ `1a1933f`)",
+      "new": "Assigned responsibilities; individual contributions await team confirmation"
+    },
+    {
+      "page": 7,
+      "replacement_block": "Runtime AI: Typed adapters support consented extraction, search planning, claim-audited drafts and preparation. Production requires hosted inference. Development mode can use deterministic execution."
+    },
+    {
+      "page": 7,
+      "replacement_block": "Actual Gemini: 4 component checks and 28 combined local/operational checks passed. Browser editing, audit, approval, preparation and reload were exercised with synthetic data; hosted release is pending."
+    },
+    {
+      "page": 7,
+      "replacement_block": "Development assistance: Codex supported implementation, tests and documentation. Repository evidence records executed checks. Team members must confirm their contributions and full AI-use disclosures."
+    },
+    {
+      "page": 7,
+      "replacement_block": "Release next: Review the schema-checked Vercel candidate, Neon migration and account limits. Publish only with approval; verify hosted browser, recovery and scheduled retention. Adzuna remains disabled."
+    },
+    {
+      "page": 1,
+      "replacement_block": "A bounded, human-in-the-loop agent workflow combines authorized discovery, deterministic eligibility, transparent ranking and claim-audited drafts. The website requires explicit review; application submission remains a manual student action."
+    },
+    {
+      "page": 5,
+      "old": "20 / 20 tasks; 10 / 10 faults (7 rec, 3 esc)",
+      "new": "20/20 tasks; recovery 7/10; safe escalation 3/10"
+    },
+    {
+      "page": 5,
+      "old": "Live Read-Only ATS Probe:",
+      "new": "Earlier Read-Only ATS Probe:"
+    },
+    {
+      "page": 5,
+      "old": "Live Neon Privacy",
+      "new": "Earlier Neon"
+    },
+    {
+      "page": 3,
+      "replacement_block": "Authorized redirects yield candidate URLs. Exact ATS links can corroborate a posting; employer identity remains unverified."
+    },
+    {
+      "page": 8,
+      "replacement_block": "552 Python + 66 frontend tests pass locally. Changes remain unpublished."
+    },
+    {
+      "page": 8,
+      "replacement_block": "Local safety checks pass; earlier Neon evidence is historical. Hosted rollout remains pending."
+    },
+    {
+      "page": 6,
+      "old": "5. RECONCILED TEAM CONTRIBUTIONS",
+      "new": "5. TEAM RESPONSIBILITIES"
+    },
+    {
+      "page": 5,
+      "old": "Zero-Hallucination",
+      "new": "Claim Grounding"
+    },
+    {
+      "page": 4,
+      "old": "Every claim maps directly to executed tests or explicit written scope cuts",
+      "new": "Local tests cover implemented contracts; hosted and participant acceptance remain pending"
+    }
+  ]
+}

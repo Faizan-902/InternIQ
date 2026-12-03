@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-12-02T11:38:22.079Z",
+  "observed_at": "2026-12-03T04:41:19.031Z",
   "all_passed": true,
   "checks": [
     "actual_Next_private_session_persisted_in_local_PostgreSQL",
@@ -16,6 +16,7 @@
     "expired_browser_identity_cannot_restore_deleted_workspace"
   ],
   "scope": "Actual local built Next.js, Python HTTPS and PostgreSQL; test-only Neon transport bridge; synthetic data and explicit rules extraction; not hosted Neon/LLM acceptance",
-  "scratch_directory": "/tmp/interniq-combined-nEpTVC",
+  "provider_transport": "No ATS fixtures enabled",
+  "scratch_directory": "/tmp/interniq-combined-bGqeOP",
   "automatic_application_submission": false
 }

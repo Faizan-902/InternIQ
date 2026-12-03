@@ -1,0 +1,7 @@
+{
+  "observed_at": "2026-12-03T09:14:23.057734+00:00",
+  "schema_initialization_passed": true,
+  "source_request_reservations_present": true,
+  "legacy_active_jobs": 0,
+  "scope": "Approved additive/repeatable tracker, checkpoint and source reservation migration; no workspace deletion or application submission"
+}

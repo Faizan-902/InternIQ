@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "schema_url": "https://openapi.vercel.sh/vercel.json",
+  "candidate_sha256": "d82d28ad23ece394929e685b3e6ee526a728be9a99d64bb7d41ec7115776edd6",
+  "schema_sha256": "8bbec1110335b69e892c9d8351ef4943db86cdf2c98e4a7f48da5a3c5d3bfb34",
+  "errors": 0,
+  "scope": "Local JSON schema validation only; no deployment or account eligibility assertion"
+}

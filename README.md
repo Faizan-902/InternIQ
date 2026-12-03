@@ -11,11 +11,15 @@
 
 ---
 
-## Production agent integration in progress
+## Production completion in progress
 
-This branch adds hosted structured AI adapters, query-based discovery, evidence-grounded résumé extraction, durable Python workflow integration, private interview preparation and explicit production failure gates. Supported ATS packets are bound to a source fingerprint and refetched before approval is recorded. Hosted deployment and acceptance remain pending. See [current implementation, configuration and remaining acceptance work](docs/production-agent/LOCAL_IMPLEMENTATION.md).
+The current local application uses Gemini for real typed planning, quote-grounded résumé extraction, independently audited drafts and interview preparation. The latest Gemini-backed combined and operational run passed 28 checks through Next.js, Python, a durable worker and disposable PostgreSQL. Browser checks additionally exercised consent, editing, unsupported-claim blocking, approval, preparation assessment and tracker restoration. These are local synthetic-data checks, not a verified hosted release or participant study.
 
-The [previously published student portal](https://interniq-sigma.vercel.app) and [historical integration evidence](docs/FAIZAN_WEB_INTEGRATION.md) do not establish that these new local changes are deployed or production ready. Hosted model acceptance is currently blocked by Vercel AI Gateway customer verification; real participant evaluation remains pending.
+Latest software checks: **552 tests on both Linux ARM64 and emulated AMD64**, **66 frontend tests**, TypeScript, ESLint and production build passed. The operational combined harness passed 27 checks. A real two-goal Gemini search graph used Greenhouse Figma and Lever Palantir and returned 35 internship listings in its latest snapshot; engineering discovery performed one bounded re-plan. All lacked deadlines: eligibility remained 19 UNKNOWN and 16 INELIGIBLE for the synthetic profile. Employer identity is not guaranteed. Adzuna is disabled because no authorized account credentials are available.
+
+Start the local API, separate worker and website with `.venv/bin/python scripts/run_local.py` using Node 22; see [local startup instructions](docs/production-agent/LOCAL_START.md). The hashed CPU images retain the pinned model and avoid CUDA packages: approximately 2.54 GB ARM64 and 688 MB AMD64. The [Vercel release candidate](deployment/README.md) is schema-checked and remains undeployed.
+
+The [existing hosted portal](https://interniq-sigma.vercel.app) is not evidence that current local changes are deployed. See [current status and remaining acceptance](docs/production-agent/CURRENT_STATUS.md), [release runbook](docs/production-agent/RELEASE_RUNBOOK.md), and [real Gemini evidence](docs/production-agent/evidence/gemini-combined-local.json). No commit, push, hosted migration or deployment has been performed in this completion increment.
 
 ## 👥 Team HumanBot Responsibilities
 
@@ -37,7 +41,7 @@ InternIQ/
 ├── agent/
 │   ├── graph.py            # LangGraph state machine & 9-stage loop
 │   ├── planner.py          # Search query & source planner
-│   ├── verifier.py         # Claim-level audit & zero-hallucination verifier
+│   ├── verifier.py         # Claim-level audit against confirmed profile evidence
 │   ├── memory.py           # Profile, episodic & run working state
 │   └── limits.py           # Per-run execution caps & circuit breakers
 ├── tools/
@@ -116,7 +120,7 @@ npm run dev
 
 Open [InternIQ](http://127.0.0.1:5174/) to explore Team HumanBot’s project, try the match demo, or open the student portal. The portal stores a private browser-linked workspace in Neon.
 
-The Next.js service exposes API routes at `http://127.0.0.1:5174/api/`. Use `GET /api/opportunities` to read the practice catalog, `POST /api/profile/sample` to load a sample profile, or `POST /api/profile/upload` with a multipart PDF or DOCX file up to 5 MB. Route examples are in `web/tests/portal-api.test.mjs`.
+The Next.js service exposes API routes at `http://127.0.0.1:5174/api/`. Use `GET /api/opportunities` to read configured live/imported opportunities, `POST /api/profile/sample` to load a sample profile, or `POST /api/profile/upload` with a multipart PDF or DOCX file up to 5 MB. Route examples are in `web/tests/portal-api.test.mjs`.
 
 Students do not need API keys; the server requires the private verification-service and Neon configuration described in `web/README.md`. The catalog includes illustrative requirements and dates plus labelled risk examples. The source importer accepts an HTTPS URL with optional posting text or a CSV. It reads public Greenhouse and Lever postings when their APIs are reachable. Missing eligibility requirements stay unverified. CSV headers include `title,company,url,description,location,deadline,required_skills,eligible_years,eligible_branches,min_gpa,gpa_scale`.
 
@@ -158,7 +162,7 @@ node --test web/tests/portal-api.test.mjs
 # With both Next.js and Python FastAPI backend running
 node --test web/tests/python-langgraph-e2e.test.mjs
 ```
-Current test suite status: **483 / 483 PASSED** across Python unit and scenario suites (`OMP_NUM_THREADS=1 .venv/bin/pytest -q`) and **52 / 52 PASSED** in `web` unit tests (`npm run test:unit`, plus `typecheck`, `lint`, and `build`; verified December 2026). Architecture scope and honest blocker boundaries are documented in [R05 scope and architecture](docs/R05_SCOPE_AND_ARCHITECTURE.md), benchmark outputs in [evaluation report](eval/results/evaluation_report.md), frontend checks in [frontend verification](docs/frontend_verification/README.md), and individual logs in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
+Historical test snapshot: **483 / 483 PASSED** across Python unit and scenario suites (`OMP_NUM_THREADS=1 .venv/bin/pytest -q`) and **52 / 52 PASSED** in `web` unit tests (`npm run test:unit`, plus `typecheck`, `lint`, and `build`; verified December 2026). Architecture scope and honest blocker boundaries are documented in [R05 scope and architecture](docs/R05_SCOPE_AND_ARCHITECTURE.md), benchmark outputs in [evaluation report](eval/results/evaluation_report.md), frontend checks in [frontend verification](docs/frontend_verification/README.md), and individual logs in [Faizan's completion evidence](docs/FAIZAN_WORK_COMPLETION_SUMMARY.md) and [Samriddhi's completion evidence](docs/SAMRIDDHI_WORK_COMPLETION_SUMMARY.md).
 
 ### Run Evaluation Suite
 ```bash

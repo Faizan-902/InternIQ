@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/mohdfaizankhan/Desktop/InternIQ
+configfile: pyproject.toml
+plugins: langsmith-0.14.17, cov-7.1.0, anyio-4.16.0
+collected 22 items
+
+tests/unit/test_semantic_memory.py ..............                        [ 63%]
+tests/unit/test_workspace_lifecycle.py ........                          [100%]
+
+============================== 22 passed in 4.69s ==============================

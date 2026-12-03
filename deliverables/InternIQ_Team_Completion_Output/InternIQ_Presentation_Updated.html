@@ -1,0 +1,265 @@
+<!doctype html><meta charset="utf-8"><title>Editable InternIQ text</title><style>body{font:16px Arial;max-width:900px;margin:40px auto}section{page-break-after:always;white-space:pre-wrap;line-height:1.5}</style><section>PROJECT PRESENTATION • RECONCILED RELEASE
+InternIQ
+InternIQ: Agentic AI Internship Discovery, Eligibility Verification &amp;
+Application Assistant
+ / 
+Python Unit &amp; Scenario Tests
+ / 
+Next.js 15 Unit Tests + Build
+42 / 42
+Eligibility Fixture Accuracy
+0 / 100
+Unsupported Claims Audited
+Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
+S-VYASA University × NST • Course: Agentic AI (AI-IA) • Slide 1 / 8
+552
+552
+66
+66
+A bounded, human-in-the-loop agent workflow combines authorized discovery, deterministic eligibility, transparent ranking and claim-audited drafts. The website requires explicit review;
+application submission remains a manual student action.
+</section><section>1. PROBLEM STATEMENT
+InternIQ
+Key Friction Points
+Fragmented Discovery: Listings scattered across Greenhouse boards, Lever sites,
+aggregators, and career subdomains with tracking redirects.
+Opaque Hard Cutoffs: Hidden CGPA thresholds, graduation year rules, and branch
+restrictions checked manually per listing.
+Missing-Evidence Traps: Keyword search treats unstated skills or unknown GPA
+scales inconsistently, distorting relevance.
+Hallucination &amp; Privacy Risk: Unchecked LLM tailors invent unverified skills; naive
+apps retain PII without expiry enforcement.
+3-State Epistemic Honesty: Separates ELIGIBLE , INELIGIBLE , and UNKNOWN
+across eligibility and skill coverage.
+Zero Autonomous Submission: Human interrupt gate requires explicit review &amp;
+approval before tracker writes; third-party apply stays manual.
+Strict SSRF &amp; Source Register: Public HTTPS-only DNS pinning, two-way custom
+Greenhouse binding ( ?gh_jid= ), and explicit AICTE exclusion.
+Bound Execution &amp; Privacy: Capped at 3 replan rounds / 15 calls / 30s; 30-day
+immutable expiry triggers + cascade deletes.
+Reconciled Architecture (Streamlit prototype retained for offline reference only)
+Slide 2 / 8
+Implemented Safety Controls
+Internship Search Problems to Validate
+The design addresses fragmented sources, uncertain eligibility and unsupported application claims. Student research remains pending.
+</section><section>2. PRODUCTION ARCHITECTURE
+InternIQ
+Reconciled Stack: Next.js 15 + FastAPI + Durable Worker + LangGraph
+Next.js 15 Web Portal (web/)
+Profile Review, Discover, Studio, Apply
+HTTP-Only Cookies • Server Proxy
+Neon PostgreSQL (001–003)
+SHA-256 Sessions &amp; Tracker Events
+30d Immutable Trigger + Cascade Delete
+FastAPI + Durable Worker
+Lease Queue + Prep API + Health/Ops
+X-InternIQ-Service-Key + Workspace Isolation
+Resume Intelligence (P04)
+Quote-Grounded AI + Rules Parity
+OCR Out of Scope (ocr_required error)
+Resumable 9-Stage LangGraph State Machine (agent/pipeline.py • Max 3 Replans • 15 Tool Calls • 50k Tokens • 30s Active Timeout)
+1. Perceive
+2. Plan
+3. Act
+4. Observe
+5. Vet/Scam
+6. Rank (v2)
+7. Gen+Verify
+8. Pause
+9. Record
+Authorized Read-Only Connectors (P02, R01)
+Greenhouse (?gh_jid= 2-way bind) • Lever • CSV/URL
+Adzuna awaits API keys • Remotive held off •
+Hybrid Checkpoints &amp; FAISS Memory
+SQLite WAL Checkpoints + FAISS IndexFlatIP (MiniLM)
+Survives Restarts • Full Cascade Deletion &amp; Compaction
+Hosted / Local Model Adapters &amp; Prep (P01, P06)
+OpenAI-Compatible Presets + Ollama (qwen2.5-coder:3b)
+R01 Original Links
+R02 Retention &amp; Neon
+30d immutable expiry triggers, cascade deletes, daily
+Vercel/GitHub cron, and backend maintenance workers.
+P06 Scoped Prep
+3-question + rubric-checked preparation sessions with
+consent gates and strict hourly quotas.
+Slide 3 / 8
+Production requires successful hosted inference
+AICTE excluded
+Local architecture verified; complete hosted worker acceptance remains pending
+Authorized redirects yield candidate URLs. Exact ATS links
+can corroborate a posting; employer identity remains
+unverified.
+</section><section>3. SCOPE ALIGNMENT (R05)
+InternIQ
+Implemented Capabilities vs. Explicitly Deferred Scope
+Reconciling earlier design mockups with verified implementation (`docs/R05_SCOPE_AND_ARCHITECTURE.md`):
+Capability Area
+Current Implemented &amp; Verified Status
+Deferred / Out-of-Scope Boundaries
+Frontend &amp; Portal
+Next.js 15 App Router UI + Neon Postgres (
+ unit tests + build pass; offline
+Streamlit retained as reference)
+Multi-template Canva/PDF designer themes trimmed to clean Markdown/JSON/Text
+application packets
+Resume Parsing
+( P04 )
+PDF/DOCX/Text quote-grounded + rules experience parity, table-order
+preservation, unambiguous scale handling
+Scanned image OCR explicitly out of scope
+( resume_text_unavailable_ocr_required error)
+Discovery &amp; Links
+( P02 , R01 )
+Greenhouse &amp; Lever read-only APIs + CSV/URL, SSRF DNS pinning, two-way
+?gh_jid= domain binding, live Vercel ATS check
+Adzuna pending credentials; Remotive held disabled until operator backlink
+sign-off; 
+Preparation Assistant
+( P06 )
+Private consent-gated 3Q plan &amp; rubric excerpt scoring, PII minimization,
+atomic workspace quotas
+Future Scope: Live interactive coding sandboxes, timed proctored mock
+interviews, audio/video speech scoring
+Submission Control
+Human-reviewed editable packets + manual Apply link with separate
+approved vs. applied confirmation events
+Strictly Out of Scope: Automated application form submission, CAPTCHA bypass,
+unauthorized scraping
+Slide 4 / 8
+66
+AICTE excluded
+Local tests cover implemented contracts; hosted and participant acceptance remain pending
+</section><section>4. EVALUATION METRICS &amp; TEST COVERAGE
+InternIQ
+Verified Post-Integration Software Results (
+, 2026)
+Measure
+Target
+Observed Result
+Python Regression
+Suite
+100% pass
+ / 
+ PASSED (
+)
+Next.js Unit + Build
+100% pass
+ / 
+ PASSED; tsc/lint/build clean
+Eligibility
+Classification
+≥ 90%
+42 / 42 (100.00%) • 0 FP ineligible/unknown
+Ranking Precision
+P@10 ≥ 0.70
+10 / 10 (1.000) original; 1.0 vs 0.95 macro
+Audit
+0 unsupported
+0 / 100 claims; 2/2 controls rejected
+Scripted Tasks &amp;
+Faults
+85% / 90%
+Test
+Trigger +
+Delete
+Migrations 001–003, P0001 trigger &amp; cascades
+verified
+What the Test Suites Cover
+Eligibility &amp; Edge Cases: Expired deadlines, wrong graduation year/branch/GPA, and
+ambiguous unknown scales preserved rather than guessed.
+Adversarial Hard Negatives: 4 queries across 48 synthetic listings with sales
+lookalikes; embedding baseline drops to 0.80 on ML while hybrid stays 1.00 .
+Fault Injection (F01–F10): HTTP 429, timeouts, malformed connector JSON,
+ungrounded model output, budget exhaustion, prompt injections, and expiry during
+review pause.
+ Public Greenhouse vercel returned 84 jobs; stripe &amp;
+cloudflare cleanly blocked by 5 MB cap.
+Honesty Boundary: High fixture numbers validate software guardrails and determinism. Real participant time-saving, satisfaction, and independent human relevance labels ( R04 )
+remain uncollected and are NOT substituted by synthetic numbers.
+Full raw artifact outputs preserved in `eval/results/` &amp; `docs/production-agent/evidence/`
+Slide 5 / 8
+552
+552
+66
+66
+Dec 3
+current modules
+20/20 tasks; recovery 7/10; safe escalation 3/10
+Earlier Read-Only ATS Probe:
+Earlier Neon
+Claim Grounding
+</section><section>InternIQ
+Team HumanBot — Division of Delivery
+Samriddhi Raj
+Agent Core, Workflow &amp; Portal
+9-stage resumable LangGraph pipeline,
+ExecutionBudget , &amp; human pause clock isolation
+FAISS IndexFlatIP vector memory &amp;
+HybridSqliteCheckpointer
+Next.js 15 App Router portal, API proxy, durable job
+queue &amp; P01 / P03 / P05 / P06 / P07 integrations
+Neon migrations 001–003 &amp; R05 architecture
+alignment
+Sadiqua Parween
+Data, Link Safety, Parser &amp; Privacy
+PDF/DOCX/text resume parser &amp; experience parity
+( P04 ), quote grounding &amp; OCR error boundary
+Authorized read-only Greenhouse, Lever, CSV &amp; URL
+connectors + Remotive/Adzuna governance ( P02 )
+SSRF firewall, aggregator-to-original resolution &amp;
+two-way custom Greenhouse binding ( R01 )
+DPDP deletion cascades, live Neon verification,
+retention workflow ( R02 ) &amp; 
+( R05 )
+Mohd Faizan Khan
+Eligibility, Verification &amp; Eval
+3-state eligibility verifier &amp; deterministic hard-
+constraint firewall
+Heuristic scam signal detector &amp; ClaimVerifier
+Skill-evidence weighting &amp; hybrid ranker v2 ( FK-01 )
++ Ollama live adapter ( FK-03 )
+Acceptance fault harness ( FK-02 ), MiniLM
+reproducibility ( FK-04 ) &amp; R04 study tooling
+Slide 6 / 8
+5-Page Updated Report
+factual claim audit gate
+Assigned responsibilities; individual contributions await team confirmation
+5. TEAM RESPONSIBILITIES
+</section><section>6. GOVERNANCE, AI DISCLOSURE &amp; OPEN GATES
+InternIQ
+AI-Use Disclosure &amp; Genuine Remaining External Work
+AI-Use Disclosures
+External Items Still Pending
+Real Student Study ( R04 ): Collect paired timings &amp; 4Q surveys from 5–10
+consenting students + independent 2-reviewer labels for 192 query pairs in
+docs/research_collection/ ; run real résumé audits ( P04 ).
+Blank research worksheets remain untouched in `docs/research_collection/` pending real observations
+Slide 7 / 8
+Runtime AI: Typed adapters support consented extraction, search planning, claim-audited
+drafts and preparation. Production requires hosted inference. Development mode can use
+deterministic execution.
+Actual Gemini: 4 component checks and 28 combined local/operational checks passed.
+Browser editing, audit, approval, preparation and reload were exercised with synthetic data;
+hosted release is pending.
+Development assistance: Codex supported implementation, tests and documentation.
+Repository evidence records executed checks. Team members must confirm their
+contributions and full AI-use disclosures.
+Release next: Review the schema-checked Vercel candidate, Neon migration and account
+limits. Publish only with approval; verify hosted browser, recovery and scheduled retention.
+Adzuna remains disabled.
+</section><section>SUMMARY
+InternIQ
+Thank You
+InternIQ — From Opportunities to Applications: Grounded, Bounded, Human-Approved.
+Code &amp; Tests
+reconciled to post-edit metrics
+Privacy &amp; Safety
+Team HumanBot: Samriddhi Raj • Sadiqua Parween • Mohd Faizan Khan
+Slide 8 / 8
+5-Page Updated Report
+InternIQ_Report_Updated.pdf
+552 Python + 66 frontend tests pass locally.
+Changes remain unpublished.
+Local safety checks pass; earlier Neon evidence is
+historical. Hosted rollout remains pending.
+</section>

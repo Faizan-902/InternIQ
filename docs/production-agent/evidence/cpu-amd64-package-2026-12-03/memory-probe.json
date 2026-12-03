@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "scope": "Local emulated AMD64 embedding batch under 2 GiB container cap; not target-host load acceptance",
+  "memory_limit_bytes": 2147483648,
+  "batch_count": 50,
+  "batch_size": 16,
+  "dimensions": 384,
+  "max_rss_kib": 851804,
+  "cpu_only": true
+}

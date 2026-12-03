@@ -1,50 +1,51 @@
-# R05 — Scope Boundaries, Architecture Alignment & Preparation Scope-Trim
+# InternIQ architecture and acceptance reconciliation
 
-## 1. Current Production Architecture (Next.js + Python FastAPI + Durable Worker)
-InternIQ operates across a split Next.js + Python architecture (with the local Streamlit prototype retained in `app/ui.py` for offline reference only):
+Updated 3 December 2026. This describes locally verified code, not a completed hosted release.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    U["Student Browser"] --> N["Next.js 15 App Router + Portal UI (web/)"]
-    N -- "Workspace Session & Neon Tracker" --> PG["Neon PostgreSQL"]
-    N -- "Authenticated Server Proxy (INTERNIQ_BACKEND_API_KEY)" --> F["FastAPI API (backend/main.py)"]
-    F -- "Durable Job Queue & Leases (tools/jobs.py)" --> W["Durable Worker (backend/worker.py)"]
-    W -- "LangGraph 9-Stage State Machine (agent/pipeline.py)" --> G["Planner / Vet / Rank / Gen / Interrupt / Record"]
-    G -- "Hybrid Checkpoints + FAISS Vectors + Quotas" --> ST["SQLite WAL or Neon Postgres"]
-    G -. "OpenAI-Compatible Hosted AI (blocked on billing without key)" .-> LLM["Vercel / Gemini / Groq / OpenAI"]
+ B[Student browser] --> N[Next.js portal]
+ N --> P[Private workspace PostgreSQL]
+ N --> A[Authenticated FastAPI]
+ A --> Q[Durable queue and checkpoints]
+ Q --> W[Separate worker]
+ W --> G[Bounded nine-stage LangGraph]
+ G --> R[Eligibility, risk, ranking and claim verification]
+ G --> M[Configured hosted model]
+ G --> S[Authorized read-only sources]
+ G --> H[Human review interrupt]
+ H --> V[Source refetch and repeated server checks]
+ V --> T[Record approved packet, never submit]
 ```
 
-## 2. Explicit Scope-Trim (P06 Preparation Assistant & Future Items)
-To keep verification truthful and aligned with working deliverables:
-- **In-Scope & Verified (Contract + Persistence + UI):**
-  - Explicit student consent (`422` without consent) and confirmed profile (`409` if unconfirmed) before preparation calls.
-  - Personalized 3-question + task sets separating `confirmed`, `explicitly_absent`, and `unknown` skill topics with contact PII stripped.
-  - Excerpt-checked rubric scoring with uncertain criteria excluded from denominator and explicit advisory disclaimer.
-  - Atomic shared quota counters (`20/hr` workspace, `200/hr` global), workspace isolation (`404` cross-workspace), reload restore, and full managed deletion.
-- **Explicitly Scope-Trimmed / Deferred from R05 MVP:**
-  - Live hosted LLM outputs for preparation Q&A until Vercel AI Gateway billing verification or an alternative provider API key (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`) is provisioned.
-  - Live timed/proctored interview simulators, audio/video speech scoring, sandboxed live code execution, and automated application submission (`Apply on official portal` remains manual student-confirmed).
-  - Real student paired time-saving studies and independently reviewed relevance labels remain open external course collection tasks (`docs/research_collection/`).
+The main loop is perceive–plan–act–observe–vet–rank–generate–approve–record, with bounded re-planning. Selected packets use their own durable graph run. Production requires hosted inference and the pinned embedding backend; deterministic execution is an explicitly identified development mode. Unsupported edited claims prevent approval. Source changes require a fresh review.
 
-## 3. Verified Post-Integration Metrics, Team Contributions, AI-Use & Source Reconciliation
+## Current verified scope
 
-### Verified Software & Infrastructure Checks (2026-12-02)
-- **Full Python Regression Suite (`pytest tests/ -q`):** `490 / 490 PASSED` across `tests/unit/` and `tests/scenarios/`.
-- **Web Application Verification (`cd web && npm run typecheck && npm run lint && npm run test:unit && npm run build`):** `54 / 54` Node unit tests passing, zero TypeScript/ESLint errors, clean production Next.js build.
-- **Frozen Evaluation & Acceptance Harness (`eval/run_eval.py`):** `42/42` (`100.00%`) eligibility accuracy (`0/16` ineligible FP, `0/2` unknown FP), `10/10` original `P@10` (`1.0` hybrid vs `0.95` embedding macro `P@10` across 4 synthetic queries / 48 listings), `0/100` unsupported claims (`2/2` unsupported controls rejected), `20/20` scripted tasks, `10/10` injected failures (`7` fallback recoveries, `3` safe escalations). *Software fixtures validate deterministic/agent contracts; they do not substitute for `R04` real participant data.*
-- **Live Neon & Public ATS Checks:** Hosted Neon Postgres migrations `001`–`003`, `interniq_fixed_session_expiry` immutability trigger, and cascade deletions verified; live read-only `GreenhouseConnector` verified on public `vercel` (`84` jobs) and `5 MB` size enforcement on `stripe`/`cloudflare`.
+Local Python, Next.js, worker and disposable PostgreSQL checks exercise profile consent/confirmation, extraction, ranking, packet edits, approval, isolation, quotas, worker readiness, export and deletion. The combined harness uses synthetic source transport and data. It does not establish real hosted inference, production Neon rollout or empirical student benefit. Current counts and raw receipts are in [the verification record](production-agent/evidence/TEAM_COMPLETION_VERIFICATION.md).
 
-### Team Contribution Reconciliation (Team HumanBot)
-- **Samriddhi Raj:** LangGraph workflow (`agent/graph.py`, `agent/pipeline.py`), execution budgets (`agent/limits.py`), FAISS vector memory (`agent/memory.py`), hybrid SQLite checkpointer (`agent/checkpointer.py`), Next.js 15 portal & workflow integration (`web/`), `P01` hosted multi-provider adapters (`tools/hosted_llm.py`), `P03` adaptive LLM planning, `P05` ATS packet lifecycle, `P06` preparation assistant contract, `P07` durable job queue & shared ops limits, `R02` schema migrations & retention route, and `R05` architecture reconciliation.
-- **Sadiqua Parween:** Multi-format resume parser & deterministic experience extraction (`tools/parser.py`, `P04`), quote-grounded AI resume schema/boundaries & OCR out-of-scope handling (`tools/resume_intelligence.py`, `P04`), authorized public connectors (`tools/fetchers/greenhouse.py`, `lever.py`, `url_import.py`, `job_search.py`, `P02`), SSRF URL firewall & aggregator-to-original link resolution (`url_safety.py`, `application_url.py`, `R01`), custom Greenhouse two-way domain binding (`source_freshness.py`, `web/src/server/atsVerification.ts`, `R01`), DPDP/GDPR SQLite & Neon cascading deletion/scheduler verification (`tracker.py`, `R02`), application packet builder (`tools/packet.py`), and source authorization/course report reconciliation (`R05`).
-- **Mohd Faizan Khan:** 3-state eligibility verification engine (`agent/eligibility.py`), scam risk detector (`tools/scam_check.py`), skill-evidence weighting & hybrid ranker v2 (`agent/ranker.py`, `FK-01`), synthetic acceptance & Ollama live-model evaluation harness (`eval/run_eval.py`, `eval/acceptance.py`, `FK-02`/`FK-03`), MiniLM reproducibility locking (`eval/reproducibility.py`, `FK-04`), two-reviewer worksheet tooling (`eval/review_labels.py`, `docs/research_collection/`), and claim verifier (`agent/verifier.py`).
+Public posting backlinks can corroborate the exact ATS board/posting URL. They cannot verify employer legitimacy or domain ownership: `domain_binding_verified` may be true, while `employer_identity_verified` remains false. Bare IDs and lookalike links do not establish binding. Aggregator resolution is authorization-gated and yields candidate destinations, not automatic employer verification. AICTE is not authorized; no automated integration is provided.
 
-### AI-Use Disclosures & Source Permissions Summary
-- **AI-Use Disclosures:** LLMs are used strictly inside bounded, schema-validated roles: (`a`) quote-grounded resume extraction (`tools/resume_intelligence.py`) requiring explicit consent and verbatim quotes in source text, (`b`) optional hosted/local query planning (`agent/planner.py`) constrained to permitted sources, (`c`) optional grounded packet drafting (`agent/generator.py`) audited post-hoc by `ClaimVerifier` (`max 2` repair retries), and (`d`) preparation question rubrics (`tools/preparation.py`). Every LLM path falls back cleanly to deterministic implementations; no automated submission occurs, and live hosted LLM calls were not executed due to missing local provider billing/API keys. Coding assistance tools were used during development, while architecture design, security guardrails, database checks, and test suites (`490` Python / `54` Web) were directly executed and verified.
-- **Source Permissions Summary (`docs/SOURCE_AUTHORIZATION_REGISTER.md`):** Public read-only Greenhouse/Lever APIs and user-supplied CSV/URL imports are permitted (`POST` excluded); Adzuna remains `not_configured` without external credentials (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`); Remotive terms were verified (`github.com/remotive-com/remote-jobs-api`) and kept disabled (`REMOTIVE_ENABLED=0`) until operator attribution/backlink UI acceptance; AICTE remains strictly `not_authorized`.
+## Responsibilities requiring team confirmation
 
-- **Reconciled Deliverables:** Technical report (`docs/InternIQ_3Page_Report.pdf`, 4 pages) and updated 8-slide deck (`docs/InternIQ_Final_Presentation.pdf`).
+| Member | Assigned scope | Relevant files |
+|---|---|---|
+| Samriddhi Raj | Agent, durable workflow, portal integration and operations | `agent/`, `backend/`, `web/` |
+| Sadiqua Parween | Source access, parsing, packets and persistence | `tools/fetchers/`, `tools/parser.py`, `tools/packet.py`, `tools/tracker.py` |
+| Mohd Faizan Khan | Eligibility, ranking, claims and evaluation | `tools/eligibility.py`, `tools/ranker.py`, `agent/verifier.py`, `eval/` |
 
-### Honest External Blockers (Open Non-Software Dependencies)
-- `R04`: Consented paired timings (`5–10` students), satisfaction surveys, and independent human relevance/résumé-accuracy annotations (`docs/research_collection/`).
-- `P02` / `P01` / `R02` cloud ops: Adzuna API credentials, hosted LLM API key / AI Gateway billing, redeploying the live Vercel (`interniq-sigma.vercel.app`) & Render builds to `main` (`c0feef7` is currently served on `interniq-verification.vercel.app`), and triggering `/api/internal/retention` with host `CRON_SECRET`.
+This is an assignment map, not proof of individual authorship. Team members must reconcile commits and artifacts before claiming personal contributions.
+
+## Required remaining acceptance
+
+- Configure the promised Gemini key privately and an account-accessible model, then execute actual planning, extraction, drafting and preparation acceptance. No successful current hosted call is evidenced.
+- Configure authorized query discovery and verify two distinct goals plus adaptive re-planning against live sources. Greenhouse/Lever APIs are employer-specific, not universal job search.
+- Publish and deploy reviewed changes only after authorization; connect the current API and separate worker, verify strict readiness, retention scheduling, recovery, quotas and managed deletion on the deployed environment.
+- Collect consented paired student timings and independent relevance/extraction labels after implementation. Synthetic gates cannot establish the proposed research targets.
+- Confirm the course's 3–5-page requirement: the supplied summary is four pages, while the updated report adds a verification appendix. Institutional acceptance of that appendix has not been confirmed.
+
+## AI assistance and safety scope
+
+Codex assisted code changes, test execution and documentation in this increment. Runtime adapters support typed planning, consented quote-grounded extraction, audited drafting and advisory preparation assessment. Full team AI-use disclosure still requires confirmation. Production failure is explicit; do not claim every path falls back successfully. There is no automatic application submission, CAPTCHA bypass or unauthorized scraping.
