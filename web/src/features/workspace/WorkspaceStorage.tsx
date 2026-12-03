@@ -153,11 +153,11 @@ export function WorkspaceStorage({ onReady }: { onReady: () => void }) {
       : <button className="text-action" onClick={() => retry.current()}>Retry storage connection</button>)}
     <details className="workspace-privacy">
       <summary>Privacy &amp; data</summary>
-      <small>Your private workspace (profile, preferences, imported sources, packets, approvals, tracker, and interview practice) is stored for 30 days. Original résumé files are not retained. Downloaded files (PDFs, JSON/Markdown exports, .ics reminders) remain on your device, and provider-managed database backups follow Neon’s retention policy.</small>
+      <small>Your private workspace (profile, preferences, imported sources, packets, approvals, tracker, and interview practice) is stored for 30 days. Original résumé files are not retained. After deletion, minimal closure and revocation identifiers remain to block late writes; they do not contain your profile or application content. Downloaded files (PDFs, JSON/Markdown exports, .ics reminders) remain on your device, and provider-managed database backups follow Neon’s retention policy.</small>
       <button className="text-action" type="button" onClick={() => void exportWorkspace()}>Export workspace (.json)</button>
       <button className="text-action" onClick={() => setConfirmDelete(value => !value)} disabled={deleting}>Clear workspace</button>
       {confirmDelete && <div><p>Delete your saved workspace snapshot, server approvals, tracker events, and session cookie? Downloaded device copies and provider backups follow device/provider retention.</p>
-      <button className="text-action" disabled={deleting} onClick={() => void erase()}>{deleting ? 'Deleting…' : 'Delete workspace permanently'}</button>
+      <button className="text-action" disabled={deleting} onClick={() => void erase()}>{deleting ? 'Deleting…' : 'Delete workspace data'}</button>
       <button className="text-action" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
       </div>}
     </details>

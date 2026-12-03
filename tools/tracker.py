@@ -1044,7 +1044,9 @@ class ApplicationTracker:
             "deleted_at": datetime.utcnow().isoformat(),
             "deleted_counts": deleted_counts,
             "limits": (
-                "All application-managed database records and run checkpoints for this workspace have been deleted. "
+                "Workspace content records and run checkpoints in this database have been deleted. "
+                "Minimal workspace-closure and checkpoint-revocation identifiers are retained to block late writes; "
+                "they do not contain profile or application content. Per-instance vector and cache cleanup is handled separately. "
                 "Copies already downloaded to your device (PDFs, Markdown/JSON packets, .ics reminders) and "
                 "infrastructure provider-managed backups remain subject to device storage and provider retention policies."
             ),
@@ -1052,7 +1054,7 @@ class ApplicationTracker:
 
     def delete_all_user_data(self, workspace_id: str | None = None) -> int:
         """
-        DPDP compliance: Full data erasure for the target workspace across all managed tables.
+        Erases workspace content while retaining minimal late-write revocation guards.
         Returns count of erased tracker events.
         """
         receipt = self.delete_workspace_with_receipt(workspace_id=workspace_id)
@@ -1088,7 +1090,8 @@ class ApplicationTracker:
             "audit_log": self.backend.fetchall("SELECT * FROM audit_log WHERE workspace_id = ?", (ws,)),
             "deadline_reminders": reminders,
             "export_notice": (
-                "Includes all application-managed records for this workspace. "
+                "Includes the workspace content records and reminders listed in this export. "
+                "Minimal workspace-closure and checkpoint-revocation identifiers are operational metadata retained to block late writes. "
                 "Local downloaded files and provider-managed database backups are outside application deletion control."
             ),
         }

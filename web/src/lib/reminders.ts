@@ -158,6 +158,7 @@ export function buildWorkspaceExport(snapshot: {
     deadlineReminders,
     exportNotice:
       'Contains your workspace profile, preferences, imported sources, opportunities, packets, tracker records, and deadline reminders. ' +
+      'Minimal closure and revocation identifiers remain after deletion to block late writes; they do not contain profile or application content. ' +
       'Copies already downloaded to your device and storage provider backups remain subject to device storage and provider retention policies.',
   };
 }
