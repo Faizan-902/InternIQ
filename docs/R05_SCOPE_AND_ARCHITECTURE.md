@@ -1,6 +1,6 @@
 # InternIQ architecture and acceptance reconciliation
 
-Updated 3 December 2026. This describes locally verified code, not a completed hosted release.
+Updated 3 December 2026. The current software is deployed on Vercel with shared Neon storage. The hosted runtime passed scoped synthetic acceptance; empirical student outcomes remain unverified. See [current release status](production-agent/CURRENT_STATUS.md).
 
 ## Architecture
 
@@ -24,7 +24,7 @@ The main loop is perceive–plan–act–observe–vet–rank–generate–appro
 
 ## Current verified scope
 
-Local Python, Next.js, worker and disposable PostgreSQL checks exercise profile consent/confirmation, extraction, ranking, packet edits, approval, isolation, quotas, worker readiness, export and deletion. The combined harness uses synthetic source transport and data. It does not establish real hosted inference, production Neon rollout or empirical student benefit. Current counts and raw receipts are in [the verification record](production-agent/evidence/TEAM_COMPLETION_VERIFICATION.md).
+Current source passes 568 Python tests; the latest frontend verification passed 70 tests. A real Vercel/Gemini/Neon workflow passed 17 checks using disposable synthetic applicants and test opportunities, including extraction, worker generation, claim edits, approval, exactly-once records, isolation, preparation, retention and deletion. Separately, a deployed run with the supplied résumé retrieved 73 live postings and displayed nine skills-based candidates with eligibility review reasons. These checks do not establish empirical student benefit or universal search coverage. Current counts and receipts are in [the completion audit](production-agent/evidence/CURRENT_COMPLETION_AUDIT.json); [the earlier verification record](production-agent/evidence/TEAM_COMPLETION_VERIFICATION.md) is historical.
 
 Public posting backlinks can corroborate the exact ATS board/posting URL. They cannot verify employer legitimacy or domain ownership: `domain_binding_verified` may be true, while `employer_identity_verified` remains false. Bare IDs and lookalike links do not establish binding. Aggregator resolution is authorization-gated and yields candidate destinations, not automatic employer verification. AICTE is not authorized; no automated integration is provided.
 
@@ -38,13 +38,16 @@ Public posting backlinks can corroborate the exact ATS board/posting URL. They c
 
 This is an assignment map, not proof of individual authorship. Team members must reconcile commits and artifacts before claiming personal contributions.
 
-## Required remaining acceptance
+## Remaining acceptance and external evidence
 
-- Configure the promised Gemini key privately and an account-accessible model, then execute actual planning, extraction, drafting and preparation acceptance. No successful current hosted call is evidenced.
-- Configure authorized query discovery and verify two distinct goals plus adaptive re-planning against live sources. Greenhouse/Lever APIs are employer-specific, not universal job search.
-- Publish and deploy reviewed changes only after authorization; connect the current API and separate worker, verify strict readiness, retention scheduling, recovery, quotas and managed deletion on the deployed environment.
-- Collect consented paired student timings and independent relevance/extraction labels after implementation. Synthetic gates cannot establish the proposed research targets.
-- Confirm the course's 3–5-page requirement: the supplied summary is four pages, while the updated report adds a verification appendix. Institutional acceptance of that appendix has not been confirmed.
+- Collect consented paired student timings, independent relevance/extraction reviews and actual exploratory interviews/survey responses. Authored software fixtures cannot establish research targets or validate demand. Blank worksheets remain uncompleted.
+- Confirm actual individual contributions, complete AI-use statements and the institutional report-length rule. The updated short report has five pages including its verification appendix; acceptance of that format has not been confirmed.
+- Observe automatic daily scheduler events and sustained availability under Vercel and provider quotas. Manual retention and persistent maintenance are verified; continuous reliability is not established by one passing run.
+- Preserve the current 7/10 full-recovery result. Empty sources, an exhausted budget and an expired review safely stop with zero writes. New source data, a separate bounded run or fresh review are prerequisites for continuation; do not weaken the controls or relabel escalations to meet the 90% proposed target.
+
+## Previously pending software work now verified
+
+Gemini credentials and accessible models are configured privately. Hosted planning, extraction, drafting and preparation have actual scoped receipts. Public keyword discovery uses authorized Himalayas access plus ten configured employer boards; Adzuna remains disabled without an account. Two-goal source/planner checks and bounded re-planning have earlier live receipts. Authorized publication, backed-up Neon migration and Vercel deployment were performed. The current full hosted receipt passed 17 checks and deleted both synthetic workspaces. See [hosted release evidence](production-agent/HOSTED_RELEASE.md) for exact revisions and failed attempts. These checks do not establish a successful real eligible application or permission to scrape other platforms.
 
 ## AI assistance and safety scope
 

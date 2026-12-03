@@ -29,10 +29,12 @@
     }
   },
   "remaining": [
-    "Real student timing observations",
-    "Independent relevance labels",
-    "Team confirmation of contribution and AI-use statements",
-    "Sustained hosting/provider reliability observation"
+    "Real student timing observations and representative extraction review",
+    "Independent relevance labels for real listings",
+    "Exploratory interviews and survey evidence",
+    "Team confirmation of contribution and complete AI-use statements",
+    "Institutional report-length confirmation",
+    "Automatic daily scheduler observation and sustained hosting/provider reliability"
   ],
   "deployment": {
     "id": "dpl_HQzc5UVBXogWCfpi4G7LufyX9gpD",
@@ -59,5 +61,17 @@
     "safe_escalations": 3,
     "recovery_target_met": false,
     "independent_human_validation": false
+  },
+  "requirement_audit": "docs/production-agent/COMPLETION_REQUIREMENTS_AUDIT.md",
+  "recovery_case_review": {
+    "F04": "empty sources; zero writes; real opportunities required",
+    "F08": "budget exhausted; zero writes; separate bounded run required",
+    "F10": "expired review; zero writes; fresh review required",
+    "target_unchanged": 0.9
+  },
+  "blank_collection_checks": {
+    "pilot": "rejected: Missing discipline for P01",
+    "relevance": "rejected: Two distinct reviewer identifiers are required",
+    "observations_created": false
   }
 }

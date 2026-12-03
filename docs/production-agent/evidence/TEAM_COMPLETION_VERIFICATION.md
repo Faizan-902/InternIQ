@@ -1,4 +1,6 @@
-# Team completion verification — 3 December 2026
+# Historical local team verification — 3 December 2026
+
+This snapshot predates authorized publication and deployment. Its remaining-work table is historical. Use [current release status](../CURRENT_STATUS.md) and [current completion audit](CURRENT_COMPLETION_AUDIT.json) for present status. Original test scope and failures below remain preserved.
 
 Scope: local unpublished work on `codex/production-agent-local`, based on `2e15848f9854f44b3d9b431d30c25563cc13b23e`. This increment did not commit, push, migrate a hosted database or deploy. The existing stash backup and original PDFs remain preserved. Assigned team responsibilities are not independently verified individual contributions.
 
