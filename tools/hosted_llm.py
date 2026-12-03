@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from tools.llm import DraftOutput, ModelFailure, PlanOutput
 
@@ -302,8 +302,6 @@ class HostedModel:
                         calls[0]["function"]["arguments"]
                     )
                     self.metadata["tool_calls"] += 1
-                else:
-                    result = output.model_validate_json(message.get("content", ""))
                 usage = data.get("usage")
                 reported_model = data.get("model")
                 if (
@@ -325,6 +323,19 @@ class HostedModel:
                         raise ModelFailure("invalid_model_usage")
                     self.metadata[target] += count
                 self.metadata["actual_model"] = reported_model[:160]
+                if not tool_name:
+                    try:
+                        result = output.model_validate_json(message.get("content", ""))
+                    except ValidationError:
+                        if self.provider != "gemini" or attempt != 0:
+                            raise
+                        # Reuse the same two-attempt budget as transient HTTP errors.
+                        # Never feed rejected model text back as instructions.
+                        payload["messages"][0]["content"] += (
+                            " Regenerate the full JSON object. Follow every stated field, "
+                            "count, length and wording constraint exactly."
+                        )
+                        continue
                 return result
         except ModelFailure:
             raise

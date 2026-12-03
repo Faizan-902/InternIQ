@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -17,7 +18,7 @@ from tools.hosted_llm import HostedModel
 from tools.llm import ModelFailure
 from tools.schemas import Listing, Profile
 
-PROMPT_VERSION = "role-evidence-preparation-v1"
+PROMPT_VERSION = "role-evidence-preparation-v2"
 ASSESSMENT_VERSION = "quoted-rubric-assessment-v1"
 
 
@@ -96,7 +97,7 @@ class SafePracticeText(BaseModel):
 
 class QuestionProposal(SafePracticeText):
     topic_id: str = Field(min_length=1, max_length=80)
-    kind: str = Field(pattern=r"^(technical|problem_solving|behavioral)$")
+    kind: Literal["technical", "problem_solving", "behavioral"]
     question: str = Field(min_length=15, max_length=1000)
     criteria: list[str] = Field(min_length=2, max_length=4)
 
@@ -158,7 +159,9 @@ def generate_preparation(
         "Personalize by choosing role-relevant topics and difficulty suited to their evidence status. "
         "Unknown means lack of evidence, not lack of skill. Do not state or assume any personal history, experience, achievement, age, health, identity or protected attribute. "
         "Questions must be general questions starting How, What, Why, Explain, Describe, Compare, Design or Write. "
-        "For each question supply two to four concise technical/behavioral criteria. "
+        "Write in the third person. Avoid phrases like 'you are' and 'your experience'. "
+        "For each question give two distinct criteria and use the exact supplied topic ID. "
+        "Provide one practice task lasting 5 to 120 whole minutes. "
         "No URLs, external tools, employer-specific guarantees or pass/fail conclusions. "
         "Each criterion is at most 400 characters. Tasks are actionable exercises, never claims about the student.",
         json.dumps(context),

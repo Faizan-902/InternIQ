@@ -264,3 +264,18 @@ def test_gemini_nested_extraction_keeps_server_limits_with_simpler_wire_schema()
             "skills": [{"value": "Python", "quote": "Python"}] * 81,
         })
     assert "maxItems" in strict_schema(ResumeExtraction)["properties"]["skills"]
+
+
+def test_gemini_regenerates_invalid_structured_content_within_call_budget():
+    calls = []
+    def handler(request):
+        calls.append(json.loads(request.content))
+        if len(calls) == 1:
+            return response({"unrecognized": "rejected model text"})
+        return response({"bullets": ["I use Python."], "cover_letter": "Thank you."})
+
+    adapter = model(HostedDraftModel, handler)
+    adapter.provider = "gemini"
+    assert adapter("confirmed facts")["bullets"] == ["I use Python."]
+    assert len(calls) == 2 and adapter.metadata["output_tokens"] == 10
+    assert "rejected model text" not in str(calls[1]["messages"])
