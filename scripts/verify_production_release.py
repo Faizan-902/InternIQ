@@ -33,6 +33,8 @@ def main():
     parser.add_argument("--origin", default="https://interniq-sigma.vercel.app")
     parser.add_argument("--config", type=Path, default=ROOT / ".local-runtime/production-release.env")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--resume-mode", choices=["hosted", "document-text"], default="hosted",
+                        help="Keep hosted extraction strict by default; separately test the normal text-parser website path")
     parser.add_argument("--restart-worker", action="store_true", help="Restart the actual production daemon after durable human-review checkpoint")
     args = parser.parse_args()
     if args.origin != "https://interniq-sigma.vercel.app":
@@ -43,6 +45,7 @@ def main():
                "scope": "Actual production Vercel website, container API, daemon, Gemini and Neon; synthetic applicants and manually supplied test opportunities; no application submission",
                "checks": [], "cleanup": []}
     clients = []
+    receipt["resume_mode"] = args.resume_mode
     # Recovery identifiers stay in ignored local storage, never public receipts.
     owned_scope_file = ROOT / ".local-runtime" / ("acceptance-owned-" + uuid4().hex + ".json")
     owned_scopes = []
@@ -103,11 +106,16 @@ def main():
         for text in ["Synthetic Acceptance Student", "synthetic@example.invalid", "B.Tech Computer Science", "Institution: Synthetic University", "Graduation: 2027", "CGPA: 8.3/10", "Skills: Python, SQL"]:
             document.add_paragraph(text)
         data = BytesIO(); document.save(data)
-        response = request(client, "POST", "/api/profile/upload", files={"file": ("synthetic-acceptance.docx", data.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}, data={"hosted_processing_consent": "true"})
+        response = request(client, "POST", "/api/profile/upload", files={"file": ("synthetic-acceptance.docx", data.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}, data={"hosted_processing_consent": str(args.resume_mode == "hosted").lower()})
         extracted = response.json()
+        metadata = extracted.get("extractionMetadata", {})
+        receipt["extraction"] = {key: metadata[key] for key in
+            ("backend", "provider", "actual_model", "fallback", "reason", "prompt_version") if key in metadata}
+        expected_extractor = "hosted_structured_extraction" if args.resume_mode == "hosted" else "document_text_rules"
         check(response.status_code == 200 and extracted.get("profileConfirmed") is False
-              and extracted.get("extractionMetadata", {}).get("backend") == "hosted_structured_extraction",
-              "actual_Gemini_DOCX_extraction_requires_user_confirmation")
+              and metadata.get("backend") == expected_extractor,
+              "actual_Gemini_DOCX_extraction_requires_user_confirmation" if args.resume_mode == "hosted"
+              else "normal_document_text_DOCX_extraction_requires_user_confirmation")
         profile = {**extracted, "name": "Synthetic Acceptance Student", "email": "synthetic@example.invalid",
                    "degree": "B.Tech Computer Science", "branch": "Computer Science", "graduationYear": 2027,
                    "institution": "Synthetic University", "skills": ["Python", "SQL"], "projects": [], "gpa": 8.3, "gpaScale": 10,
