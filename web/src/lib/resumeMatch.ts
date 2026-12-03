@@ -28,6 +28,10 @@ export function matchesResume(item: InternshipOpportunity, profile: StudentProfi
     const term = skill.trim().toLowerCase();
     if (!term) continue;
     const literal = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const requirementQuotes = (item.evidence ?? []).filter(value => value.startsWith('Requirement quote: '));
+    const requirementMention = requirementQuotes.some(quote =>
+      new RegExp(`(?<![\\w+#])${literal}(?![\\w+#])`, 'i').test(quote));
+    if (requirementMention) required.add(term);
     if (required.has(term) || (term.length >= 3 && !ambiguousSkills.has(term)
       && new RegExp(`(?<![\\w+#])${literal}(?![\\w+#])`, 'i').test(postingText))) {
       matching.set(term, skill.trim());

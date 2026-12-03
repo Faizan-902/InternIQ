@@ -233,13 +233,20 @@ def extract_education(text: str) -> list[Education]:
             detected_branch = br
             break
 
-    # Only treat a year as graduation year if explicitly near graduation/education context
-    year_context_match = re.findall(
-        r"(?:graduat(?:e|ion|ing)|expected|class of|batch|pass(?:ing)?|b\.?\s*tech|b\.?\s*e\.?|m\.?\s*tech|bca|mca|b\.?\s*sc)[^\n]{0,40}\b(202[0-9]|203[0-5])\b",
-        text,
-        re.IGNORECASE,
+    education_block = re.search(
+        r"(?:^|\n)\s*(?:education|academic background)\s*:?\s*\n([\s\S]*?)(?=\n\s*(?:projects|skills|experience|certifications)\s*:?\s*\n|$)",
+        text, re.IGNORECASE,
     )
-    grad_year: int | None = int(year_context_match[-1]) if year_context_match else None
+    scope = education_block[1] if education_block else text
+    explicit_years = re.findall(
+        r"(?:graduat(?:e|ion|ing)(?:\s+year)?|expected|class of|batch|pass(?:ing)?)[^\n]{0,40}\b(20[0-3][0-9])\b",
+        scope, re.IGNORECASE,
+    )
+    degree_ranges = re.findall(
+        r"(?m)^\s*20\d{2}\s*[-–]\s*(20\d{2})[^\n]*(?:bachelor|b\.?\s*tech|b\.?\s*e\b|bca|master|m\.?\s*tech)",
+        scope, re.IGNORECASE,
+    )
+    grad_year = int(explicit_years[-1]) if explicit_years else int(degree_ranges[0]) if degree_ranges else None
 
     cgpa_val: float | None = None
     max_cgpa = None

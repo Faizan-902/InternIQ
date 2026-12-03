@@ -179,3 +179,14 @@ Course completion"""
     assert "database leases" in projects[0].description
     assert "SSRF protection" in projects[0].description
     assert "voice assignment" in projects[1].description
+
+
+def test_project_dates_do_not_override_degree_graduation_range():
+    from tools.parser import extract_education
+    text = """EDUCATION
+Year Degree/Exam Institute CGPA/Marks
+2025-2029 Bachelor of Technology (Computer Science)  Synthetic University  8.56/10
+PROJECTS
+PulseCheck October 2026
+Built a server."""
+    assert extract_education(text)[0].graduation_year == 2029
