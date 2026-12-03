@@ -2,7 +2,7 @@ name: InternIQ regression checks
 
 on:
   push:
-    branches: [main, 'codex/**']
+    branches: [main]
     paths:
       - 'agent/**'
       - 'app/**'
@@ -53,8 +53,6 @@ jobs:
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
       TOKENIZERS_PARALLELISM: 'false'
-      SQLITE_DB_PATH: ${{ runner.temp }}/interniq-ci.sqlite3
-      HF_HOME: ${{ runner.temp }}/interniq-models
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +60,10 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           version: '0.11.18'
+      - name: Set temporary data paths for this runner
+        run: |
+          printf 'SQLITE_DB_PATH=%s/interniq-ci.sqlite3\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'HF_HOME=%s/interniq-models\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Install the hashed Linux AMD64 dependency set
         run: |
           uv venv --python 3.11 .venv
