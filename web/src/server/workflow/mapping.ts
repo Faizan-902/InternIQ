@@ -139,7 +139,7 @@ export function buildOpportunitiesFromState(
       const eligible = (['ELIGIBLE', 'INELIGIBLE', 'UNKNOWN'].includes(verdictRaw)
         ? verdictRaw
         : 'UNKNOWN') as InternshipOpportunity['eligible'];
-      const eligReasons = Array.isArray(elig?.reasons) ? elig.reasons.map(String) : [];
+      const eligReasons = Array.isArray(elig?.reasons) ? elig.reasons.map(String) : ['Eligibility checks were not completed within this run’s limits. Run discovery again before preparing an application.'];
 
       const flags = riskMap[src.id] ?? [];
       const scamSignal = flags.length > 0;
@@ -252,7 +252,7 @@ export function mergeDiscoveredListings(
     if (!id || byId.has(id)) continue;
     const canonicalUrl = typeof item.canonical_url === 'string' ? item.canonical_url : '';
     const srcRaw = typeof item.source_id === 'string' ? item.source_id : 'url';
-    const source: ListingSource['source'] = (['greenhouse', 'lever', 'csv', 'url', 'catalog', 'adzuna', 'remotive'].includes(srcRaw)
+    const source: ListingSource['source'] = (['greenhouse', 'lever', 'csv', 'url', 'catalog', 'adzuna', 'remotive', 'himalayas'].includes(srcRaw)
       ? srcRaw
       : 'url') as ListingSource['source'];
     byId.set(id, {

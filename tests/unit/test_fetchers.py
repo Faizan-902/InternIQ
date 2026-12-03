@@ -482,3 +482,12 @@ def test_lever_bounded_feed_keeps_internships_labelled_full_time():
     assert result.listings[0].source_evidence == ['Source commitment: Full time']
     from tools.listing_requirements import is_internship
     assert is_internship(result.listings[0])
+
+
+def test_explicit_work_location_overrides_general_remote_benefits():
+    from tools.fetchers.greenhouse import detect_work_mode
+    from tools.schemas import WorkMode
+    assert detect_work_mode("Remote stipend and hybrid teams.", "Onsite in Bangalore") == WorkMode.ON_SITE
+    assert detect_work_mode("Our remote team has an office.", "Bengaluru - Hybrid") == WorkMode.HYBRID
+    assert detect_work_mode("This role is full-time onsite in Bengaluru. Remote work stipend.", "Bengaluru") == WorkMode.ON_SITE
+    assert detect_work_mode("Build APIs.", "Remote - India") == WorkMode.REMOTE

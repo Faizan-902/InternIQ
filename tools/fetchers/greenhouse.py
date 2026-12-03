@@ -62,13 +62,15 @@ def explicit_application_deadline(value: Any) -> str | None:
 
 
 def detect_work_mode(text: str, location: str) -> WorkMode:
-    combined = f"{text} {location}".lower()
-    if "remote" in combined:
-        return WorkMode.REMOTE
-    if "hybrid" in combined:
-        return WorkMode.HYBRID
-    if "on-site" in combined or "onsite" in combined or "in-office" in combined:
-        return WorkMode.ON_SITE
+    # Explicit location metadata outranks generic company-wide benefits.
+    for value in (location, text):
+        onsite = r"\b(?:on[- ]?site|in[- ]office)\b" if value == location else r"\bon[- ]?site\b"
+        if re.search(onsite, value, re.IGNORECASE):
+            return WorkMode.ON_SITE
+        if re.search(r"\bhybrid\b", value, re.IGNORECASE):
+            return WorkMode.HYBRID
+        if re.search(r"\bremote\b", value, re.IGNORECASE):
+            return WorkMode.REMOTE
     return WorkMode.UNKNOWN
 
 

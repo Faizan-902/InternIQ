@@ -84,7 +84,7 @@ def get_source_register() -> dict[str, SourcePolicy]:
     gh_boards = _parse_env_targets("INTERNIQ_GREENHOUSE_BOARDS")
     lever_sites = _parse_env_targets("INTERNIQ_LEVER_SITES")
     query_provider = os.getenv("JOB_SEARCH_PROVIDER", "adzuna")
-    query_ready = (
+    query_ready = query_provider == "himalayas" or (
         bool(os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"))
         if query_provider == "adzuna"
         else query_provider == "remotive"
@@ -95,21 +95,24 @@ def get_source_register() -> dict[str, SourcePolicy]:
     return {
         "job_search": SourcePolicy(
             source_id="job_search",
-            provider_name="Authorized query search: Adzuna or Remotive",
+            provider_name="Authorized query search: Adzuna, Remotive or Himalayas",
             permitted=query_ready,
             status="configured" if query_ready else "pending_configuration",
-            access_route="https://api.adzuna.com/v1/api/jobs/{country}/search/1"
-            if query_provider == "adzuna"
-            else "https://remotive.com/api/remote-jobs",
-            approved_hosts=("api.adzuna.com",)
-            if query_provider == "adzuna"
-            else ("remotive.com",),
+            access_route={
+                "himalayas": "https://himalayas.app/jobs/api/search",
+                "adzuna": "https://api.adzuna.com/v1/api/jobs/{country}/search/1",
+                "remotive": "https://remotive.com/api/remote-jobs",
+            }.get(query_provider, ""),
+            approved_hosts={
+                "himalayas": ("himalayas.app",), "adzuna": ("api.adzuna.com",),
+                "remotive": ("remotive.com",),
+            }.get(query_provider, ()),
             timeout_seconds=12,
             max_response_bytes=3_000_000,
             max_listings_per_fetch=50,
             max_retries=0,
             notes=(
-                "Read-only query API; Adzuna credentials and applicable usage rights required. "
+                "Himalayas public API permits app display with attribution, unchanged applicationLink and expiry removal. Read-only query API; Adzuna credentials and applicable usage rights required. "
                 "Remotive requires explicit enabling, attribution/link back, ungated listing access, "
                 "and at most four uncached requests/day; its listings are delayed 24 hours. "
                 "Aggregator links are not verified original employer links."

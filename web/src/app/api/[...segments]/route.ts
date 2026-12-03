@@ -157,7 +157,7 @@ export async function POST(request: Request, { params }: Context) {
       const input = z
         .object({
           url: z.string().min(1).max(4000),
-          source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive']).optional(),
+          source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive', 'himalayas']).optional(),
           sourceRecordId: z.string().max(160).optional(),
           sourceTarget: z.string().max(80).regex(/^[a-zA-Z0-9_-]+$/).optional(),
         })

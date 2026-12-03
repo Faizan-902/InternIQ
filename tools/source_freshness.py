@@ -213,6 +213,12 @@ def _normalized(value: str) -> str:
 
 
 def check_source_freshness(listing: Listing, *, expected_digest: str | None = None, client=None, resolve_fn=None, sleep_fn=None) -> SourceFreshness:
+    if listing.source_id == "himalayas":
+        from tools.fetchers.himalayas import unexpired
+        return SourceFreshness(status="unknown", reason=(
+            "Himalayas feed listing is unexpired; original employer availability remains unverified."
+            if unexpired(listing) else "Himalayas feed listing expired or has no valid expiry evidence."
+        ))
     target_url = listing.canonical_url
     resolved_evidence: list[str] = []
     reference = resolve_ats_reference(target_url, listing_id=listing.listing_id)

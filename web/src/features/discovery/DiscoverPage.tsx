@@ -72,6 +72,8 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const collection = opportunities;
   const searchTerm = query.trim().toLowerCase();
   const filtered = collection.filter((item) => {
+    const expiry = item.evidence?.find(value => value.startsWith('Himalayas feed expiry: '));
+    if (expiry && Number(expiry.replace('Himalayas feed expiry: ', '')) * 1000 <= Date.now()) return false;
     if (searchTerm && !`${item.company} ${item.role} ${item.location}`.toLowerCase().includes(searchTerm)) return false;
     if (activeFilter === 'resume') return Boolean(resumeEvidence.get(item.id)?.length);
     if (activeFilter === 'preferred') return !item.scamSignal && item.eligible !== 'INELIGIBLE' && matchesTargetRole(item.role, targetRoles);
@@ -319,6 +321,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
               {details.source === 'catalog' && (
                 <p className="match-note">Practice listing. Dates and requirements are illustrative.</p>
               )}
+              {details.source === 'himalayas' && <p className="match-note">Source — <a href="https://himalayas.app/" target="_blank" rel="noopener noreferrer">Himalayas</a>. Feed expiry is separate from the employer deadline.</p>}
               {details.source && details.source !== 'catalog' && (
                 <p className="match-note">
                   Listing source: {details.source}

@@ -35,3 +35,11 @@ The current real two-goal graph receipt (`docs/production-agent/evidence/live-so
 Lever requests use `mode=json`, a bounded `limit` (at most 200), and documented OR-ed `commitment=Intern` / `commitment=Internship` filters. Other employer commitment labels may be missed. Description normalization retains requirements lists and additional clauses, with the same canonicalization used at approval-time freshness checks. Greenhouse/Lever endpoints retrieve configured employer feeds; model-generated query text does not create universal search capability. Missing/unparsed requirements remain unknown/reviewable, and expired or explicitly ineligible records cannot enter normal eligible approval.
 
 The combined website source tests additionally use synthetic ATS transport and establish only their stated integration scope. Broad search credentials remain unavailable locally. No AICTE API capability or automated permission is asserted. Hosted two-goal browser acceptance and live eligible-packet success remain unverified.
+
+
+## Himalayas query search, verified 3 December 2026
+
+The official API documentation explicitly permits display in an operated job board or app, including AI workflows, without requesting prior permission. Source attribution is required, applicationLink must remain unchanged, expired listings must be removed, and onward syndication to other job boards is excluded. The public API requires no key. InternIQ uses country, employment-type and timezone restrictions, caps responses at 3 MB and 20 records, and shares the source quota/cache across workers. Feed expiry remains distinct from an employer deadline. Original employer availability remains unverified until separately checked.
+
+- https://himalayas.app/api
+- https://himalayas.app/terms

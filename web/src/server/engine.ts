@@ -18,7 +18,7 @@ export const opportunitySchema = z.object({
   sourceChecked: z.boolean().optional(), employerLegitimacyGuaranteed: z.boolean().optional(),
   sourceRecordId: z.string().max(160).optional(), sourceTarget: z.string().max(80).regex(/^[a-zA-Z0-9_-]+$/).optional(), canonicalUrl: text.optional(), retrievedAt: z.string().max(160).nullish().transform(value => value ?? undefined),
   requirementsReviewRequired: z.boolean().optional(),
-  description: text.optional(), source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive']).optional(), evidence: words.optional(),
+  description: text.optional(), source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive', 'himalayas']).optional(), evidence: words.optional(),
 });
 export const tailoredPacketSchema = z.object({
   opportunityId: text, tailoredBullets: z.array(text).max(12), coverLetter: text,

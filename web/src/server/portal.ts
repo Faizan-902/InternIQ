@@ -41,7 +41,7 @@ const sourceSchema = z.object({
   requiredSkillWeights: z.record(z.string().max(160), z.number().positive().finite()).optional(),
   minGpa: z.number().min(0).max(10).optional(), gpaScale: z.number().min(1).max(100).optional(),
   stipend: z.number().nonnegative().optional(), workMode: z.enum(['remote', 'hybrid', 'on_site', 'unknown']).optional(),
-  url: safeText, source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive']),
+  url: safeText, source: z.enum(['catalog', 'csv', 'url', 'greenhouse', 'lever', 'adzuna', 'remotive', 'himalayas']),
   sourceRecordId: word.optional(), sourceTarget: z.string().max(80).regex(/^[a-zA-Z0-9_-]+$/).optional(), canonicalUrl: safeText.optional(), retrievedAt: word.optional(),
   sourceEvidence: z.array(safeText).max(20).optional(),
   requirementsReviewRequired: z.boolean().optional(),

@@ -34,7 +34,7 @@ class SearchQuery(BaseModel):
     query: str = Field(min_length=2, max_length=160)
     country: str = Field(default="in", pattern=r"^[a-z]{2}$")
     location: str = Field(default="", max_length=100)
-    provider: str = Field(default="adzuna", pattern=r"^(adzuna|remotive)$")
+    provider: str = Field(default="adzuna", pattern=r"^(adzuna|remotive|himalayas)$")
     limit: int = Field(default=30, ge=1, le=50)
 
     @field_validator("query", "location")
@@ -205,6 +205,9 @@ def search_opportunities(
     cache=None,
     resolve_original_urls: bool = False,
 ) -> SearchResult:
+    if request.provider == "himalayas":
+        from tools.fetchers.himalayas import search_himalayas
+        return search_himalayas(request, client=client, cache=cache)
     remotive = request.provider == "remotive"
     result = SearchResult(
         provider=request.provider,

@@ -164,6 +164,7 @@ export function ApplyPage() {
         <br />
         <em>{opportunity.role}</em>
       </h1>
+      {opportunity.source === 'himalayas' && <p>Source — <a href="https://himalayas.app/" target="_blank" rel="noopener noreferrer">Himalayas</a></p>}
       <div className="apply-badges">
         <span className="apply-badge" data-color={eligible && verified ? 'green' : 'amber'}>
           {opportunity.eligible === 'UNKNOWN' ? 'Eligibility needs review' : opportunity.eligible === 'INELIGIBLE' ? 'Ineligible' : 'Eligible'} · {legitimacyLabel}

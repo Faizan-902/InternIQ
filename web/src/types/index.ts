@@ -216,7 +216,7 @@ export interface ListingSource {
   minGpa?: number;
   gpaScale?: number;
   url: string;
-  source: 'catalog' | 'csv' | 'url' | 'greenhouse' | 'lever' | 'adzuna' | 'remotive';
+  source: 'catalog' | 'csv' | 'url' | 'greenhouse' | 'lever' | 'adzuna' | 'remotive' | 'himalayas';
   sourceRecordId?: string;
   sourceTarget?: string;
   canonicalUrl?: string;

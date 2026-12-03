@@ -25,10 +25,25 @@ export async function extractResumeBackend(file: File, consent: boolean, backend
   const body = new FormData();
   body.set('file', file);
   body.set('hosted_processing_consent', String(consent));
-  const response = await fetch(`${backendUrl}/api/profile/upload`, {
-    method: 'POST', headers: await workspaceServiceHeaders(owner.id), body, cache: 'no-store', redirect: 'error',
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(65000)]) : AbortSignal.timeout(65000),
-  });
+  const headers = await workspaceServiceHeaders(owner.id);
+  const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(65000)]) : AbortSignal.timeout(65000);
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      response = await fetch(`${backendUrl}/api/profile/upload`, {
+        method: 'POST', headers, body, cache: 'no-store', redirect: 'error',
+        signal: AbortSignal.any([requestSignal, AbortSignal.timeout(consent ? 60000 : 30000)]),
+      });
+      if (consent || ![502, 503, 504].includes(response.status) || attempt === 1) break;
+      await response.body?.cancel().catch(() => {});
+    } catch {
+      if (consent || attempt === 1 || requestSignal.aborted) {
+        throw new RequestInputError('Résumé processing is temporarily unavailable. Please try again.', 503);
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  if (!response) throw new RequestInputError('Résumé processing is temporarily unavailable. Please try again.', 503);
   if (!response.ok) {
     if (response.status === 410) throw new RequestInputError('Workspace expired. Open a new private session.', 410);
     if (response.status === 422 && !consent) throw new RequestInputError('Upload a readable, text-based PDF or DOCX résumé.', 422);
