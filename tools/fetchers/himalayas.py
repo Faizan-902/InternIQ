@@ -79,7 +79,7 @@ def search_himalayas(request, *, client=None, cache=None):
             location = "Remote - India" if request.country == "in" else "Worldwide" if not countries and not zones else "Remote: " + ", ".join(map(str, countries or ["timezone restricted"]))
             description = strip_html_tags(str(record.get("description", "")))
             listings.append(Listing(listing_id="himalayas_" + hashlib.sha256(guid.encode()).hexdigest()[:24],
-                source_id="himalayas", source_record_id=guid, canonical_url=url, title=title, organization=company,
+                source_id="himalayas", source_record_id=hashlib.sha256(guid.encode()).hexdigest(), canonical_url=url, title=title, organization=company,
                 description=description[:64000], locations=[location], work_mode=WorkMode.REMOTE,
                 deadline=None, retrieved_at=datetime.now(UTC),
                 source_evidence=["Himalayas", "Himalayas source: " + guid, EXPIRY_PREFIX + str(expiry),
