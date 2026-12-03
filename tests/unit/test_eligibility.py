@@ -151,3 +151,23 @@ def test_generic_degree_and_unknown_work_mode_require_review(base_listing, base_
     assert result.verdict == EligibilityVerdict.UNKNOWN
     assert any("branch" in reason for reason in result.unknown_factors)
     assert any("work mode" in reason for reason in result.unknown_factors)
+
+
+def test_doctoral_requirement_is_canonical_and_missing_evidence_is_unknown(base_listing, base_profile):
+    base_listing.title = 'PhD Intern, AI Applied Scientist'
+    assert check_eligibility(base_listing, base_profile, current_date=date(2026,11,15)).verdict == EligibilityVerdict.INELIGIBLE
+    base_profile.education = []
+    assert check_eligibility(base_listing, base_profile, current_date=date(2026,11,15)).verdict == EligibilityVerdict.UNKNOWN
+
+
+def test_doctoral_degree_and_other_requirements_must_share_one_credential(base_listing, base_profile):
+    base_listing.title = 'PhD Intern, AI Applied Scientist'
+    base_profile.education.append(Education(degree='PhD Computer Science',branch='Computer Science', graduation_year=2030,cgpa=9,max_cgpa=10))
+    assert check_eligibility(base_listing, base_profile, current_date=date(2026,11,15)).verdict == EligibilityVerdict.INELIGIBLE
+    base_profile.education[-1].graduation_year = 2027
+    assert check_eligibility(base_listing, base_profile, current_date=date(2026,11,15)).verdict == EligibilityVerdict.ELIGIBLE
+
+
+def test_high_school_outreach_role_does_not_imply_student_restriction(base_listing, base_profile):
+    base_listing.title = 'High School Outreach Intern'
+    assert check_eligibility(base_listing, base_profile, current_date=date(2026,11,15)).verdict == EligibilityVerdict.ELIGIBLE

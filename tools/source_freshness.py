@@ -13,19 +13,22 @@ import os
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 from typing import Literal
 from urllib.parse import parse_qs, urlparse
 
 from pydantic import BaseModel, Field
 
 from tools.fetchers.application_url import (
+    AGGREGATOR_HOSTS,
     is_aggregator_host,
     is_public_https_reference,
     resolve_aggregator_to_original_url,
 )
 from tools.fetchers.errors import ConnectorError, run_with_bounded_retry
 from tools.fetchers.greenhouse import explicit_application_deadline, strip_html_tags
-from tools.fetchers.sources import is_target_permitted
+from tools.fetchers.lever import posting_description
+from tools.fetchers.sources import get_source_register, is_target_permitted
 from tools.fetchers.url_safety import safe_stream_get_typed
 from tools.schemas import Listing
 
@@ -46,7 +49,8 @@ class SourceFreshness(BaseModel):
     provider: str | None = None
     record_id: str | None = None
     digest: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
-    employer_identity_verified: bool = False
+    employer_identity_verified: Literal[False] = False
+    domain_binding_verified: bool = False
     resolved_canonical_url: str | None = None
     domain_verification_evidence: list[str] = Field(default_factory=list)
 
@@ -172,22 +176,25 @@ def verify_custom_greenhouse_domain(
         return False, f"Custom domain '{custom_host}' returned HTTP {resp.status_code}.", custom_host
 
     final_host = (urlparse(resp.final_url).hostname or "").lower().rstrip(".")
-    body = resp.text
-    escaped_tenant = re.escape(tenant)
-    has_embed = bool(
-        re.search(
-            rf"greenhouse\.io/(?:embed/job_board\?[^\"'\s]*for={escaped_tenant}|{escaped_tenant}/jobs/{re.escape(record_id)})",
-            body,
-            re.IGNORECASE,
-        )
-        or re.search(rf"boards-api\.greenhouse\.io/v1/boards/{escaped_tenant}", body, re.IGNORECASE)
-        or re.search(rf"gh_jid={re.escape(record_id)}", body, re.IGNORECASE)
-        or re.search(
-            rf"greenhouse\.io/{escaped_tenant}/jobs/{re.escape(record_id)}",
-            resp.final_url,
-            re.IGNORECASE,
-        )
-    )
+    if final_host != custom_host:
+        return False, "Careers-page corroboration redirected to a different host.", final_host
+    class BacklinkParser(HTMLParser):
+        matched = False
+        def handle_starttag(self, tag, attrs):
+            if tag not in {"a", "iframe", "script", "link"}:
+                return
+            for key, value in attrs:
+                if key not in {"href", "src"} or not value or not is_public_https_reference(value):
+                    continue
+                link = urlparse(value)
+                query = parse_qs(link.query)
+                if link.hostname in {"boards.greenhouse.io", "job-boards.greenhouse.io"} and (link.path == f"/{tenant}/jobs/{record_id}" or (link.path == "/embed/job_app" and query.get("for") == [tenant] and query.get("token") == [record_id])):
+                    self.matched = True
+                if link.hostname == "boards-api.greenhouse.io" and link.path == f"/v1/boards/{tenant}/jobs/{record_id}":
+                    self.matched = True
+    parser = BacklinkParser()
+    parser.feed(resp.text)
+    has_embed = parser.matched
     if not has_embed:
         return (
             False,
@@ -196,7 +203,7 @@ def verify_custom_greenhouse_domain(
         )
     return (
         True,
-        f"Verified two-way custom Greenhouse binding on public HTTPS host '{final_host}' (pinned IP {resp.bound_ip}).",
+        f"Corroborated public posting backlink on HTTPS host '{final_host}' (pinned IP {resp.bound_ip}).",
         final_host,
     )
 
@@ -211,7 +218,13 @@ def check_source_freshness(listing: Listing, *, expected_digest: str | None = No
     reference = resolve_ats_reference(target_url, listing_id=listing.listing_id)
     if reference is None and is_public_https_reference(target_url):
         host = (urlparse(target_url).hostname or "").lower().rstrip(".")
-        if is_aggregator_host(host) and client is not None:
+        if is_aggregator_host(host):
+            policy = get_source_register()["job_search"]
+            provider = os.getenv("JOB_SEARCH_PROVIDER", "adzuna")
+            roots = tuple(root for root in AGGREGATOR_HOSTS if root.startswith("adzuna.")) if provider == "adzuna" else ("remotive.com",) if provider == "remotive" else ()
+            allowed_host = any(host == root or host.endswith("." + root) for root in roots)
+            if not policy.permitted or listing.source_id.lower() != provider or not allowed_host:
+                return SourceFreshness(status="unknown", reason="Aggregator resolution requires the registered, authorized source provider configuration; no page was fetched.")
             resolution = resolve_aggregator_to_original_url(
                 target_url, client=client, resolve_fn=resolve_fn
             )
@@ -219,6 +232,11 @@ def check_source_freshness(listing: Listing, *, expected_digest: str | None = No
                 target_url = resolution.resolved_url
                 resolved_evidence.append(resolution.reason)
                 reference = resolve_ats_reference(target_url, listing_id=listing.listing_id)
+    explicit_source_binding = False
+    if reference is None and listing.source_id.lower() == "greenhouse" and listing.source_target and re.fullmatch(r"\d{1,20}", listing.source_record_id) and is_public_https_reference(target_url):
+        reference = AtsReference("greenhouse", listing.source_target, listing.source_record_id,
+            f"https://boards-api.greenhouse.io/v1/boards/{listing.source_target}/jobs/{listing.source_record_id}")
+        explicit_source_binding = True
     if reference is None:
         live = listing.source_id.lower() in {"greenhouse", "lever", "adzuna", "remotive"}
         return SourceFreshness(
@@ -236,9 +254,11 @@ def check_source_freshness(listing: Listing, *, expected_digest: str | None = No
             ),
         )
     base = {"provider": reference.provider, "record_id": reference.record_id}
+    if listing.source_target and listing.source_target != reference.tenant:
+        return SourceFreshness(**base, status="unknown", reason="Snapshot board/site does not match the ATS posting reference.")
     if listing.source_id.lower() in {"greenhouse", "lever"} and listing.source_id.lower() != reference.provider:
         return SourceFreshness(**base, status="unknown", reason="Snapshot source label and ATS provider do not match.")
-    if str(listing.source_record_id).casefold() != reference.record_id.casefold():
+    if listing.source_id.lower() not in {"adzuna", "remotive"} and str(listing.source_record_id).casefold() != reference.record_id.casefold():
         return SourceFreshness(**base, status="unknown", reason="Snapshot and ATS record identifiers do not match.")
     permitted, _ = is_target_permitted(reference.provider, reference.tenant)
     if not permitted:
@@ -263,11 +283,13 @@ def check_source_freshness(listing: Listing, *, expected_digest: str | None = No
     if not isinstance(payload, dict) or isinstance(payload.get("id"), bool) or str(payload.get("id", "")).casefold() != reference.record_id.casefold():
         return SourceFreshness(**base, status="unknown", reason="ATS response did not contain the matching posting ID.")
     title = payload.get("title" if reference.provider == "greenhouse" else "text")
-    body = payload.get("content") if reference.provider == "greenhouse" else payload.get("descriptionPlain") or payload.get("description")
+    body = payload.get("content") if reference.provider == "greenhouse" else posting_description(payload)
     canonical = payload.get("absolute_url" if reference.provider == "greenhouse" else "hostedUrl")
     if not isinstance(title, str) or not title.strip() or not isinstance(body, str) or not body.strip() or not is_public_https_reference(canonical):
         return SourceFreshness(**base, status="unknown", reason="ATS response lacked a title, description or safe source-returned HTTPS link.")
-    returned = resolve_ats_reference(
+    if (explicit_source_binding or reference.custom_host) and canonical != target_url:
+        return SourceFreshness(**base, status="changed", reason="The current source-returned application URL differs from the reviewed snapshot. Refresh discovery and review the new link.")
+    returned = reference if explicit_source_binding else resolve_ats_reference(
         canonical,
         listing_id=listing.listing_id,
         custom_domains={
@@ -335,16 +357,16 @@ def check_source_freshness(listing: Listing, *, expected_digest: str | None = No
             return SourceFreshness(**base, status="changed", reason="The current structured ATS deadline differs from the reviewed snapshot. Refresh discovery.")
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
     if expected_digest and digest != expected_digest:
-        return SourceFreshness(**base, status="changed", digest=digest, employer_identity_verified=employer_verified, resolved_canonical_url=canonical, domain_verification_evidence=domain_evidence, reason="The published source payload changed after packet preparation. Generate and review a new packet.")
+        return SourceFreshness(**base, status="changed", digest=digest, domain_binding_verified=employer_verified, resolved_canonical_url=canonical, domain_verification_evidence=domain_evidence, reason="The published source payload changed after packet preparation. Generate and review a new packet.")
     return SourceFreshness(
         **base,
         status="matched",
         digest=digest,
-        employer_identity_verified=employer_verified,
+        domain_binding_verified=employer_verified,
         resolved_canonical_url=canonical if (employer_verified or resolved_evidence) else None,
         domain_verification_evidence=domain_evidence,
         reason=(
-            f"Current public ATS snapshot and two-way custom employer domain binding verified ({canonical})."
+            f"Current public ATS snapshot and careers-page posting backlink corroborated; employer identity remains unverified ({canonical})."
             if employer_verified
             else "Current public ATS snapshot matches the reviewed listing; employer identity remains unverified."
         ),

@@ -92,8 +92,8 @@ def build_application_packet(
         # Mandatory Safety & Human Control Notice
         "human_control_notice": (
             "NOTICE: Automatic application submission is disabled by design. "
-            "Please review the materials above, click the canonical application URL, "
-            "and submit manually in the employer's official portal."
+            "Please review the materials above, open the source-provided application URL, "
+            "verify the employer and submit manually."
         ),
     }
 

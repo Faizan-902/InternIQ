@@ -141,8 +141,7 @@ class SearchPlanner:
     grounded in the student's confirmed profile and target preferences.
     """
 
-    @staticmethod
-    def _validate_proposed_sources(sources: Any) -> list[str] | None:
+    def _validate_proposed_sources(self, sources: Any) -> list[str] | None:
         """Validates LLM-proposed source identifiers against approved connectors only."""
         if not isinstance(sources, list) or not sources:
             return None
@@ -158,9 +157,12 @@ class SearchPlanner:
             if mapped not in seen:
                 seen.add(mapped)
                 normalized.append(mapped)
+        if self.enforce_allowed_sources and not set(normalized).issubset(self.default_sources):
+            return None
         return normalized or None
 
-    def __init__(self, default_sources: list[str] | None = None):
+    def __init__(self, default_sources: list[str] | None = None, *, enforce_allowed_sources: bool = False):
+        self.enforce_allowed_sources = enforce_allowed_sources
         self.default_sources: list[str] = (
             list(default_sources)
             if default_sources is not None
@@ -364,7 +366,7 @@ class SearchPlanner:
                     f"Domains: {preference.domains}\n"
                     f"Min Stipend: {preference.min_stipend}\n"
                     f"Skills: {prof.skills if prof else []}\n"
-                    "Allowed target_sources: ['job_search', 'greenhouse', 'lever', 'manual_csv']\n"
+                    f"Allowed target_sources: {self.default_sources if self.enforce_allowed_sources else sorted(VALID_PLANNER_SOURCES)!r}\n"
                     "Return a JSON object with keys:\n"
                     "- target_sources: list of approved sources\n"
                     "- queries: list of non-empty search query strings\n"
@@ -1109,7 +1111,7 @@ class SearchPlanner:
                     f"This is Re-plan Attempt #{attempt}. "
                     "Suggest broadened search queries and approved sources while strictly preserving candidate hard constraints:\n"
                     f"Hard Minimum Stipend: {preference.min_stipend} (MUST BE PRESERVED)\n"
-                    "Allowed target_sources: ['job_search', 'greenhouse', 'lever', 'manual_csv']\n"
+                    f"Allowed target_sources: {self.default_sources if self.enforce_allowed_sources else sorted(VALID_PLANNER_SOURCES)!r}\n"
                     "Return a JSON object with keys:\n"
                     "- target_sources: list of approved sources\n"
                     "- queries: list of broadened search query strings\n"

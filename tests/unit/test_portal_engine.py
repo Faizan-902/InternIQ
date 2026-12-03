@@ -153,7 +153,7 @@ def test_phd_and_high_school_roles_are_ineligible_for_btech_candidate(context):
 def test_missing_gpa_scale_is_review_only(context):
     profile, listing = context
     listing.minGpa = 3
-    listing.gpaScale = 4
+    listing.gpaScale = None
     profile.gpa = 3.7
     profile.gpaScale = 4
     item = rank(RankRequest(profile=profile, listings=[listing]))["opportunities"][0]

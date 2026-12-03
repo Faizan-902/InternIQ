@@ -25,6 +25,7 @@ from tools.scam_check import check_scam_signals
 from tools.schemas import Approval, EligibilityVerdict, TrackerEvent, TrackerEventType, UserDecision
 from tools.tracker import ApplicationTracker
 from tools.runtime import production_mode
+from tools.listing_requirements import normalize_listing_requirements
 from tools.source_freshness import SourceFreshness, check_source_freshness
 
 
@@ -55,6 +56,7 @@ def validate_run(state: ApplicationState) -> dict[str, Any]:
         return {"completion_status": "failed_validation", "errors": [*state.errors, "Review and confirm the extracted profile before running the application workflow."]}
     return {
         **perceive_node(state), "approval": None, "recorded_event_id": None,
+        "listings": [normalize_listing_requirements(item) for item in state.listings],
         "eligibility_map": {}, "risk_map": {}, "scores_map": {},
         "ranked_listing_ids": [], "drafts_map": {}, "packets": {}, "source_verification": {},
     }
@@ -202,6 +204,12 @@ def generate_node(state: ApplicationState, draft_generator=None, source_verifier
             errors.append(f"Budget limit ({reason}) reached during draft generation at listing {listing_id}.")
             break
         listing = listings[listing_id]
+        if production_mode() or source_verifier is not None:
+            if not new_budget.can_call_tool():
+                budget_exhausted = True
+                errors.append("Source verification tool budget exhausted before packet generation.")
+                break
+            new_budget.record_tool_call()
         source_check = SourceFreshness.model_validate((source_verifier or check_source_freshness)(listing)) if production_mode() or source_verifier is not None else SourceFreshness(status="manual_unverified", reason="Development run: live source verification was not executed.")
         source_checks[listing_id] = source_check.model_dump(mode="json")
         if source_check.status not in {"matched", "manual_unverified"}:
@@ -292,7 +300,9 @@ def build_application_graph(
         elif tracker.db_path and tracker.db_path != ":memory:":
             checkpointer = HybridSqliteCheckpointer(f"{tracker.db_path}.checkpoints.db")
         else:
-            checkpointer = InMemorySaver()
+            from tools.checkpoint_serde import checkpoint_serializer
+
+            checkpointer = InMemorySaver(serde=checkpoint_serializer())
 
     def perceive_with_memory(state: ApplicationState) -> dict[str, Any]:
         update = validate_run(state)
@@ -309,34 +319,38 @@ def build_application_graph(
         return update
 
     def record_node(state: ApplicationState) -> dict[str, Any]:
+        budget = state.budget.model_copy(deep=True)
         approval = state.approval
         if approval is None or approval.user_decision != UserDecision.APPROVE:
-            return {"completion_status": "invalid_approval"}
-        if state.budget.is_timed_out():
-            return {"completion_status": "partial_budget_exhausted", "approval": None}
+            return {"budget": budget, "completion_status": "invalid_approval"}
+        if budget.is_timed_out():
+            return {"budget": budget, "completion_status": "partial_budget_exhausted", "approval": None}
         listing = next(item for item in state.listings if item.listing_id == approval.opportunity_id)
         if approval.packet_fingerprint and approval.packet_fingerprint != packet_fingerprint(state.drafts_map[approval.opportunity_id]):
-            return {"completion_status": "approval_expired", "approval": None}
+            return {"budget": budget, "completion_status": "approval_expired", "approval": None}
         source_checks = dict(state.source_verification)
         if production_mode() or source_verifier is not None:
             baseline = state.source_verification.get(listing.listing_id, {})
             if not baseline or baseline.get("status") == "matched" and not baseline.get("digest"):
-                return {"completion_status": "source_refresh_required", "approval": None,
+                return {"budget": budget, "completion_status": "source_refresh_required", "approval": None,
                     "errors": [*state.errors, "Source verification baseline is missing. Generate and review a new packet."]}
+            if not budget.can_call_tool():
+                return {"budget": budget, "completion_status": "partial_budget_exhausted", "approval": None}
+            budget.record_tool_call()
             current = SourceFreshness.model_validate((source_verifier or check_source_freshness)(listing, expected_digest=baseline.get("digest")))
             source_checks[listing.listing_id] = current.model_dump(mode="json")
-            if state.budget.is_timed_out():
-                return {"completion_status": "partial_budget_exhausted", "approval": None,
+            if budget.is_timed_out():
+                return {"budget": budget, "completion_status": "partial_budget_exhausted", "approval": None,
                     "source_verification": source_checks}
             if current.status not in {"matched", "manual_unverified"} or current.status != baseline.get("status"):
-                return {"completion_status": "source_refresh_required", "approval": None,
+                return {"budget": budget, "completion_status": "source_refresh_required", "approval": None,
                     "source_verification": {**state.source_verification, listing.listing_id: current.model_dump(mode="json")},
                     "errors": [*state.errors, current.reason]}
         # Recheck after the human pause. Deadlines or profile evidence may have changed.
         eligibility = check_eligibility(listing, state.profile, state.preference)
         draft = ClaimVerifier(state.profile, listing).audit_draft(state.drafts_map[listing.listing_id].model_copy(deep=True))
         if eligibility.verdict != EligibilityVerdict.ELIGIBLE or check_scam_signals(listing).flags or not draft.is_fully_grounded:
-            return {"completion_status": "approval_expired", "approval": None}
+            return {"budget": budget, "completion_status": "approval_expired", "approval": None}
         event_type = TrackerEventType.SAVED if approval.action == "save_draft" else TrackerEventType.APPLIED
         event_key = str(uuid5(NAMESPACE_URL, f"interniq/{state.run_id}/{listing.listing_id}/{event_type.value}"))
         event = TrackerEvent(
@@ -361,7 +375,7 @@ def build_application_graph(
             "recorded",
             {"opportunity_id": listing.listing_id, "action": approval.action, "event_id": event_key},
         )
-        return {"completion_status": "recorded", "recorded_event_id": event_key, "source_verification": source_checks}
+        return {"budget": budget, "completion_status": "recorded", "recorded_event_id": event_key, "source_verification": source_checks}
 
     graph = StateGraph(ApplicationState)
     for name, node in (

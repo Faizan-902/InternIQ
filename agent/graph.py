@@ -29,6 +29,7 @@ from tools.fetchers import (
 )
 from tools.fetchers.sources import get_source_register
 from tools.llm import configured_planner_model
+from tools.listing_requirements import is_internship, normalize_listing_requirements
 from tools.ranker import rank_opportunities
 from tools.runtime import production_mode
 
@@ -147,7 +148,17 @@ def plan_node(state: InternIQAgentState, llm_callable: Any = None) -> dict[str, 
     preserves hard constraints, tracks token usage, and falls back deterministically
     when unavailable or malformed.
     """
-    planner = SearchPlanner(default_sources=["job_search", "greenhouse", "lever"] if production_mode() else None)
+    available_sources = None
+    if production_mode():
+        available_sources = [key for key, policy in get_source_register().items()
+                             if key in {"job_search", "greenhouse", "lever"}
+                             and policy.permitted and policy.status == "configured"]
+        for key in ("greenhouse", "lever"):
+            if state.source_config.get(key) and key not in available_sources:
+                available_sources.append(key)
+        if state.csv_content or state.listings:
+            available_sources.append("manual_csv")
+    planner = SearchPlanner(default_sources=available_sources, enforce_allowed_sources=production_mode())
     preference = state.preference
     profile = state.profile
     new_budget = state.budget.model_copy(deep=True)
@@ -171,6 +182,10 @@ def plan_node(state: InternIQAgentState, llm_callable: Any = None) -> dict[str, 
         except Exception:
             model_fn = None
             config_fallback_reason = "invalid_model_configuration"
+
+    if production_mode() and not available_sources and callable(model_fn):
+        return {"budget": new_budget, "errors": [*errors, "Configure an authorized source or import real opportunity records before discovery."],
+                "completion_status": "failed_source_configuration"}
 
     def _consume_planner_tokens(fn: Any) -> bool:
         meta = getattr(fn, "metadata", None) or {}
@@ -276,6 +291,39 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
     tool_events = list(state.tool_events)
     budget_exhausted = False
 
+    def fetch_target(source_id, target_identifier):
+        """Trace each attempted employer feed without storing response bodies."""
+        started = time.monotonic()
+        event = {"tool": "fetch_opportunities", "provider": source_id,
+                 "status": "error", "count": 0, "internship_count": 0}
+        try:
+            from tools.fetchers.sources import validate_source_slug
+
+            event["target_identifier"] = validate_source_slug(target_identifier)
+            if fetch_opportunities is _DEFAULT_FETCH_OPPORTUNITIES:
+                result = fetch_opportunities_result(
+                    source_id=source_id, target_identifier=target_identifier
+                )
+                items = result.listings
+                event["status"] = result.status
+                if result.error_kind:
+                    event["error_kind"] = result.error_kind.value
+            else:
+                result = fetch_opportunities(
+                    source_id=source_id, target_identifier=target_identifier
+                )
+                items = result
+                event["status"] = "ok" if items else "empty"
+            event["count"] = len(items)
+            event["internship_count"] = sum(is_internship(item) for item in items)
+            return result
+        except ConnectorError as exc:
+            event["error_kind"] = exc.kind.value
+            raise
+        finally:
+            event["duration_ms"] = round((time.monotonic() - started) * 1000)
+            tool_events.append(event)
+
     # Check for manual CSV content in state or preference constraints
     csv_content = state.csv_content
     if not csv_content and state.preference and state.preference.constraints:
@@ -316,6 +364,8 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                     fetched = fetch_opportunities(source_id="manual_csv", csv_content=csv_content)
                     newly_fetched.extend(fetched)
                     source_status[source] = f"ok: {len(fetched)} listings"
+                elif state.listings:
+                    source_status[source] = f"using_imported: {len(state.listings)} existing listings; no network fetch"
                 else:
                     source_status[source] = "unconfigured: no csv content supplied"
 
@@ -333,7 +383,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                             break
                         new_budget.record_tool_call()
                         if fetch_opportunities is _DEFAULT_FETCH_OPPORTUNITIES:
-                            res = fetch_opportunities_result(source_id="greenhouse", target_identifier=tok)
+                            res = fetch_target("greenhouse", tok)
                             if res.status == "error":
                                 kind = res.error_kind.value if res.error_kind else "error"
                                 typed_statuses.append(f"{kind}: {res.error_message}")
@@ -344,7 +394,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                                 newly_fetched.extend(res.listings)
                                 count_for_source += len(res.listings)
                         else:
-                            fetched = fetch_opportunities(source_id="greenhouse", target_identifier=tok)
+                            fetched = fetch_target("greenhouse", tok)
                             newly_fetched.extend(fetched)
                             count_for_source += len(fetched)
                     if budget_exhausted:
@@ -372,7 +422,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                             break
                         new_budget.record_tool_call()
                         if fetch_opportunities is _DEFAULT_FETCH_OPPORTUNITIES:
-                            res = fetch_opportunities_result(source_id="lever", target_identifier=s)
+                            res = fetch_target("lever", s)
                             if res.status == "error":
                                 kind = res.error_kind.value if res.error_kind else "error"
                                 typed_statuses.append(f"{kind}: {res.error_message}")
@@ -383,7 +433,7 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                                 newly_fetched.extend(res.listings)
                                 count_for_source += len(res.listings)
                         else:
-                            fetched = fetch_opportunities(source_id="lever", target_identifier=s)
+                            fetched = fetch_target("lever", s)
                             newly_fetched.extend(fetched)
                             count_for_source += len(fetched)
                     if budget_exhausted:
@@ -408,6 +458,9 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
             errors.append(f"Source '{source}' error: {exc!s}")
 
     # Cumulative deduplication: combine previous listings with newly fetched listings
+    newly_fetched = [normalize_listing_requirements(item)
+                     for item in newly_fetched
+                     if item.source_id not in {"greenhouse", "lever"} or is_internship(item)]
     combined = list(state.listings or []) + newly_fetched
     deduped_listings = normalize_dedupe(combined)
 

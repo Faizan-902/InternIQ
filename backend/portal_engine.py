@@ -97,9 +97,11 @@ class PortalListing(BaseModel):
     url: Text = ""
     source: str = Field("csv", max_length=20)
     sourceRecordId: Word | None = None
+    sourceTarget: str | None = Field(None, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
     canonicalUrl: Text | None = None
     retrievedAt: Word | None = None
     sourceEvidence: list[Text] = Field(default_factory=list, max_length=20)
+    requirementsReviewRequired: bool = False
     stipend: float | None = Field(None, ge=0)
     workMode: Literal["remote", "hybrid", "on_site", "unknown"] | None = None
 
@@ -212,16 +214,14 @@ def canonical_listing(value: PortalListing) -> Listing:
         if "hybrid" in value.location.lower()
         else WorkMode.UNKNOWN
     )
-    # The canonical eligibility engine currently supports a 10-point comparison.
-    # Unknown/mismatched scales remain unknown; no inferred conversion is made.
-    minimum = value.minGpa if value.gpaScale == 10 else None
     if value.workMode is not None:
         mode = WorkMode(value.workMode)
-    return Listing(
+    listing = Listing(
         stipend=value.stipend,
         listing_id=value.id,
         source_id=value.source,
         source_record_id=value.sourceRecordId or value.id,
+        source_target=value.sourceTarget,
         canonical_url=value.canonicalUrl or value.url,
         title=value.role,
         organization=value.company,
@@ -229,12 +229,19 @@ def canonical_listing(value: PortalListing) -> Listing:
         locations=[value.location] if value.location else [],
         work_mode=mode,
         deadline=value.deadlineDate,
-        min_gpa=minimum,
+        min_gpa=value.minGpa,
+        min_gpa_scale=value.gpaScale,
+        requirements_review_required=value.requirementsReviewRequired,
+        source_evidence=value.sourceEvidence,
         eligible_years=value.eligibleYears,
         eligible_branches=value.branches,
         required_skills=value.requiredSkills,
         required_skill_weights=value.requiredSkillWeights,
     )
+
+    from tools.listing_requirements import normalize_listing_requirements
+
+    return normalize_listing_requirements(listing)
 
 
 def assessment(value: PortalListing, candidate: PortalProfile):
@@ -243,13 +250,6 @@ def assessment(value: PortalListing, candidate: PortalProfile):
     profile, preference = canonical_profile(candidate)
     listing = canonical_listing(value)
     eligibility = check_eligibility(listing, profile, preference)
-    if value.minGpa is not None and (value.gpaScale != 10 or candidate.gpaScale != 10):
-        # Keep explicit scale uncertainty rather than silently ignoring a hard rule.
-        if eligibility.verdict != EligibilityVerdict.INELIGIBLE:
-            eligibility.verdict = EligibilityVerdict.UNKNOWN
-        eligibility.reasons.append(
-            "GPA requirement needs review: comparable 10-point scales are unavailable."
-        )
     if candidate.hardMinStipend and candidate.minStipend is not None:
         if listing.stipend is None:
             if eligibility.verdict != EligibilityVerdict.INELIGIBLE:
@@ -264,20 +264,6 @@ def assessment(value: PortalListing, candidate: PortalProfile):
             )
     # A source label or ATS-looking URL does not establish current availability.
     # Missing deadlines remain UNKNOWN consistently with the canonical graph.
-    title_lower = value.role.lower()
-    deg_lower = (candidate.degree or "").lower()
-    if "phd" in title_lower and not any(tok in deg_lower for tok in ("phd", "doctor")):
-        eligibility.verdict = EligibilityVerdict.INELIGIBLE
-        eligibility.reasons.append(
-            f"Role requires a PhD degree; candidate degree is '{candidate.degree or 'unspecified'}'."
-        )
-    if "high school" in title_lower and any(
-        tok in deg_lower for tok in ("b.tech", "btech", "b.e", "bachelor", "bca", "b.sc", "m.tech", "mca", "master")
-    ):
-        eligibility.verdict = EligibilityVerdict.INELIGIBLE
-        eligibility.reasons.append(
-            f"Role is restricted to high school students; candidate degree is '{candidate.degree}'."
-        )
     risk = check_scam_signals(listing)
     return profile, preference, listing, eligibility, risk
 
@@ -384,6 +370,7 @@ def rank(payload: RankRequest):
                 "description": value.description,
                 "source": value.source,
                 "sourceRecordId": value.sourceRecordId or value.id,
+                **({"sourceTarget": value.sourceTarget} if value.sourceTarget is not None else {}),
                 "canonicalUrl": value.canonicalUrl or value.url,
                 **(
                     {"retrievedAt": value.retrievedAt}

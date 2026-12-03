@@ -11,6 +11,37 @@ from tools.fetchers.job_search import SearchResult
 from tools.schemas import Preference, Profile
 
 
+def test_employer_feed_trace_records_success_empty_and_failure(monkeypatch):
+    from tools.fetchers.errors import ConnectorResult, ConnectorErrorKind
+    from tools.schemas import Listing
+
+    listing = Listing(listing_id="trace-intern", source_id="greenhouse", source_record_id="trace-intern",
+                      title="Python Intern", organization="Synthetic Employer",
+                      canonical_url="https://example.com/internship", description="Python")
+
+    def fetch(*, source_id, target_identifier):
+        if target_identifier == "offline":
+            return ConnectorResult(source_id=source_id, status="error", listings=[],
+                                   error_kind=ConnectorErrorKind.NOT_FOUND,
+                                   error_message="Public board unavailable")
+        return ConnectorResult(source_id=source_id, status="ok" if target_identifier == "ready" else "empty",
+                               listings=[listing] if target_identifier == "ready" else [])
+
+    monkeypatch.setattr("agent.graph.fetch_opportunities_result", fetch)
+    current = state().model_copy(update={
+        "current_plan": {"target_sources": ["greenhouse"]},
+        "source_config": {"greenhouse": ["ready", "empty", "offline"]},
+    })
+    result = act_node(current)
+    events = result["tool_events"]
+    assert [event["status"] for event in events] == ["ok", "empty", "error"]
+    assert [event["internship_count"] for event in events] == [1, 0, 0]
+    assert result["budget"].current_tool_calls == 3
+    assert events[-1]["error_kind"] == "not_found"
+    assert all(event["duration_ms"] >= 0 for event in events)
+    assert all("error_message" not in event and "description" not in event for event in events)
+
+
 def state(goal="Python internship"):
     return InternIQAgentState(
         run_id="synthetic-run",
@@ -162,3 +193,37 @@ def test_production_missing_workspace_is_rejected(monkeypatch):
     with pytest.raises(HTTPException) as caught:
         extract_workspace_id(Request({"type": "http", "headers": []}))
     assert caught.value.status_code == 400
+
+
+def test_production_plans_only_with_configured_sources_or_saved_inputs(monkeypatch):
+    from unittest.mock import patch
+
+    from tools.fetchers.sources import get_source_register
+    from tools.schemas import Listing
+
+    monkeypatch.setenv('INTERNIQ_RUNTIME_MODE', 'production')
+    register=get_source_register()
+    for key in ['job_search','greenhouse','lever']:
+        register[key]=register[key].model_copy(update={'status':'pending_configuration','permitted':False})
+    current=state()
+    current.listings=[Listing(listing_id='owned',source_id='csv',source_record_id='1',
+        canonical_url='https://example.com/role',title='Python Intern',organization='Example',description='Real user input fixture.')]
+    prompts=[]
+    def model(prompt):
+        prompts.append(prompt)
+        return {'target_sources':['manual_csv'],'queries':['Python internship'],'rationale':'Use supplied records'}
+    with patch('agent.graph.get_source_register',return_value=register):
+        result=plan_node(current,llm_callable=model)
+        assert result['current_plan']['target_sources'] == ['manual_csv']
+        assert "Allowed target_sources: ['manual_csv']" in prompts[0]
+        current.listings=[]
+        blocked=plan_node(current,llm_callable=model)
+        assert blocked['completion_status'] == 'failed_source_configuration'
+        assert len(prompts) == 1
+
+
+def test_planner_rejects_unconfigured_proposals_when_enforcement_is_enabled():
+    from agent.planner import SearchPlanner
+    planner=SearchPlanner(default_sources=['manual_csv'],enforce_allowed_sources=True)
+    assert planner._validate_proposed_sources(['job_search']) is None
+    assert planner._validate_proposed_sources(['csv']) == ['manual_csv']

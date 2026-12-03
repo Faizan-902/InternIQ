@@ -72,6 +72,18 @@ def strip_tracking_params(url: str) -> str:
     return urlunparse(parsed._replace(query=urlencode(kept)))
 
 
+def is_documented_ats_destination(url: str) -> bool:
+    """Syntax of a documented ATS posting; does not establish live availability."""
+    if not is_public_https_reference(url):
+        return False
+    parsed = urlparse(url)
+    if parsed.hostname in {"boards.greenhouse.io", "job-boards.greenhouse.io"}:
+        return bool(re.fullmatch(r"/[a-zA-Z0-9_-]{1,80}/jobs/\d{1,20}", parsed.path))
+    if parsed.hostname in {"jobs.lever.co", "jobs.eu.lever.co"}:
+        return bool(re.fullmatch(r"/[a-zA-Z0-9_-]{1,80}/[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}(?:/apply)?", parsed.path, re.IGNORECASE))
+    return False
+
+
 @dataclass(frozen=True)
 class UrlResolutionResult:
     source_url: str
@@ -107,8 +119,8 @@ def resolve_aggregator_to_original_url(
             source_url=url,
             resolved_url=clean_start,
             is_aggregator=False,
-            verified_original=True,
-            reason="Direct non-aggregator public HTTPS reference.",
+            verified_original=is_documented_ats_destination(clean_start),
+            reason="Direct candidate HTTPS reference; employer identity and live availability remain unverified.",
             hops=[clean_start],
         )
 
@@ -156,7 +168,7 @@ def resolve_aggregator_to_original_url(
         source_url=url,
         resolved_url=resolved,
         is_aggregator=True,
-        verified_original=True,
-        reason=f"Resolved aggregator link safely to non-aggregator host '{final_host}'.",
+        verified_original=is_documented_ats_destination(resolved),
+        reason=f"Resolved candidate link safely to non-aggregator host '{final_host}'; employer identity remains unverified.",
         hops=hops,
     )

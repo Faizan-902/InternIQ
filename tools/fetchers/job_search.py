@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import RLock
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
@@ -67,19 +69,21 @@ class _InMemoryCacheBackend:
 
     def __init__(self):
         self.conn = sqlite3.connect(":memory:", timeout=5, check_same_thread=False)
+        self._lock = RLock()
 
     def execute(self, sql: str, params: tuple = ()) -> int:
-        with self.conn:
+        with self._lock, self.conn:
             cur = self.conn.execute(sql, params)
             return cur.rowcount
 
     def fetchone(self, sql: str, params: tuple = ()):
-        cur = self.conn.execute(sql, params)
-        row = cur.fetchone()
-        if row is None:
-            return None
-        cols = [col[0] for col in cur.description]
-        return dict(zip(cols, row, strict=False))
+        with self._lock:
+            cur = self.conn.execute(sql, params)
+            row = cur.fetchone()
+            if row is None:
+                return None
+            cols = [col[0] for col in cur.description]
+            return dict(zip(cols, row, strict=False))
 
     def close(self) -> None:
         self.conn.close()
@@ -123,6 +127,16 @@ class QueryCache:
         self.backend.execute(
             "CREATE TABLE IF NOT EXISTS provider_interval(provider TEXT PRIMARY KEY,last_call DOUBLE PRECISION NOT NULL)"
         )
+        self.backend.execute("""CREATE TABLE IF NOT EXISTS source_request_reservations(
+            provider TEXT PRIMARY KEY, day TEXT NOT NULL, calls INTEGER NOT NULL,
+            last_call DOUBLE PRECISION NOT NULL)""")
+        # Carry forward usage once; no old worker may keep writing the legacy
+        # tables after rollout. All upgraded processes reserve against this ledger.
+        self.backend.execute("""INSERT INTO source_request_reservations(provider,day,calls,last_call)
+            SELECT q.provider,q.day,q.calls,COALESCE(i.last_call,0)
+            FROM quota q LEFT JOIN provider_interval i ON i.provider=q.provider
+            WHERE q.day=(SELECT MAX(latest.day) FROM quota latest WHERE latest.provider=q.provider)
+            ON CONFLICT(provider) DO NOTHING""")
 
     def purge_expired(self):
         self.backend.execute("DELETE FROM responses WHERE expires<=?", (time.time(),))
@@ -139,30 +153,31 @@ class QueryCache:
         )
         return SearchResult.model_validate_json(row["payload"]) if row else None
 
-    def reserve(self, provider, daily_limit, min_interval_seconds=0):
-        day = datetime.now(UTC).date().isoformat()
-        now = time.time()
-        self.backend.execute(
-            "INSERT INTO quota(provider,day,calls) VALUES(?,?,0) ON CONFLICT(provider,day) DO NOTHING",
-            (provider, day),
-        )
-        previous = self.backend.fetchone(
-            "SELECT last_call FROM provider_interval WHERE provider=?", (provider,)
-        )
-        if previous and now - float(previous["last_call"]) < min_interval_seconds:
-            return False
+    def reserve(self, provider, daily_limit, min_interval_seconds=0, *, now=None):
+        if not isinstance(provider, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,79}", provider):
+            raise ValueError("Invalid provider identifier")
+        if isinstance(daily_limit, bool) or not isinstance(daily_limit, int) or not 1 <= daily_limit <= 1_000_000:
+            raise ValueError("Invalid daily provider limit")
+        if isinstance(min_interval_seconds, bool) or not isinstance(min_interval_seconds, (int, float)) or not math.isfinite(min_interval_seconds) or not 0 <= min_interval_seconds <= 86400:
+            raise ValueError("Invalid minimum provider interval")
+        clock = time.time() if now is None else now
+        if isinstance(clock, bool) or not isinstance(clock, (int, float)) or not math.isfinite(clock) or not 0 <= clock <= 253402300799:
+            raise ValueError("Invalid provider reservation clock")
+        day = datetime.fromtimestamp(clock, UTC).date().isoformat()
+        # One row lock/statement governs both limits. No read/check/write window.
+        # SQLite/PostgreSQL ON CONFLICT semantics: see tools/quotas.py sources.
         updated = self.backend.execute(
-            "UPDATE quota SET calls=calls+1 WHERE provider=? AND day=? AND calls<?",
-            (provider, day, daily_limit),
+            """INSERT INTO source_request_reservations(provider,day,calls,last_call) VALUES(?,?,1,?)
+            ON CONFLICT(provider) DO UPDATE SET day=excluded.day,
+                calls=CASE WHEN source_request_reservations.day=excluded.day
+                    THEN source_request_reservations.calls+1 ELSE 1 END,
+                last_call=excluded.last_call
+            WHERE excluded.day>=source_request_reservations.day
+                AND excluded.last_call>=source_request_reservations.last_call+?
+                AND (excluded.day>source_request_reservations.day OR source_request_reservations.calls<?)""",
+            (provider, day, clock, min_interval_seconds, daily_limit),
         )
-        if updated == 1:
-            self.backend.execute(
-                """INSERT INTO provider_interval(provider,last_call) VALUES(?,?)
-                ON CONFLICT(provider) DO UPDATE SET last_call=excluded.last_call""",
-                (provider, now),
-            )
-            return True
-        return False
+        return updated == 1
 
     def store(self, key, result):
         self.backend.execute(

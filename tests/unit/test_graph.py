@@ -132,10 +132,10 @@ def sample_preference():
 @pytest.fixture
 def sample_csv_content():
     return (
-        "title,organization,description,locations,work_mode,stipend\n"
-        "Machine Learning Intern,FinTech Corp,Build predictive models in FinTech,Bangalore,remote,35000\n"
-        "Machine Learning Intern,HealthAI Labs,Clinical NLP and ML models in Healthcare,Bangalore,hybrid,40000\n"
-        "Machine Learning Intern,DataCorp,Deep learning and NLP systems in FinTech,Bangalore,remote,32000\n"
+        "title,organization,description,locations,work_mode,stipend,canonical_url\n"
+        "Machine Learning Intern,FinTech Corp,Build predictive models in FinTech,Bangalore,remote,35000,https://example.com/fintech\n"
+        "Machine Learning Intern,HealthAI Labs,Clinical NLP and ML models in Healthcare,Bangalore,hybrid,40000,https://example.com/healthai\n"
+        "Machine Learning Intern,DataCorp,Deep learning and NLP systems in FinTech,Bangalore,remote,32000,https://example.com/datacorp\n"
     )
 
 
@@ -600,7 +600,7 @@ def test_compiled_graph_insufficient_results_exact_three_replans_cap(sample_pref
         "run_id": "run_e2e_insufficient",
         "preference": sample_preference,
         "profile": sample_profile,
-        "csv_content": "title,organization,description,locations,work_mode,stipend\n",
+        "csv_content": "title,organization,description,locations,work_mode,stipend,canonical_url\n",
     }
 
     result = app.invoke(initial_input)
@@ -1308,10 +1308,10 @@ def test_compiled_unified_graph_sufficient_search_continues_to_generation(
     app = build_graph()
 
     csv_with_deadline = (
-        "title,organization,description,locations,work_mode,stipend,deadline,required_skills\n"
-        "Machine Learning Intern,FinTech Corp,Build predictive models in FinTech,Bangalore,remote,35000,2026-12-31,Python;Machine Learning\n"
-        "Machine Learning Intern,HealthAI Labs,Clinical NLP and ML models in Healthcare,Bangalore,hybrid,40000,2026-12-31,Python;Machine Learning\n"
-        "Machine Learning Intern,DataCorp,Deep learning and NLP systems in FinTech,Bangalore,remote,32000,2026-12-31,Python;Machine Learning\n"
+        "title,organization,description,locations,work_mode,stipend,deadline,required_skills,canonical_url\n"
+        "Machine Learning Intern,FinTech Corp,Build predictive models in FinTech,Bangalore,remote,35000,2026-12-31,Python;Machine Learning,https://example.com/fintech\n"
+        "Machine Learning Intern,HealthAI Labs,Clinical NLP and ML models in Healthcare,Bangalore,hybrid,40000,2026-12-31,Python;Machine Learning,https://example.com/healthai\n"
+        "Machine Learning Intern,DataCorp,Deep learning and NLP systems in FinTech,Bangalore,remote,32000,2026-12-31,Python;Machine Learning,https://example.com/datacorp\n"
     )
 
     initial_input = {
@@ -1349,7 +1349,7 @@ def test_compiled_unified_graph_exhausted_search_still_vets_and_ranks(
         "run_id": "run_unified_exhausted",
         "preference": sample_preference,
         "profile": grounded_profile,
-        "csv_content": "title,organization,description,locations,work_mode,stipend\n",
+        "csv_content": "title,organization,description,locations,work_mode,stipend,canonical_url\n",
     }
 
     result = app.invoke(initial_input)

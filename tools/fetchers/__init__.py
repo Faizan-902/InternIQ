@@ -29,6 +29,7 @@ from tools.fetchers.greenhouse import (
     strip_html_tags,
 )
 from tools.fetchers.lever import LeverConnector
+from tools.fetchers.application_url import is_public_https_reference
 from tools.fetchers.sources import (
     SourcePolicy,
     get_source_readiness_summary,
@@ -79,9 +80,9 @@ def import_csv(file_content: str, source_id: str = "manual_csv") -> list[Listing
         title = row.get("title", "").strip()
         org = row.get("organization", row.get("company", "")).strip()
         desc = row.get("description", "").strip()
-        url = row.get("canonical_url", row.get("url", f"https://example.com/job/{idx}")).strip()
+        url = (row.get("canonical_url") or row.get("url") or "").strip()
         
-        if not title:
+        if not title or not is_public_https_reference(url):
             continue
             
         req_skills_raw = row.get("required_skills", "")

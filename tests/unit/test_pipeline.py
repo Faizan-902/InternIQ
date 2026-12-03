@@ -38,6 +38,33 @@ def resume(app, config, **changes):
     return app.invoke(Command(resume=payload), config)
 
 
+def test_exhausted_source_budget_prevents_generation_egress(workflow):
+    from agent.limits import ExecutionBudget
+    from agent.pipeline import ApplicationState, generate_node
+
+    _, _, state, _ = workflow
+    result = generate_node(ApplicationState(**state, ranked_listing_ids=["safe"],
+        budget=ExecutionBudget(current_tool_calls=15)),
+        source_verifier=lambda *a, **k: pytest.fail("Source call exceeded tool budget"))
+    assert result["completion_status"] == "partial_budget_exhausted"
+
+
+def test_approval_time_refetch_cannot_exceed_tool_budget(workflow):
+    from agent.limits import ExecutionBudget
+
+    _, tracker, state, config = workflow
+    calls = []
+    def verify(*args, **kwargs):
+        calls.append(True)
+        return {"status": "manual_unverified", "reason": "Synthetic source contract"}
+    app = build_application_graph(tracker, source_verifier=verify)
+    paused = app.invoke({**state, "operation": "prepare_packet", "budget": ExecutionBudget(max_tool_calls=1)}, config)
+    assert paused["__interrupt__"] and len(calls) == 1
+    completed = resume(app, config)
+    assert completed["completion_status"] == "partial_budget_exhausted"
+    assert len(calls) == 1 and tracker.get_events() == []
+
+
 def test_pause_then_record_and_replay(workflow):
     app, tracker, state, config = workflow
     paused = app.invoke(state, config)

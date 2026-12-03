@@ -4,6 +4,8 @@ Owner: Sadiqua Parween (Team HumanBot)
 Specification: Technical Report Section 6.1, Section 6.5, Table 5, Table 10
 """
 
+import socket
+
 import httpx
 import pytest
 
@@ -22,6 +24,13 @@ from tools.fetchers.url_safety import (
     validate_safe_url,
 )
 from tools.schemas import Listing, WorkMode
+
+
+@pytest.fixture(autouse=True)
+def isolated_dns(monkeypatch):
+    """Mock transports must not depend on the operator's live DNS/network."""
+    monkeypatch.setattr("tools.fetchers.url_safety.socket.getaddrinfo", lambda host, port, *a, **kw:
+        [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))])
 
 # =====================================================================
 # URL Safety & SSRF Guardrail Tests
@@ -214,7 +223,7 @@ def test_import_csv():
 
 def test_csv_preserves_semicolon_academic_constraints():
     from tools.fetchers import import_csv
-    listings = import_csv("title,organization,description,eligible_years,eligible_branches\nIntern,Example,Build tools,2026;2027,Computer Science;AI")
+    listings = import_csv("title,organization,description,eligible_years,eligible_branches,canonical_url\nIntern,Example,Build tools,2026;2027,Computer Science;AI,https://example.com/posting")
     assert listings[0].eligible_years == [2026, 2027]
     assert listings[0].eligible_branches == ["Computer Science", "AI"]
 
@@ -447,3 +456,27 @@ def test_connector_never_invents_an_application_url(source, missing_url):
         else:
             listings=LeverConnector().fetch_site_postings(site='synthetic',client=client)
     assert listings==[]
+
+
+def test_csv_never_fabricates_missing_or_unsafe_application_links():
+    rows = 'title,organization,canonical_url\nIntern,Example,\nIntern,Example,http://127.0.0.1/admin\nIntern,Example,https://example.com/posting\n'
+    listings = import_csv(rows)
+    assert [item.canonical_url for item in listings] == ['https://example.com/posting']
+
+
+def test_lever_filters_bounded_internships_and_retains_requirement_lists():
+    from tools.fetchers.lever import posting_description
+
+    record = {'id': 'intern-1', 'text': 'Software Intern', 'hostedUrl': 'https://jobs.lever.co/example/intern-1',
+        'descriptionPlain': 'Build software.', 'lists': [{'text': 'Requirements', 'content': '<li>Minimum GPA 3.2/4</li>'}],
+        'additionalPlain': 'Apply by 2030-01-01', 'categories': {'commitment': 'Internship'}}
+    def handler(request):
+        assert request.url.params.get_list('commitment') == ['Intern', 'Internship']
+        assert int(request.url.params['limit']) <= 200
+        return httpx.Response(200, json=[record])
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        result = LeverConnector().fetch_site_result('example', client=client)
+    assert result.status == 'ok'
+    assert 'Minimum GPA 3.2/4' in result.listings[0].description
+    assert 'Apply by 2030-01-01' in posting_description(record)
+    assert result.listings[0].source_evidence == ['Source commitment: Internship']

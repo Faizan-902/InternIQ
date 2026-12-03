@@ -51,6 +51,24 @@ def test_snapshot_matches_and_refetch_digest_is_stable(source_snapshot):
     assert len(requests) == 1
 
 
+def test_custom_greenhouse_url_is_bound_to_explicit_board_and_record(source_snapshot):
+    listing, payload = source_snapshot
+    custom = "https://careers.example.com/internships/python?gh_jid=123"
+    listing = listing.model_copy(update={"canonical_url": custom, "source_target": "synthetic"})
+    payload["absolute_url"] = custom
+    result, requests = lookup(listing, payload)
+    assert result.status == "matched" and result.employer_identity_verified is False
+    assert str(requests[0].url) == "https://boards-api.greenhouse.io/v1/boards/synthetic/jobs/123"
+    assert lookup(listing, {**payload, "absolute_url": custom + "4"}, expected_digest=result.digest)[0].status == "changed"
+    assert check_source_freshness(listing.model_copy(update={"source_target": None})).status == "unknown"
+
+
+def test_conflicting_board_context_is_rejected_before_egress(source_snapshot, monkeypatch):
+    listing, _ = source_snapshot
+    monkeypatch.setattr("tools.source_freshness.safe_stream_get_typed", lambda *a, **k: pytest.fail("Conflicting board egress"))
+    assert check_source_freshness(listing.model_copy(update={"source_target": "other"})).status == "unknown"
+
+
 @pytest.mark.parametrize("field,value", [("title", "Senior Engineer"), ("content", "Build Python tools. Must pay an application fee."),
     ("location", {"name": "On-site"}), ("application_deadline", "2001-01-01T00:00:00Z")])
 def test_changed_requirements_do_not_match_a_prepared_packet(source_snapshot, field, value):
@@ -144,15 +162,16 @@ def test_custom_greenhouse_domain_two_way_verification(source_snapshot, monkeypa
         if request.url.host == "boards-api.greenhouse.io":
             return httpx.Response(200, json=payload)
         if request.url.host == "careers.synthetic.io":
-            return httpx.Response(200, text='<script src="https://boards.greenhouse.io/embed/job_board?for=synthetic"></script><div data-gh_jid="123">gh_jid=123</div>')
+            return httpx.Response(200, text='<script src="https://boards.greenhouse.io/embed/job_app?for=synthetic&amp;token=123"></script><div data-gh_jid="123">gh_jid=123</div>')
         pytest.fail(f"Unexpected host {request.url.host}")
 
     with httpx.Client(transport=httpx.MockTransport(handle)) as client:
         result = check_source_freshness(listing, client=client, resolve_fn=public_dns, sleep_fn=lambda _: None)
     assert result.status == "matched"
-    assert result.employer_identity_verified is True
+    assert result.employer_identity_verified is False
+    assert result.domain_binding_verified is True
     assert result.resolved_canonical_url == custom_url
-    assert any("Verified two-way custom Greenhouse binding" in item for item in result.domain_verification_evidence)
+    assert any("Corroborated public posting backlink" in item for item in result.domain_verification_evidence)
 
 
 def test_custom_greenhouse_domain_mismatch_is_rejected(source_snapshot, monkeypatch):
@@ -171,6 +190,56 @@ def test_custom_greenhouse_domain_mismatch_is_rejected(source_snapshot, monkeypa
         result = check_source_freshness(listing, client=client, resolve_fn=public_dns, sleep_fn=lambda _: None)
     assert result.status == "changed"
     assert result.employer_identity_verified is False
+
+
+@pytest.mark.parametrize("html", [
+    'gh_jid=123', '<a href="https://evilgreenhouse.io/synthetic/jobs/123">Apply</a>',
+    '<a href="https://boards.greenhouse.io/other/jobs/123">Apply</a>',
+    '<a href="https://boards.greenhouse.io/synthetic/jobs/1234">Apply</a>',
+    '<script>const src="https://boards.greenhouse.io/synthetic/jobs/123";</script>',
+])
+def test_bare_ids_and_lookalike_backlinks_do_not_verify_domain(html, monkeypatch):
+    from types import SimpleNamespace
+
+    from tools.source_freshness import verify_custom_greenhouse_domain
+    monkeypatch.setattr("tools.source_freshness.safe_stream_get_typed", lambda *a, **k:
+        SimpleNamespace(status_code=200, final_url="https://careers.example.com/job", text=html, bound_ip="93.184.216.34"))
+    assert verify_custom_greenhouse_domain("https://careers.example.com/job", "synthetic", "123")[0] is False
+
+
+def test_default_runtime_uses_authorized_aggregator_resolution_without_injected_client(source_snapshot, monkeypatch):
+    from types import SimpleNamespace
+
+    listing, _ = source_snapshot
+    monkeypatch.setenv("JOB_SEARCH_PROVIDER", "adzuna")
+    monkeypatch.setenv("ADZUNA_APP_ID", "synthetic")
+    monkeypatch.setenv("ADZUNA_APP_KEY", "synthetic")
+    calls = []
+    def resolve(url, **kwargs):
+        calls.append((url, kwargs))
+        return SimpleNamespace(resolved_url=None, reason="Synthetic no destination")
+    monkeypatch.setattr("tools.source_freshness.resolve_aggregator_to_original_url", resolve)
+    result = check_source_freshness(listing.model_copy(update={"source_id": "adzuna", "canonical_url": "https://www.adzuna.in/land/ad/123"}))
+    assert len(calls) == 1 and calls[0][1]["client"] is None
+    assert result.status == "unknown"
+    monkeypatch.delenv("ADZUNA_APP_KEY")
+    calls.clear()
+    assert check_source_freshness(listing.model_copy(update={"source_id": "adzuna", "canonical_url": "https://www.adzuna.in/land/ad/123"})).status == "unknown"
+    assert not calls
+
+
+def test_authorized_aggregator_id_is_not_confused_with_original_ats_id(source_snapshot, monkeypatch):
+    listing, payload = source_snapshot
+    monkeypatch.setenv("JOB_SEARCH_PROVIDER", "adzuna")
+    monkeypatch.setenv("ADZUNA_APP_ID", "synthetic")
+    monkeypatch.setenv("ADZUNA_APP_KEY", "synthetic")
+    from types import SimpleNamespace
+    monkeypatch.setattr("tools.source_freshness.resolve_aggregator_to_original_url", lambda *a, **k:
+        SimpleNamespace(resolved_url=listing.canonical_url, reason="Synthetic authorized redirect"))
+    aggregate = listing.model_copy(update={"source_id": "adzuna", "source_record_id": "aggregate-456", "canonical_url": "https://www.adzuna.in/land/ad/456"})
+    result, _ = lookup(aggregate, payload)
+    assert result.status == "matched" and result.record_id == "123"
+    assert result.resolved_canonical_url == listing.canonical_url
 
 
 def test_aggregator_redirect_resolves_safely_and_blocks_private_hops():

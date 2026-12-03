@@ -204,6 +204,7 @@ class GreenhouseConnector:
                     listing_id=f"gh_{clean_token}_{job_id}",
                     source_id="greenhouse",
                     source_record_id=job_id,
+                    source_target=clean_token,
                     canonical_url=canonical_url,
                     title=title,
                     organization=org,

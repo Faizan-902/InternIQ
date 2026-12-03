@@ -67,6 +67,24 @@ def _education_constraints(
     listing: Listing, education: Education | None,
 ) -> tuple[list[str], list[str], list[str]]:
     passed, failed, unknown = [], [], []
+    title = listing.title.casefold()
+    degree = education.degree.casefold() if education else ""
+    doctoral = bool(re.search(r"\b(?:ph\.?d\.?|doctor(?:al|ate)?)\b", degree))
+    college = bool(re.search(r"\b(?:b\.?tech|b\.e|b\.?sc|bachelor|bca|m\.?tech|master|mca)\b", degree))
+    if re.search(r"\b(?:ph\.?d\.?|doctoral)\s+intern(?:ship)?\b", title):
+        if doctoral:
+            passed.append("Confirmed education satisfies the PhD-level internship requirement")
+        elif college:
+            failed.append("PhD-level internship requirement is not met by the confirmed degree")
+        else:
+            unknown.append("PhD-level education could not be verified from the profile")
+    if re.search(r"\bhigh\s+school\s+(?:students?\s+)?intern(?:ship)?\b", title):
+        if re.search(r"\bhigh\s+school\b", degree):
+            passed.append("Confirmed education matches the high-school internship scope")
+        elif college or doctoral:
+            failed.append("High-school internship scope does not match the confirmed college degree")
+        else:
+            unknown.append("High-school student status could not be verified from the profile")
     if listing.eligible_years:
         year = education.graduation_year if education else None
         if not year:
@@ -95,7 +113,10 @@ def _education_constraints(
         score = education.cgpa if education else None
         if score is None:
             unknown.append("Candidate CGPA/GPA is unspecified in profile")
-        elif education.max_cgpa != 10 or listing.min_gpa_scale != 10 or not 0 <= listing.min_gpa <= 10:
+        elif (education.max_cgpa is None or listing.min_gpa_scale is None
+              or education.max_cgpa != listing.min_gpa_scale
+              or not 0 <= score <= education.max_cgpa
+              or not 0 <= listing.min_gpa <= listing.min_gpa_scale):
             unknown.append("CGPA/GPA scales cannot be compared from the recorded information")
         elif score < listing.min_gpa:
             failed.append(f"Minimum CGPA not met: {score:.2f} < {listing.min_gpa:.2f}")
@@ -124,8 +145,13 @@ def check_eligibility(
 
     reasons: list[str] = []
     evidence: list[str] = []
+    evidence.extend(value for value in listing.source_evidence if value.startswith("Requirement quote: "))
     disqualifiers: list[str] = []
     unknown_factors: list[str] = []
+    if listing.requirements_review_required:
+        reason = "Source contains unresolved academic, authorization or conflicting requirements; manual review is required"
+        unknown_factors.append(reason)
+        reasons.append(reason)
 
     # 1. Deadline Expiration Check
     deadline_date = _parse_iso_date(listing.deadline)

@@ -20,7 +20,7 @@ import hashlib
 import json
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -36,6 +36,16 @@ from tools.fetchers.greenhouse import detect_work_mode, strip_html_tags
 from tools.fetchers.sources import get_source_register, is_target_permitted
 from tools.fetchers.url_safety import safe_stream_get_typed
 from tools.schemas import Listing
+
+
+def posting_description(posting: dict[str, Any]) -> str:
+    """Keep requirements lists and closing clauses from the documented record."""
+    parts = [posting.get("descriptionPlain") or strip_html_tags(str(posting.get("description") or ""))]
+    for section in posting.get("lists") or []:
+        if isinstance(section, dict):
+            parts.extend([str(section.get("text") or ""), strip_html_tags(str(section.get("content") or ""))])
+    parts.append(posting.get("additionalPlain") or strip_html_tags(str(posting.get("additional") or "")))
+    return "\n".join(part.strip() for part in parts if isinstance(part, str) and part.strip())
 
 
 class LeverConnector:
@@ -84,7 +94,11 @@ class LeverConnector:
             )
 
         clean_site = site.strip()
-        url = f"{self.BASE_URL}/{clean_site}?mode=json"
+        # Lever supports bounded, OR-ed commitment filters. Do not download an
+        # unbounded employer feed and weaken the byte limit when it is too large.
+        # https://github.com/lever/postings-api#get-a-list-of-job-postings
+        url = (f"{self.BASE_URL}/{clean_site}?mode=json&limit={min(self.max_listings, 200)}"
+               "&commitment=Intern&commitment=Internship")
         org = organization_name or clean_site.capitalize()
 
         def _attempt() -> list[Any]:
@@ -138,7 +152,7 @@ class LeverConnector:
             )
 
         listings: list[Listing] = []
-        retrieved_at = datetime.utcnow()
+        retrieved_at = datetime.now(UTC)
 
         for posting in postings_data[: self.max_listings]:
             if not isinstance(posting, dict):
@@ -148,9 +162,7 @@ class LeverConnector:
             if not title or not posting_id:
                 continue
 
-            plain_desc = str(posting.get("descriptionPlain", "") or "")
-            if not plain_desc and posting.get("description"):
-                plain_desc = strip_html_tags(str(posting["description"]))
+            plain_desc = posting_description(posting)
 
             categories = posting.get("categories", {})
             loc_name = str(categories.get("location", "") or "") if isinstance(categories, dict) else ""
@@ -169,6 +181,7 @@ class LeverConnector:
                     listing_id=f"lever_{clean_site}_{posting_id}",
                     source_id="lever",
                     source_record_id=posting_id,
+                    source_target=clean_site,
                     canonical_url=canonical_url,
                     title=title,
                     organization=org,
@@ -180,6 +193,7 @@ class LeverConnector:
                     currency="INR",
                     retrieved_at=retrieved_at,
                     content_hash=content_hash,
+                    source_evidence=[f"Source commitment: {commitment}"] if commitment else [],
                 )
             )
 

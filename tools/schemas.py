@@ -201,6 +201,7 @@ class Listing(BaseModel):
         ..., description="Source name, e.g. greenhouse, lever, unstop, manual_csv"
     )
     source_record_id: str = Field(..., description="Identifier in original source")
+    source_target: str | None = Field(None, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$", description="Source-returned/configured ATS board or site, never inferred from a custom domain")
     canonical_url: str = Field(..., description="Canonical source URL")
     title: str = Field(..., description="Role title")
     organization: str = Field(..., description="Hiring organization / company")
@@ -218,6 +219,7 @@ class Listing(BaseModel):
     eligibility_text: str | None = Field(
         None, description="Raw eligibility clause from posting"
     )
+    requirements_review_required: bool = Field(False, description="Unparsed or conflicting source requirements require explicit review")
     min_gpa: float | None = Field(None, description="Minimum CGPA/GPA if specified")
     min_gpa_scale: float | None = Field(10.0, gt=0, description="Recorded requirement scale; None when unavailable")
     eligible_branches: list[str] = Field(
