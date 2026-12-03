@@ -293,3 +293,7 @@ summary { cursor: pointer; font-weight: 520; padding-block: 4px; }
 .preparation-question textarea { width: 100%; min-height: 8rem; resize: vertical; padding: .75rem; border: 1px solid var(--muted); border-radius: .4rem; color: var(--ink); background: var(--paper, #fff8ef); font: inherit; }
 .preparation-feedback { padding-block: 1rem; overflow-wrap: anywhere; }
 .preparation-feedback blockquote { margin: .5rem 0; padding-left: 1rem; border-left: 2px solid var(--muted); }
+.ranking-feedback { margin-block: 1rem; }
+.ranking-feedback form, .ranking-feedback label { display: grid; gap: .5rem; }
+.ranking-feedback form { margin-block: .75rem; gap: .75rem; }
+.ranking-feedback select, .ranking-feedback textarea { max-width: 100%; width: 100%; font: inherit; padding: .5rem; border: 1px solid var(--muted); border-radius: .25rem; color: inherit; background: var(--surface, white); }

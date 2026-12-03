@@ -178,15 +178,15 @@ export function PreferenceFields({ disabled }: { disabled: boolean }) {
         <label className="inline-check">
           <input
             type="checkbox"
-            checked={false}
-            disabled
+            checked={profile.useFeedbackWeights === true}
+            onChange={(event) => updateProfile({ useFeedbackWeights: event.target.checked })}
             aria-describedby="hosted-ranking-policy"
           />
-          Feedback-adjusted weights (Python workflow only)
+          Use my saved match feedback to adjust ranking weights
         </label>
       </div>
       <p className="match-note" id="hosted-ranking-policy">
-        Ranking uses the fixed documented weights; feedback-based adjustment is unavailable here. When the AI workflow is connected, discovery can refine its search within its execution limits.
+        Off by default. When enabled, the next AI discovery run uses your latest assessment per role to adjust bounded skill and semantic weights. Explicit preferences and eligibility rules stay in force. Effective weights appear in each result’s scoring details.
       </p>
     </fieldset>
   );

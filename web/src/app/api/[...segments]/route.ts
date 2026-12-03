@@ -12,6 +12,7 @@ import { getPythonBackendUrl, getWorkspaceContext, readBackendJson } from '../..
 import { streamPythonGraph, streamVerificationDiscovery } from '../../../server/workflow/stream';
 import type { StudentProfile } from '../../../types';
 import { backendReadiness } from '../../../server/readiness';
+import { handleRankingFeedback } from '../../../server/feedback';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,7 @@ const emptyProfile: StudentProfile = {
 
 export async function GET(request: Request, { params }: Context) {
   const path = (await params).segments.join('/');
+  if (path === 'feedback') return handleRankingFeedback(request);
   const pythonUrl = getPythonBackendUrl();
   if (path === 'backend/export') {
     try {
@@ -118,6 +120,7 @@ export async function GET(request: Request, { params }: Context) {
 
 export async function POST(request: Request, { params }: Context) {
   const path = (await params).segments.join('/');
+  if (path === 'feedback') return handleRankingFeedback(request);
   const pythonUrl = getPythonBackendUrl();
   try {
     if (path === 'preparation/create' || path === 'preparation/restore' || path === 'preparation/answer') {

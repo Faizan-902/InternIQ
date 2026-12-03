@@ -4,6 +4,7 @@ import { matchesTargetRole } from '../../lib/roleMatch';
 import { matchesResume } from '../../lib/resumeMatch';
 import { runDiscovery } from '../../lib/api/discovery';
 import { useAppStore } from '../../store/useAppStore';
+import { RankingFeedback } from './RankingFeedback';
 
 const filters = [
   ['resume', 'Résumé matches'],
@@ -332,6 +333,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
               )}
             </>
           )}
+          {portal && <RankingFeedback key={details.id} opportunityId={details.id} />}
           {canInspectApply && (
             <div className="portal-inline-actions">
               {canPrepare && (
