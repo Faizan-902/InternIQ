@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { matchesTargetRole } from '../../lib/roleMatch';
+import { matchesResume } from '../../lib/resumeMatch';
 import { runDiscovery } from '../../lib/api/discovery';
 import { useAppStore } from '../../store/useAppStore';
 
 const filters = [
+  ['resume', 'Résumé matches'],
   ['preferred', 'Target roles'],
   ['all', 'All listings'],
   ['eligible', 'Eligible only'],
@@ -50,18 +52,29 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const [query, setQuery] = useState('');
   const [showSearch, setShowSearch] = useState(portal);
   const targetRoles = profile.rolesPreference;
-  const activeFilter = (filter === 'preferred' && !targetRoles.length ? null : filter) ?? (portal && targetRoles.length ? 'preferred' : 'all');
+  const hasConfirmedResume = portal && profile.resumeParsed && profile.profileConfirmed;
+  const availableFilters = filters.filter(([value]) => {
+    if (value === 'resume') return hasConfirmedResume;
+    if (value === 'preferred') return portal && targetRoles.length > 0;
+    return portal || value !== 'scam';
+  });
+  const defaultFilter = hasConfirmedResume ? 'resume' : portal && targetRoles.length ? 'preferred' : 'all';
+  const activeFilter = availableFilters.some(([value]) => value === filter) ? filter : defaultFilter;
+  const resumeEvidence = new Map(
+    activeFilter === 'resume' ? opportunities.map(item => [item.id, matchesResume(item, profile)] as const) : [],
+  );
   const selected = selectedOpportunity;
   const collection = opportunities;
   const searchTerm = query.trim().toLowerCase();
   const filtered = collection.filter((item) => {
     if (searchTerm && !`${item.company} ${item.role} ${item.location}`.toLowerCase().includes(searchTerm)) return false;
+    if (activeFilter === 'resume') return Boolean(resumeEvidence.get(item.id)?.length);
     if (activeFilter === 'preferred') return !item.scamSignal && item.eligible !== 'INELIGIBLE' && matchesTargetRole(item.role, targetRoles);
     if (activeFilter === 'eligible') return item.eligible === 'ELIGIBLE' && !item.scamSignal;
     if (activeFilter === 'location') return /bengaluru|bangalore|remote/i.test(item.location);
     if (activeFilter === 'scam') return item.scamSignal;
     return true;
-  });
+  }).sort((a, b) => (resumeEvidence.get(b.id)?.length ?? 0) - (resumeEvidence.get(a.id)?.length ?? 0));
 
   // Filtering can hide a selected listing. Only display details and actions for visible results.
   const details = filtered.find((item) => item.id === selected.id) ?? filtered[0];
@@ -91,7 +104,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
         >
           <Search aria-hidden="true" />
         </button>
-        {filters.filter(([value]) => value === 'preferred' ? portal && targetRoles.length > 0 : portal || value !== 'scam').map(([value, label]) => (
+        {availableFilters.map(([value, label]) => (
           <button
             key={value}
             type="button"
@@ -121,6 +134,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
       {portal && (
         <p className="match-note">
           Searches configured employer feeds and your imports.
+          {activeFilter === 'resume' && ' Matches use your confirmed résumé skills, target roles, and preferred locations.'}
           {activeFilter === 'preferred' && ` Showing roles: ${targetRoles.join(', ')}.`}
         </p>
       )}
@@ -177,7 +191,9 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
         ))}
         {!filtered.length && (
           <p className="listing-empty">
-            {activeFilter === 'preferred' && !searchTerm && collection.length
+            {activeFilter === 'resume' && !searchTerm && collection.length
+              ? 'No listings from the available sources match your résumé, target roles, and preferred locations.'
+              : activeFilter === 'preferred' && !searchTerm && collection.length
               ? 'No openings from the available sources match your target roles. Browse All listings or update your target roles in Profile.'
               : collection.length ? 'No listings match this filter.' : 'Open Profile and run discovery to see your matches.'}
           </p>
@@ -264,6 +280,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
                   </div>
                 ))}
               </div>}
+              {!!resumeEvidence.get(details.id)?.length && <p>Résumé skills found in the posting: {resumeEvidence.get(details.id)?.join(', ')}</p>}
               {!!details.matchedSkills?.length && <p>Confirmed skills: {details.matchedSkills.join(', ')}</p>}
               <p>
                 {details.missingSkills.length
