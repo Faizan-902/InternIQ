@@ -38,3 +38,7 @@ Final currency-safety increment: non-INR stipends remain UNKNOWN under an INR ha
 Latest native Linux CI verified revision a01415b: 576 Python and 78 frontend tests, typecheck, lint, production build and fixture gates passed. CI reference [8] updated to actual successful run 47156105711.
 
 Final hosted recheck: 22 functional checks passed; one HTTP cleanup failed. Exact synthetic workspace recovered and zero remaining records verified; failed_cleanup remains in receipt. Report appendix records this limitation separately from the earlier fully clean 22-check receipt.
+
+Batched erasure revision 07824db: 578 local Python tests passed. Deletion preserves early legacy/namespaced checkpoint revocation, collects counts together and batches workspace-scoped content erasure. A single actual Neon comparison measured 32 to six SQL HTTP requests and 6.763 to 0.976 seconds; no latency percentile or causal proof is claimed. Hosted/CI receipts remain separate.
+
+Final normal-path hosted acceptance passed 22 checks with actual Gemini generation and successful HTTP 200 deletion of both test workspaces (1.158s, 0.859s). Strict hosted-extraction and startup failures remain separate. Rebuilt PDFs retain five report pages and eight slides, with current CI navigation.

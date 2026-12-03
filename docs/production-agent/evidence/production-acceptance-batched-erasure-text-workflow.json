@@ -1,0 +1,58 @@
+{
+  "observed_at": "2026-12-03T17:08:15.213433+00:00",
+  "status": "passed",
+  "scope": "Actual production Vercel website, container API, daemon, Gemini and Neon; synthetic applicants and manually supplied test opportunities; no application submission",
+  "checks": [
+    "production_strict_readiness_observes_Neon_checkpoints_and_daemon",
+    "unauthenticated_retention_rejected",
+    "private_session_cookie_security_attributes",
+    "production_session_persisted_in_real_Neon",
+    "normal_document_text_DOCX_extraction_requires_user_confirmation",
+    "confirmed_synthetic_profile_and_sources_saved",
+    "real_hosted_LangGraph_worker_reaches_human_review",
+    "real_Gemini_packet_without_deterministic_fallback",
+    "owned_discovery_run_link_saved_before_feedback",
+    "feedback_requires_explicit_submission",
+    "workspace_feedback_is_persisted_and_reloaded",
+    "workspace_export_includes_ranking_feedback",
+    "unsupported_edited_claim_blocks_production_approval",
+    "no_tracker_write_before_valid_human_approval",
+    "supported_packet_reaudited_after_edit",
+    "explicit_human_approval_completes_hosted_workflow",
+    "approval_records_once_in_both_real_Neon_stores_and_replay_is_rejected",
+    "separate_private_workspace_cannot_read_another_run",
+    "separate_private_workspace_cannot_read_ranking_feedback",
+    "actual_hosted_preparation_generates_three_questions",
+    "actual_hosted_preparation_assessment_returns_checked_excerpts",
+    "authenticated_hosted_retention_pass_completes"
+  ],
+  "cleanup": [
+    {
+      "deleted": true,
+      "http_status": 200,
+      "elapsed_seconds": 1.158
+    },
+    {
+      "deleted": true,
+      "http_status": 200,
+      "elapsed_seconds": 0.859
+    }
+  ],
+  "resume_mode": "document-text",
+  "extraction": {
+    "backend": "document_text_rules"
+  },
+  "generation": {
+    "backend": "model",
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "actual_model": "gemini-2.5-flash",
+    "fallback": false,
+    "fallback_model": null,
+    "fallback_reason": null,
+    "prompt_version": "grounded-verbatim-drafting-v2"
+  },
+  "runtime_commit": "07824db60fb3c22eadfeb77cef6bda770abeae34",
+  "deployment_id": "dpl_43hTyZqSEGUXGmM5EjeTLSbsNGrW",
+  "acceptance_script_sha256": "d2b468845242cc4046e845b2760dfd56fa10f359403db3f90e6f1ce68b3fc18f"
+}

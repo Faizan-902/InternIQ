@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "runtime_commit": "a55e9b5",
-  "python_tests_passed": 576,
+  "python_tests_passed": 578,
   "web_tests_passed": 78,
   "live_search": {
     "retrieved": 73,
@@ -53,9 +53,9 @@
     "Automatic daily scheduler observation and sustained hosting/provider reliability"
   ],
   "deployment": {
-    "id": "dpl_4X3p8K2JbMgNiCJeECTZJra24uRp",
+    "id": "dpl_43hTyZqSEGUXGmM5EjeTLSbsNGrW",
     "state": "READY",
-    "runtime_commit": "a01415bad4811d453f2ad083c6098b5ac59b4be5",
+    "runtime_commit": "07824db60fb3c22eadfeb77cef6bda770abeae34",
     "production_url": "https://interniq-sigma.vercel.app"
   },
   "configured_model_fallback": {
@@ -71,7 +71,7 @@
     "actual_generation_model": "gemini-3.5-flash-lite"
   },
   "fixture_evaluation": {
-    "path": "eval/results/final_integration_2026_12_03",
+    "path": "eval/results/batched_erasure_2026_12_03",
     "reference_date": "2026-11-15",
     "task_successes": 20,
     "task_attempts": 20,
@@ -115,17 +115,17 @@
   },
   "documentation_commit": "ee2282a",
   "remaining_software_review": [],
-  "ci_commit": "a01415b",
+  "ci_commit": "07824db",
   "ci": {
-    "observed_at": "2026-12-03T16:56:09.301723+00:00",
-    "run_id": 47156105711,
-    "url": "https://github.com/Faizan-902/InternIQ/actions/runs/47156105711",
+    "observed_at": "2026-12-03T17:06:06.042163+00:00",
+    "run_id": 47157871040,
+    "url": "https://github.com/Faizan-902/InternIQ/actions/runs/47157871040",
     "event": "push",
-    "commit": "a01415bad4811d453f2ad083c6098b5ac59b4be5",
+    "commit": "07824db60fb3c22eadfeb77cef6bda770abeae34",
     "conclusion": "success",
     "os": "Ubuntu 24.04 native AMD64",
     "python": "3.11.15",
-    "python_tests_passed": 576,
+    "python_tests_passed": 578,
     "frontend_tests_passed": 78,
     "node": "22",
     "typecheck": "passed",
@@ -135,16 +135,37 @@
     "fixture_gates": "passed; full recovery remains 7/10, target not met",
     "production_secrets_used": false,
     "prior_workflow_failure": "Job-level runner context rejected before jobs; corrected to initialize paths inside a runner step.",
-    "previous_successful_run": 47152558680
+    "previous_successful_run": 47156105711
   },
   "dependency_audit": "dependency-audit-summary.json",
   "reproducibility_manifest": "final-integration-manifest.json",
   "ci_workflow": ".github/workflows/ci.yml",
   "ci_push_observed": true,
-  "latest_runtime_commit": "a01415b",
+  "latest_runtime_commit": "07824db",
   "currency_safety": {
     "commit": "a01415b",
     "local_tests_passed": 576,
     "behavior": "Non-INR hard-minimum comparisons require review; no invented conversion"
+  },
+  "batched_erasure": {
+    "benchmark_receipt": "batched-erasure-benchmark.json",
+    "source_manifest": "batched-erasure-manifest.json",
+    "early_revocation_preserved": true,
+    "hosted": {
+      "status": "passed",
+      "checks": 22,
+      "resume_mode": "document-text",
+      "actual_generation_model": "gemini-2.5-flash",
+      "cleanup_http_statuses": [
+        200,
+        200
+      ],
+      "cleanup_seconds": [
+        1.158,
+        0.859
+      ],
+      "receipt": "production-acceptance-batched-erasure-text-workflow.json",
+      "prior_startup_and_extraction_failures_preserved": true
+    }
   }
 }

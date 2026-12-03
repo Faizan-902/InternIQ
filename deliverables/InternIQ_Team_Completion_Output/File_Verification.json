@@ -1,54 +1,86 @@
 {
   "Correction_Log.md": {
-    "sha256": "d00ac9f542225d345072772a9b6412fbed80a21d2b5769bd30e715689afa1e2c",
-    "bytes": 6876
+    "sha256": "6877c16a15c730248f2b322259a3de760b7085a8378e83795ea594213fca37b9",
+    "bytes": 7568
   },
   "Document_Corrections.json": {
-    "sha256": "d32ad757661f517c99d7030f2496bd5704b0fd4f522e6a71752e85968b6fbab2",
+    "sha256": "e6bcb3bcc2430f296e1fa545d505522bff7440c767794dfb15068b32a477ee21",
     "bytes": 12902
   },
   "InternIQ_Presentation_Updated.html": {
-    "sha256": "add553e84b83d1ac41569377034ed7e4f9673c2afb1ff814b9cf627616b96a2e",
+    "sha256": "e8495855d2b5cc91c23c17762de8ff7ab345b55e36c872a6db5299e0e4c27df9",
     "bytes": 10438
   },
   "InternIQ_Presentation_Updated.pdf": {
-    "sha256": "7df31c9a7beb9a1c4b8b1281baba81a79a69ee3228f6949d6f6cd8395d120910",
-    "bytes": 702843
+    "sha256": "bd12bd3a826da5b4e9727c979ed9df4e8685c1722a3725e467657f3f4fba0b3f",
+    "bytes": 702838
   },
   "InternIQ_Presentation_Updated.pdf.txt": {
-    "sha256": "feab391da0e586e20518ebfeb9825ae9f9a2a4c36e84d39e922ebdd17f913cc5",
+    "sha256": "bc6aba0621fa831cb32423230cd4009efa02ba2f4bb157e4ea35b7a889d1d0e3",
     "bytes": 9917
   },
   "InternIQ_Report_Updated.html": {
-    "sha256": "2a2a68d4ebcdbd239f5d6a64f5a362f14aebc1f764d7dcf5f652714952e9fc21",
-    "bytes": 21058
+    "sha256": "7ccffcdf882482ec123abe8a3b47d636951510cf7295e5672a076a51311aedf2",
+    "bytes": 21454
   },
   "InternIQ_Report_Updated.pdf": {
-    "sha256": "cb8498b9342953b982cadf6bfa29027e7039ba9f088887c37dbd87a433c3e44d",
-    "bytes": 462389
+    "sha256": "0030c5496d4502467933e0f6bccbfc1c61e4b69029bff1e77bc357fadc5461c3",
+    "bytes": 462614
   },
   "InternIQ_Report_Updated.pdf.txt": {
-    "sha256": "efdb6c48ee4447d15c97076add4e862bfbc44d2c277c52433b1f4c0ee338550c",
-    "bytes": 20442
+    "sha256": "f92f147df076a1185a2489bd51743d9fffdb2d347535a3a2a21f49427126d9c7",
+    "bytes": 20838
   },
   "README.md": {
-    "sha256": "5aa4215a0f290924e56d9feec2bbce4c16196c8815ddb90cce56a9c842f8d572",
-    "bytes": 2415
+    "sha256": "f67549bb36bf5acd43a51de381d8f53c5eea8767ee57a32d915d351f0cf7607f",
+    "bytes": 3172
   },
   "Reference_Audit.md": {
-    "sha256": "8cb41a582f6be604835a1eaa4d360698d0da3388c0f3ab98fb0cb8dee324787f",
+    "sha256": "896b3c5334022f6f2652c3ea0e9c34bb79611b595cf9164f5233242bec54ad31",
     "bytes": 3625
   },
   "build_documents.py": {
-    "sha256": "c81580c67b79e46bce8b1ed2608cf8e7ddd66208809df612a1249de97d790457",
-    "bytes": 21574
+    "sha256": "ae64402405e399a3d14916055d760eb3569e1853e8c603454afab7b59082ae00",
+    "bytes": 21969
   },
   "package_outputs.py": {
-    "sha256": "aa9ff6709b1409725e41a2d96f1e2992d36cf53847574e60fa71adc863967901",
-    "bytes": 1892
+    "sha256": "104782caa39bed4b2c4db325df08106dd08c8289419d125f4ccce55cbbe34600",
+    "bytes": 1984
   },
   "verification.json": {
-    "sha256": "8881974e1e2bf2c47b4dc3e923dad9abab4000792ecad47ea05b69c13f641f2c",
+    "sha256": "a4a39295673142ee05825b943ac186847e69c712cbb5ba5aaa03ac2b70f8bf04",
     "bytes": 355
+  },
+  "evidence/BATCHED_ERASURE.md": {
+    "sha256": "e02c0faeb4ad08820145d843f5ba164c7b0afffae161323abb9baab7df55e2f0",
+    "bytes": 3510
+  },
+  "evidence/COMPLETION_REQUIREMENTS_AUDIT.md": {
+    "sha256": "bac1f1357313b1715e2591d0906ef370be5c1fd322d25cf801243ad8f16b9ef1",
+    "bytes": 10604
+  },
+  "evidence/CURRENT_STATUS.md": {
+    "sha256": "61d6287f02179d5a344c0f747dfab157e4efe8d5f844fdf340b475544cdebb91",
+    "bytes": 5917
+  },
+  "evidence/batched-erasure-benchmark.json": {
+    "sha256": "0c2109501dd54656366f74cc8360e987942837df2b20de37662d006698e07df3",
+    "bytes": 1397
+  },
+  "evidence/ci-batched-erasure.json": {
+    "sha256": "85030f7c59969a65f19b7dfc61466bd05b75c1039bdcbb14a3ab2aecdb672494",
+    "bytes": 788
+  },
+  "evidence/production-acceptance-batched-erasure-extraction.json": {
+    "sha256": "a54b7b0ae827ec15c81801a3e6f6d18f2d762d6109b40daffc7e267d8cb04987",
+    "bytes": 727
+  },
+  "evidence/production-acceptance-batched-erasure-startup.json": {
+    "sha256": "ccc36241b58f619f32144e34a781f5f800187cc86919dd64390f64cc6169b67d",
+    "bytes": 412
+  },
+  "evidence/production-acceptance-batched-erasure-text-workflow.json": {
+    "sha256": "3d45eec9f8ee9ac30a67db3b40f2a97e11a4e4401e3eab087661409b79183be2",
+    "bytes": 2313
   }
 }

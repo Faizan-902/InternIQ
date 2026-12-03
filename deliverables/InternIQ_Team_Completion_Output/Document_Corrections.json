@@ -3,12 +3,12 @@
     {
       "file": "InternIQ_Report_Updated.pdf",
       "pages": 5,
-      "sha256": "cb8498b9342953b982cadf6bfa29027e7039ba9f088887c37dbd87a433c3e44d"
+      "sha256": "0030c5496d4502467933e0f6bccbfc1c61e4b69029bff1e77bc357fadc5461c3"
     },
     {
       "file": "InternIQ_Presentation_Updated.pdf",
       "pages": 8,
-      "sha256": "7df31c9a7beb9a1c4b8b1281baba81a79a69ee3228f6949d6f6cd8395d120910"
+      "sha256": "bd12bd3a826da5b4e9727c979ed9df4e8685c1722a3725e467657f3f4fba0b3f"
     }
   ],
   "edits": [
@@ -65,17 +65,17 @@
     {
       "page": 3,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 3,
@@ -120,7 +120,7 @@
     {
       "page": 4,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 4,
@@ -165,7 +165,7 @@
     },
     {
       "page": 4,
-      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 576 Python tests and 78 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes remain unmeasured."
+      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 578 Python tests and 78 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes remain unmeasured."
     },
     {
       "page": 4,
@@ -238,12 +238,12 @@
     {
       "page": 1,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 1,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 1,
@@ -298,12 +298,12 @@
     {
       "page": 5,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 5,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 5,
@@ -343,7 +343,7 @@
     {
       "page": 8,
       "old": "490",
-      "new": "576"
+      "new": "578"
     },
     {
       "page": 8,
@@ -425,7 +425,7 @@
     },
     {
       "page": 8,
-      "replacement_block": "576 Python + 78 frontend tests pass. Runtime is deployed on Vercel."
+      "replacement_block": "578 Python + 78 frontend tests pass. Runtime is deployed on Vercel."
     },
     {
       "page": 8,

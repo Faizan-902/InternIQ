@@ -17,7 +17,8 @@ for name, expected_pages in [("InternIQ_Report_Updated.pdf", 5), ("InternIQ_Pres
         text = "\n\n".join("\n".join(line.rstrip() for line in page.get_text().splitlines()) for page in document)
         (ROOT / (name + ".txt")).write_text(text + "\n")
 files = sorted(p for p in ROOT.iterdir() if p.is_file() and p.suffix in {".pdf", ".html", ".md", ".py", ".json", ".txt"} and p.name != "File_Verification.json")
-manifest = {p.name: {"sha256": sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size} for p in files}
+files += sorted(p for p in (ROOT / "evidence").rglob("*") if p.is_file())
+manifest = {str(p.relative_to(ROOT)): {"sha256": sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size} for p in files}
 verification = ROOT / "File_Verification.json"
 verification.write_text(json.dumps(manifest, indent=2) + "\n")
 archive_path = ROOT / "InternIQ_Updated_Documents_and_Sources.zip"

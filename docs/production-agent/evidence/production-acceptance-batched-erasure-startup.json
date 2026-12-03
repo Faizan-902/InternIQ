@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-12-03T17:06:13.232323+00:00",
+  "status": "failed",
+  "scope": "Actual production Vercel website, container API, daemon, Gemini and Neon; synthetic applicants and manually supplied test opportunities; no application submission",
+  "checks": [],
+  "cleanup": [],
+  "stage": "health",
+  "http_status": 503,
+  "failure": "production_strict_readiness_observes_Neon_checkpoints_and_daemon"
+}

@@ -1,0 +1,35 @@
+{
+  "baseline": {
+    "sql_http_requests": 32,
+    "elapsed_seconds": 6.763,
+    "scope": "Single empty synthetic workspace; actual Neon HTTP; excludes tracker initialization",
+    "all_deleted_counts_zero": true
+  },
+  "after": {
+    "sql_http_requests": 6,
+    "elapsed_seconds": 0.976,
+    "scope": "Single empty synthetic workspace; actual Neon HTTP; excludes tracker initialization",
+    "all_deleted_counts_zero": true
+  },
+  "limitation": "One local-to-Neon timing pair; not a latency percentile, hosted endpoint result or proof of the earlier HTTP failure cause",
+  "references": [
+    "https://www.postgresql.org/docs/15/sql-insert.html",
+    "https://github.com/neondatabase/serverless/blob/main/CONFIG.md"
+  ],
+  "intermediate_five_call_version": {
+    "sql_http_requests": 5,
+    "elapsed_seconds": 0.742,
+    "scope": "Single empty synthetic workspace; actual Neon HTTP; excludes tracker initialization",
+    "all_deleted_counts_zero": true
+  },
+  "revocation_order": "Revocation committed before counting, including bare legacy checkpoint threads",
+  "runtime_commit": "07824db60fb3c22eadfeb77cef6bda770abeae34",
+  "validation": {
+    "python_tests_passed": 578,
+    "local_full_suite_seconds": 15.87,
+    "new_tests": [
+      "fixed six Neon SQL calls and one atomic delete batch",
+      "owner-only bare/namespaced checkpoint erasure, revocation and repeated deletion"
+    ]
+  }
+}

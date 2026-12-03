@@ -276,9 +276,9 @@ Satisfaction
 Pending Real Study (R04)
 Requires 5–10 consenting students +
 independent reviewers
-576
-576
-576
+578
+578
+578
 78
 78
 78
@@ -390,7 +390,7 @@ tools/ranker.py
 factual claim audit gate
 Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and
 preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.
-Current verification: 576 Python tests and 78 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic
+Current verification: 578 Python tests and 78 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic
 workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes
 remain unmeasured.
 AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support
@@ -408,10 +408,11 @@ Computer Science &amp; Engineering
 Agentic AI (AI-IA), academic year 2026
 Instructors: Venkata Gopal E and Mahfooz Ali
 Scope of this revision, 3 December 2026
-Runtime revision a01415b (review-score and currency-safety revision) is deployed on Vercel production. Documentation and
-evidence are updated separately. The originals remain unchanged. 576 Python tests and 78 frontend tests passed. TypeScript
-and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are historical evidence.
-Linux veriﬁcation: Native Ubuntu 24.04 AMD64 GitHub CI passed all 576 Python tests with Python 3.11.15 and the hash-
+Runtime revision 07824db (review-score, currency-safety and erasure revision) is deployed on Vercel production.
+Documentation and evidence are updated separately. The originals remain unchanged. 578 Python tests and 78 frontend tests
+passed. TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are
+historical evidence.
+Linux veriﬁcation: Native Ubuntu 24.04 AMD64 GitHub CI passed all 578 Python tests with Python 3.11.15 and the hash-
 pinned CPU dependency set. This is source-test evidence; Vercel container acceptance is reported separately. CI evidence:
 [8].
 Evidence and boundaries
@@ -421,7 +422,10 @@ conﬁgured Gemini 3.5 Flash-Lite alternate was observed in serving metadata aft
 27/28-check receipts remain historical. The actual-resume browser check preserved nine skill matches after reload, restored
 feedback and passed mobile layout; its workspace was deleted. The ﬁnal currency revision also passed 22 functional checks;
 one HTTP cleanup failed and its exact synthetic workspace was erased through scoped recovery. That receipt retains
-failed_cleanup. Daily scheduler events remain unobserved.
+failed_cleanup. Erasure now batches scoped deletes; one local-to-Neon timing pair reduced SQL requests from 32 to six
+(6.763s to 0.976s). This is not a hosted latency guarantee. The normal document-text website workﬂow then passed 22 hosted
+checks with actual Gemini generation and HTTP 200 cleanup of both workspaces (1.158s, 0.859s). Separate startup and
+hosted-extraction failures remain recorded. Daily scheduler events remain unobserved.
 Two real goal-speciﬁc Gemini search graphs used conﬁgured Greenhouse and Lever feeds, including one bounded re-plan. A
 later actual-resume run retrieved 73 postings across ten employer boards and Himalayas search, and displayed nine skills-
 based candidates with eligibility reasons. The parser extracted graduation year 2029 from the education table. No live eligible-
@@ -449,6 +453,6 @@ References
 [5] Google, Gemini OpenAI compatibility.
 [6] Node.js, Node 22 HTTPS request options.
 [7] Himalayas, Remote Jobs API and API terms.
-[8] Team HumanBot, InternIQ regression checks, GitHub Actions run 47156105711, Dec. 3, 2026.
+[8] Team HumanBot, InternIQ regression checks, GitHub Actions run 47157871040, Dec. 3, 2026.
 All accessed 3 December 2026. Technical checks do not constitute legal certiﬁcation.
 InternIQ / Team HumanBot / 3 December 2026                                      5 / 5</section>
