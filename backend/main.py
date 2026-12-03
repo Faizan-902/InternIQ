@@ -467,8 +467,17 @@ async def upload_resume(request: Request, file: UploadFile = File(...), hosted_p
         return JSONResponse(content=parsed_data)
     except ModelFailure as exc:
         reason = str(exc)
-        detail = "Hosted resume processing requires explicit student consent." if reason == "hosted_resume_processing_consent_required" else "AI resume extraction is unavailable or could not verify document evidence. No inferred profile was saved."
-        raise HTTPException(status_code=422 if "consent_required" in reason else 503, detail=detail) from None
+        messages = {
+            "hosted_resume_processing_consent_required": "Hosted resume processing requires explicit student consent.",
+            "model_rate_limited": "The AI provider is rate limited. Please retry shortly. No profile was saved.",
+            "model_provider_unavailable": "The AI provider is temporarily unavailable. Please retry. No profile was saved.",
+            "resume_evidence_mismatch": "The extracted fields did not match the document evidence. Retry or enter confirmed profile fields manually. No profile was saved.",
+            "resume_text_unavailable_ocr_required": "The document has no readable text. Upload a text-based PDF or DOCX.",
+        }
+        code = reason if reason in messages else "model_failure"
+        logger.warning("AI resume extraction stopped: %s", code, extra={"event_code": "resume_extraction_failed", "failure_code": code})
+        return JSONResponse(status_code=422 if code == "hosted_resume_processing_consent_required" else 503,
+            content={"error_code": code, "detail": messages.get(code, "AI resume extraction is unavailable or could not verify document evidence. No inferred profile was saved.")})
     except Exception as exc:
         raise HTTPException(
             status_code=422, detail="Resume could not be parsed. Upload a readable PDF or DOCX."

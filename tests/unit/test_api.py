@@ -161,6 +161,26 @@ def test_api_parse_failure_cannot_fabricate_profile(monkeypatch):
     assert "skills" not in response.json()
 
 
+@pytest.mark.parametrize("reason,expected", [("model_rate_limited", "model_rate_limited"),
+                                           ("synthetic private provider response must not be logged", "model_failure")])
+def test_resume_model_failure_is_classified_without_private_body(monkeypatch, caplog, reason, expected):
+    import backend.main as backend
+    from tools.llm import ModelFailure
+
+    def fail(*args, **kwargs):
+        raise ModelFailure(reason)
+
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setattr("tools.resume_intelligence.extract_profile_ai", fail)
+    response = client.post("/api/profile/upload", files={"file": ("synthetic.docx", b"synthetic", "application/octet-stream")}, data={"hosted_processing_consent": "true"})
+    assert response.status_code == 503
+    assert response.json()["error_code"] == expected
+    assert backend.tracker.get_profile() is None
+    assert "resume_extraction_failed" in [getattr(record, "event_code", "") for record in caplog.records]
+    if expected == "model_failure":
+        assert reason not in response.text and reason not in caplog.text
+
+
 
 def test_api_tracker_flow():
     """Verifies tracker event retrieval and event recording."""

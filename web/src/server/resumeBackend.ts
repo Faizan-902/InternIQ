@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { StudentProfile } from '../types';
 import { profileSchema } from './portal';
 import { ownedWorkspace, RequestInputError } from './records';
-import { workspaceServiceHeaders } from './workflow/client';
+import { readBackendJson, workspaceServiceHeaders } from './workflow/client';
 
 const extractionSchema = z.object({
   name: z.string().max(160), email: z.string().max(160), degree: z.string().max(160),
@@ -32,6 +32,14 @@ export async function extractResumeBackend(file: File, consent: boolean, backend
   if (!response.ok) {
     if (response.status === 410) throw new RequestInputError('Workspace expired. Open a new private session.', 410);
     if (response.status === 422 && !consent) throw new RequestInputError('Allow AI résumé processing before uploading to the hosted extractor.', 422);
+    const failure = z.object({ error_code: z.string().max(80) }).safeParse(await readBackendJson(response, 8000));
+    const messages: Record<string, string> = {
+      model_rate_limited: 'The AI provider is rate limited. Please retry shortly. No profile was saved.',
+      model_provider_unavailable: 'The AI provider is temporarily unavailable. Please retry. No profile was saved.',
+      resume_evidence_mismatch: 'The extracted fields did not match the document evidence. Retry or enter confirmed profile fields manually. No profile was saved.',
+      resume_text_unavailable_ocr_required: 'The document has no readable text. Upload a text-based PDF or DOCX.',
+    };
+    if (failure.success && messages[failure.data.error_code]) throw new RequestInputError(messages[failure.data.error_code], 503);
     throw new RequestInputError('Résumé extraction could not complete. Check provider access and use a readable document.', response.status === 422 ? 422 : 503);
   }
   const reader = response.body?.getReader();

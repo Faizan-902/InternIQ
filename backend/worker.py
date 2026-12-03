@@ -57,6 +57,15 @@ async def run_worker(workflow_service, preparation_service):
 
 
 def main():
+    # Observe worker/maintenance events without enabling noisy HTTP SQL logging.
+    for name in ("interniq.worker", "interniq.maintenance"):
+        logger = logging.getLogger(name)
+        logger.setLevel(logging.INFO)
+        if not logger.handlers:
+            handler = logging.StreamHandler()
+            handler.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+            logger.addHandler(handler)
+        logger.propagate = False
     # Construct/warm native libraries on the main thread before creating workers.
     from backend.main import preparation_service, workflow_service
 

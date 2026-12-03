@@ -23,3 +23,10 @@ test('ordinary end of discovery does not claim a student decision was recorded',
   assert.doesNotMatch(formatNodeMessage('complete', {}), /decision recorded/);
   assert.match(formatNodeMessage('record', {}), /decision recorded/);
 });
+
+test('employer-feed traces identify the board without inventing a search query', () => {
+  const message = formatNodeMessage('act', { listings: [], tool_events: [{ provider: 'greenhouse', target_identifier: 'fixture', status: 'ok', count: 20, internship_count: 3 }] });
+  assert.match(message, /greenhouse: fixture/);
+  assert.match(message, /3 internship candidates/);
+  assert.doesNotMatch(message, /undefined/);
+});

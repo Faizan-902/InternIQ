@@ -56,6 +56,9 @@ async def run_preparation_retention(service: PreparationService, workflows=None)
                             "Frontend retention requires retry",
                             extra={"event_code": "frontend_retention_deferred"},
                         )
+                    elif result.get("configured") and result.get("complete"):
+                        logger.info("Frontend retention completed; deleted=%s", result.get("deleted", 0),
+                                    extra={"event_code": "frontend_retention_completed"})
         except Exception:  # noqa: BLE001 - no private database/answer details in logs
             logger.warning(
                 "Retention maintenance is incomplete; retry scheduled",
