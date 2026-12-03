@@ -116,7 +116,7 @@ export async function DELETE(request: Request) {
         headers: await workspaceServiceHeaders(id, { allowExpired: true }),
         redirect: 'error',
         cache: 'no-store',
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
       });
       if (!cleanup.ok) {
         return json(
