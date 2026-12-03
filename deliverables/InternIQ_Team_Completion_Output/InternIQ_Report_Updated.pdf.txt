@@ -13,7 +13,7 @@ Unbounded Loops & Data Privacy Gaps: Naive agents loop indefinitely on noisy fee
 expiry triggers and cascading workspace erasure.
 2. System Architecture & End-to-End Workflow
 InternIQ runs a split Next.js 15 App Router UI backed by an authenticated FastAPI Service & Durable Worker executing a
-resumable 9-stage LangGraph State Machine with 
+resumable 9-stage LangGraph State Machine with
 .
 Next.js 15 Web Portal
 Profile Review, Discover, Studio
@@ -27,7 +27,8 @@ backend/main.py • workflows.py
 Resume Parser & AI
 Quote-Grounded + Rules
 OCR Boundary Enforced
-9-Stage Bounded LangGraph State Machine (agent/pipeline.py • ExecutionBudget: max 3 replans, 15 calls, 50k tok, 30s exec)
+9-Stage Bounded LangGraph State Machine (agent/pipeline.py • ExecutionBudget: max 3 replans, 15 calls, 50k tok,
+)
 1. Perceive
 Confirmed Profile
 2. Plan / Query
@@ -55,6 +56,7 @@ Cascade Purge + Tombstone Index Compaction
 Model Adapters & Prep Module
 Ollama (qwen2.5-coder:3b) / OpenAI-Compat
 Bounded Hourly Quotas & Rubric Excerpt Check
+90s hosted
 shared Neon storage and checkpoints; local SQLite
 Shared Neon Checkpoints + FAISS IndexFlatIP
 Hosted LLM
@@ -111,7 +113,8 @@ suspicious free-email or advance-fee listings.
 Bounded Execution, Privacy & Crash Recovery ( R02 )
 Execution Budgets & Review Isolation: Caps runs at 3
 replans, 15 tool calls, 50,000 tokens, 5 MB ATS response
-size, and 30s active execution timeout; human review
+size, and
+; human review
 pauses stop execution clocks cleanly.
 ClaimVerifier & Approval Interrupts: Audits packet
 sentences against student evidence (max 2 repair retries
@@ -168,6 +171,7 @@ Portal T&Cs without institutional
 authorization
 Enforced Blocked:
 is_target_permitted("aicte") == False
+90s Hosted Execution Timeout
 Local fixture coverage only
 before blocking unsafe output
 Local tests exercise fail-closed URL checks, evidence states, bounded retries and approval isolation. These controls reduce risk; they do not establish
@@ -176,8 +180,8 @@ Posting corroboration: Exact matching ATS links in actual HTML
 attributes can corroborate a custom URL. Bare IDs do not suffice.
 domain_binding_verified is separate from employer identity, which
 remains unverified.
-Live agent: 68 postings from ten boards and keyword
-search; six skill candidates. Eligibility review required.
+Live agent: 73 postings from ten boards and keyword
+search; nine skill candidates with eligibility review.
 InternIQ / Team HumanBot / 3 December 2026                                      2 / 5
 
 INTERNIQ TECHNICAL REPORT
@@ -185,7 +189,7 @@ TEST SET COVERAGE & EVALUATION METRICS
 5. Test Set Coverage (Standard, Edge, Adversarial & Injected Failure Scenarios)
 Validation combines exhaustive unit/scenario test suites across Python and Next.js with reproducible evaluation corpora:
 Full Python Regression Suite (
- tests across 
+ tests across
 ): Covers multi-format PDF/DOCX/text parsing, experience parity &
 scanned-PDF OCR error handling ( test_parser.py , test_resume_intelligence.py ), SSRF & custom Greenhouse two-way
 domain verification + aggregator redirect blocking ( test_source_freshness.py , test_job_search.py , test_fetchers.py ), 3-
@@ -206,14 +210,14 @@ expiry during approval pause.
 6. Evaluation Metrics & Verified Software Results
 Metric / Suite
 Target
-Observed Result (Executed 
+Observed Result (Executed
 )
 Provenance / Boundary Note
 Python & Next.js Suites
 100% pass
- / 
- Python; 
- / 
+ /
+ Python;
+ /
  Web unit + typecheck
 + lint + build
 Post-final-edit local execution across all
@@ -294,7 +298,7 @@ InternIQ / Team HumanBot / 3 December 2026                                      
 
 INTERNIQ TECHNICAL REPORT
 TEAM CONTRIBUTIONS, AI DISCLOSURES & OPEN BOUNDARIES
-7. 
+7.
 Team Member
 & Role
 Implemented Subsystems & Modules
@@ -306,13 +310,13 @@ Workflow &
 Web Portal
 9-stage resumable LangGraph workflow ( agent/graph.py , pipeline.py ),
 ExecutionBudget & pause isolation ( limits.py ), FAISS IndexFlatIP memory
-( memory.py ), 
+( memory.py ),
 , Next.js 15 UI & API proxy ( web/ ), hosted
 multi-provider LLM & prep contracts ( P01 , P06 ), LLM planner ( P03 ), ATS matrix ( P05 ),
 shared ops queue ( P07 ), Neon migrations ( R02 ), scope architecture ( R05 ).
 End-to-end portal graph
 pause/resume across
-restarts, Next.js build & 
+restarts, Next.js build &
 unit tests, hosted AI/prep
 contract tests, Neon
 migration scripts.
@@ -347,7 +351,7 @@ Harness
 ), scam detector
 ( tools/scam_check.py ), skill-evidence weighting & hybrid ranker v2 (
 ,
-FK-01 ), ClaimVerifier 
+FK-01 ), ClaimVerifier
  ( agent/verifier.py ), synthetic
 acceptance & fault-injection harness ( eval/acceptance.py , FK-02 ), Ollama live adapter
 integration ( FK-03 ), MiniLM reproducibility manifests & multi-query harness
@@ -409,7 +413,7 @@ Computer Science & Engineering
 Agentic AI (AI-IA), academic year 2026
 Instructors: Venkata Gopal E and Mahfooz Ali
 Scope of this revision, 3 December 2026
-Runtime revision e076b38 (query-search veriﬁcation) is deployed on Vercel production. Documentation and evidence are
+Runtime revision 01fbdbc (hosted budget revision) is deployed on Vercel production. Documentation and evidence are
 updated separately. The originals remain unchanged. 567 Python tests, 70 frontend tests and 27 combined checks passed.
 TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are
 historical evidence.
@@ -422,11 +426,11 @@ edits, approval, preparation and reload; keyboard and responsive checks passed. 
 against real Vercel, Gemini and Neon; release-speciﬁc checks are recorded separately. Automatic hosted maintenance deleted
 an expired synthetic workspace. Daily scheduler events have not yet been observed.
 Two real goal-speciﬁc Gemini search graphs used conﬁgured Greenhouse and Lever feeds, including one bounded re-plan. A
-later actual-resume run retrieved 68 postings across ten employer boards and Himalayas search, and displayed six skills-
-based candidates requiring eligibility review. The parser extracted graduation year 2029 from the education table. No live
-eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled. Himalayas adds
-public keyword search with country, timezone, internship, quota and expiry controls. Apply URLs are preserved and Himalayas
-is visibly attributed.
+later actual-resume run retrieved 73 postings across ten employer boards and Himalayas search, and displayed nine skills-
+based candidates with eligibility reasons. The parser extracted graduation year 2029 from the education table. No live eligible-
+packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled. Himalayas adds public
+keyword search with country, timezone, internship, quota and expiry controls. Apply URLs are preserved and Himalayas is
+visibly attributed.
 Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish
 employer legitimacy or domain ownership. HTTPS transport validates every DNS answer, pins connections and revalidates
 redirects within time and size bounds. Human approval remains mandatory. Shared SQL blocks closed-workspace access;

@@ -55,6 +55,10 @@ def block(page, rect, text, size=8.2, fontname="helv"):
 def correct(asset, output, deck=False):
     doc = pdf.open(ROOT / "assets" / asset)
     for page in doc:
+        replace(page, "30s Active Timeout", "90s Hosted Timeout")
+        replace(page, "30s Active Execution Timeout", "90s Hosted Execution Timeout")
+        replace(page, "30s exec", "90s hosted")
+        replace(page, "30s active execution timeout", "90s hosted execution timeout")
         replace(page, "dual SQLite WAL + Neon PostgreSQL persistence", "shared Neon storage and checkpoints; local SQLite")
         replace(page, "HybridSqliteCheckpointer", "Local/Neon checkpoint adapters")
         replace(page, "Provisioning valid ADZUNA_APP_ID / ADZUNA_APP_KEY ; collecting", "Himalayas query search enabled; collecting")
@@ -100,13 +104,13 @@ def correct(asset, output, deck=False):
         S-VYASA University x Newton School of Technology<br>Computer Science &amp; Engineering<br>
         Agentic AI (AI-IA), academic year 2026<br>Instructors: Venkata Gopal E and Mahfooz Ali</p>
         <h2>Scope of this revision, 3 December 2026</h2>
-        <p>Runtime revision <b>e076b38</b> (query-search verification) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
+        <p>Runtime revision <b>01fbdbc</b> (hosted budget revision) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
         {DATA['python_passed']} Python tests, {DATA['web_passed']} frontend tests and {DATA['combined_passed']} combined checks passed.
         TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are historical evidence.</p>
         <p><b>Linux packaging:</b> {linux}</p>
         <h2>Evidence and boundaries</h2>
         <p>Historical operational checks used actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A separate actual Gemini-backed combined run passed 28 checks. Browser review covered profile confirmation, claim edits, approval, preparation and reload; keyboard and responsive checks passed. Earlier hosted acceptance passed 17 checks against real Vercel, Gemini and Neon; release-specific checks are recorded separately. Automatic hosted maintenance deleted an expired synthetic workspace. Daily scheduler events have not yet been observed.</p>
-        <p>Two real goal-specific Gemini search graphs used configured Greenhouse and Lever feeds, including one bounded re-plan. A later actual-resume run retrieved 68 postings across ten employer boards and Himalayas search, and displayed six skills-based candidates requiring eligibility review. The parser extracted graduation year 2029 from the education table. No live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled. Himalayas adds public keyword search with country, timezone, internship, quota and expiry controls. Apply URLs are preserved and Himalayas is visibly attributed.</p>
+        <p>Two real goal-specific Gemini search graphs used configured Greenhouse and Lever feeds, including one bounded re-plan. A later actual-resume run retrieved 73 postings across ten employer boards and Himalayas search, and displayed nine skills-based candidates with eligibility reasons. The parser extracted graduation year 2029 from the education table. No live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled. Himalayas adds public keyword search with country, timezone, internship, quota and expiry controls. Apply URLs are preserved and Himalayas is visibly attributed.</p>
         <p>Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish employer legitimacy or domain ownership.
         HTTPS transport validates every DNS answer, pins connections and revalidates redirects within time and size bounds. Human approval remains mandatory. Shared SQL blocks closed-workspace access; separate-host vector erasure uses bounded periodic sweeps.</p>
         <h2>Evaluation and proposed targets</h2>
@@ -142,7 +146,7 @@ def correct(asset, output, deck=False):
                     target.insert_link({"kind": pdf.LINK_URI, "from": normalized_rect, "uri": link["uri"]})
         normalized.set_toc(doc.get_toc())
         doc = normalized
-        block(doc[1], (367, 537, 559, 577), "Live agent: 68 postings from ten boards and keyword search; six skill candidates. Eligibility review required.", 7.7, fontname="HBOverlay")
+        block(doc[1], (367, 537, 559, 577), "Live agent: 73 postings from ten boards and keyword search; nine skill candidates with eligibility review.", 7.7, fontname="HBOverlay")
         for i, page in enumerate(doc):
             page.wrap_contents()
             page.insert_font(fontname="HBFooter", fontbuffer=pdf.Font("helv").buffer)

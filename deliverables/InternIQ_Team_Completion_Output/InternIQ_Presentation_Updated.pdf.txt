@@ -2,9 +2,9 @@ PROJECT PRESENTATION • RECONCILED RELEASE
 InternIQ
 InternIQ: Agentic AI Internship Discovery, Eligibility Verification &
 Application Assistant
- / 
+ /
 Python Unit & Scenario Tests
- / 
+ /
 Next.js 15 Unit Tests + Build
 42 / 42
 Eligibility Fixture Accuracy
@@ -59,7 +59,8 @@ X-InternIQ-Service-Key + Workspace Isolation
 Resume Intelligence (P04)
 Quote-Grounded AI + Rules Parity
 OCR Out of Scope (ocr_required error)
-Resumable 9-Stage LangGraph State Machine (agent/pipeline.py • Max 3 Replans • 15 Tool Calls • 50k Tokens • 30s Active Timeout)
+Resumable 9-Stage LangGraph State Machine (agent/pipeline.py • Max 3 Replans • 15 Tool Calls • 50k Tokens •
+)
 1. Perceive
 2. Plan
 3. Act
@@ -85,6 +86,7 @@ P06 Scoped Prep
 3-question + rubric-checked preparation sessions with
 consent gates and strict hourly quotas.
 Slide 3 / 8
+90s Hosted Timeout
 Shared Neon Checkpoints + FAISS IndexFlatIP
 Production requires successful hosted inference
 AICTE excluded
@@ -117,7 +119,7 @@ Discovery & Links
 Greenhouse & Lever read-only APIs + CSV/URL, SSRF DNS pinning, two-way
 ?gh_jid= domain binding, live Vercel ATS check
 Adzuna pending credentials; Remotive held disabled until operator backlink
-sign-off; 
+sign-off;
 Preparation Assistant
 ( P06 )
 Private consent-gated 3Q plan & rubric excerpt scoring, PII minimization,
@@ -144,12 +146,12 @@ Observed Result
 Python Regression
 Suite
 100% pass
- / 
+ /
  PASSED (
 )
 Next.js Unit + Build
 100% pass
- / 
+ /
  PASSED; tsc/lint/build clean
 Eligibility
 Classification
@@ -214,7 +216,7 @@ connectors + Remotive/Adzuna governance ( P02 )
 SSRF firewall, aggregator-to-original resolution &
 two-way custom Greenhouse binding ( R01 )
 DPDP deletion cascades, live Neon verification,
-retention workflow ( R02 ) & 
+retention workflow ( R02 ) &
 ( R05 )
 Mohd Faizan Khan
 Eligibility, Verification & Eval

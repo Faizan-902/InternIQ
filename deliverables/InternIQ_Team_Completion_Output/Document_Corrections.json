@@ -3,15 +3,20 @@
     {
       "file": "InternIQ_Report_Updated.pdf",
       "pages": 5,
-      "sha256": "e836e09ffbba7a4604216594f625b90f873a469ae706ec5c29d19b110e5fa0b6"
+      "sha256": "36176c214819607f5402ccc7877026002f678f07dd4ac60ca4df5263f4353d3e"
     },
     {
       "file": "InternIQ_Presentation_Updated.pdf",
       "pages": 8,
-      "sha256": "47cbae7a0bf1a445bbe71ed094cf6c92ce691272c9bec2bfb1be08251e1c0328"
+      "sha256": "4a6049970ba09049746ac36872ef43ce1e89127e663f846053a22077119f31f2"
     }
   ],
   "edits": [
+    {
+      "page": 1,
+      "old": "30s exec",
+      "new": "90s hosted"
+    },
     {
       "page": 1,
       "old": "dual SQLite WAL + Neon PostgreSQL persistence",
@@ -46,6 +51,11 @@
       "page": 1,
       "old": "AICTE banned",
       "new": "AICTE excluded"
+    },
+    {
+      "page": 2,
+      "old": "30s Active Execution Timeout",
+      "new": "90s Hosted Execution Timeout"
     },
     {
       "page": 2,
@@ -215,7 +225,7 @@
     },
     {
       "page": 2,
-      "replacement_block": "Live agent: 68 postings from ten boards and keyword search; six skill candidates. Eligibility review required."
+      "replacement_block": "Live agent: 73 postings from ten boards and keyword search; nine skill candidates with eligibility review."
     },
     {
       "page": 1,
@@ -241,6 +251,11 @@
       "page": 1,
       "old": "multi-agent",
       "new": "agent"
+    },
+    {
+      "page": 3,
+      "old": "30s Active Timeout",
+      "new": "90s Hosted Timeout"
     },
     {
       "page": 3,
