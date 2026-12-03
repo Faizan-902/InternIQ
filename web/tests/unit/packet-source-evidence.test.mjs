@@ -12,6 +12,26 @@ async function load(path) {
 const { tailoredPacketSchema } = await load('../../src/server/engine.ts');
 const { sealPacket, validPacketSeal } = await load('../../src/server/packetSeal.ts');
 
+test('production service-key configuration seals packets without the legacy engine override', () => {
+  const keys = ['INTERNIQ_PACKET_SIGNING_SECRET', 'INTERNIQ_ENGINE_SECRET', 'INTERNIQ_BACKEND_API_KEY'];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  try {
+    for (const key of keys) delete process.env[key];
+    process.env.INTERNIQ_BACKEND_API_KEY = 'synthetic-service-secret-not-a-real-key-123456789';
+    const packet = { opportunityId: 'fixture', tailoredBullets: ['Python'], coverLetter: 'Synthetic fixture', profileFactsVerified: true, approved: false };
+    const sealed = sealPacket('owner', {}, {}, packet);
+    assert.equal(validPacketSeal('owner', {}, {}, sealed), true);
+    assert.equal(validPacketSeal('other-owner', {}, {}, sealed), false);
+    process.env.INTERNIQ_BACKEND_API_KEY = 'synthetic-rotated-service-secret-123456789';
+    assert.equal(validPacketSeal('owner', {}, {}, sealed), false);
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
 test('source evidence survives workspace packet validation and is bound into its seal', () => {
   const previous = process.env.INTERNIQ_ENGINE_SECRET;
   process.env.INTERNIQ_ENGINE_SECRET = 'synthetic-test-only-engine-secret-123456789';

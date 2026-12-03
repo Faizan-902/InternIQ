@@ -7,7 +7,7 @@ function stable(value: unknown): string {
 }
 export const fingerprint = (value: unknown) => createHash('sha256').update(stable(value)).digest('hex');
 function signature(owner: string, profile: StudentProfile, listing: ListingSource, packet: TailoredPacket, expires: string) {
-  const key = process.env.INTERNIQ_ENGINE_SECRET;
+  const key = process.env.INTERNIQ_PACKET_SIGNING_SECRET || process.env.INTERNIQ_ENGINE_SECRET || process.env.INTERNIQ_BACKEND_API_KEY;
   if (!key) throw Error('Verification is unavailable.');
   return createHmac('sha256', key).update(stable({ owner, profile, listing, expires,
     opportunityId: packet.opportunityId, tailoredBullets: packet.tailoredBullets, coverLetter: packet.coverLetter,
