@@ -531,6 +531,17 @@ def route_after_observe(state: InternIQAgentState) -> str:
     if evaluation.is_sufficient:
         return "sufficient"
 
+    # Repeating a fully read employer feed cannot produce a different query
+    # result. Preserve the remaining budget for eligibility and risk checks.
+    if production_mode() and not get_source_register()["job_search"].permitted:
+        register = get_source_register()
+        configured = {(source, target) for source in ("greenhouse", "lever")
+                      for target in register[source].configured_targets}
+        checked = {(event.get("provider"), event.get("target_identifier"))
+                   for event in state.tool_events if event.get("status") in {"ok", "empty"}}
+        if configured and configured <= checked:
+            return "exhausted"
+
     budget = state.budget
     iteration = state.iteration
 
