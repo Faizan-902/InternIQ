@@ -416,12 +416,41 @@ async def upload_resume(request: Request, file: UploadFile = File(...), hosted_p
         field_evidence = {}
         if production_mode() or configured_provider() in HOSTED_PROVIDERS:
             from tools.resume_intelligence import extract_profile_ai
-            extraction = await run_in_threadpool(extract_profile_ai, content, filename,
-                _workspace_profile_id(ws_id), consent_to_hosted_processing=hosted_processing_consent)
-            profile_obj = extraction.profile
-            extraction_metadata = extraction.metadata
-            extraction_warnings = extraction.warnings
-            if extraction.evidence.education:
+            extraction = None
+            try:
+                extraction = await run_in_threadpool(extract_profile_ai, content, filename,
+                    _workspace_profile_id(ws_id), consent_to_hosted_processing=hosted_processing_consent)
+            except ModelFailure as failure:
+                # Consent and document processing boundaries still apply. Only
+                # recover model failures using independently extracted document text.
+                recoverable = {
+                    "model_rate_limited", "model_provider_unavailable",
+                    "model_transport_or_schema_failure", "model_refused_or_incomplete",
+                    "resume_evidence_mismatch", "resume_numeric_evidence_invalid",
+                    "resume_academic_evidence_invalid",
+                }
+                if str(failure) not in recoverable:
+                    raise
+                try:
+                    profile_obj = await run_in_threadpool(
+                        parse_profile, content, filename, profile_id=_workspace_profile_id(ws_id))
+                    if not (profile_obj.skills or profile_obj.education or profile_obj.full_name):
+                        raise ValueError("No usable document fields")
+                except Exception:
+                    raise failure from None
+                extraction_metadata = {
+                    "backend": "document_text_rules", "fallback": True,
+                    "requires_confirmation": True, "reason": str(failure),
+                }
+                extraction_warnings = [
+                    "AI extraction could not finish reliably. Fields were extracted from document text instead. "
+                    "Review your name, education, skills and projects, and fill any missing fields before confirming."
+                ]
+            if extraction is not None:
+                profile_obj = extraction.profile
+                extraction_metadata = extraction.metadata
+                extraction_warnings = extraction.warnings
+            if extraction is not None and extraction.evidence.education:
                 extracted_education = extraction.evidence.education[0]
                 for field, source_field in {"institution": "institution", "degree": "degree", "branch": "branch", "graduationYear": "graduation_year", "gpa": "gpa", "gpaScale": "grading_scale"}.items():
                     value = getattr(extracted_education, source_field)
@@ -469,6 +498,10 @@ async def upload_resume(request: Request, file: UploadFile = File(...), hosted_p
         reason = str(exc)
         messages = {
             "hosted_resume_processing_consent_required": "Hosted resume processing requires explicit student consent.",
+            "model_transport_or_schema_failure": "The AI response could not be read or validated. Please retry.",
+            "model_refused_or_incomplete": "The AI response was incomplete. Please retry.",
+            "resume_numeric_evidence_invalid": "An academic number could not be verified from the document.",
+            "resume_academic_evidence_invalid": "Academic fields need manual review.",
             "model_rate_limited": "The AI provider is rate limited. Please retry shortly. No profile was saved.",
             "model_provider_unavailable": "The AI provider is temporarily unavailable. Please retry. No profile was saved.",
             "resume_evidence_mismatch": "The extracted fields did not match the document evidence. Retry or enter confirmed profile fields manually. No profile was saved.",

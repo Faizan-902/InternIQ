@@ -334,3 +334,28 @@ def test_truthful_health_readiness_ops_metrics_and_container_manifest(monkeypatc
     assert "HEALTHCHECK" in dockerfile
     assert "requirements.linux-" in dockerfile and "--require-hashes" in dockerfile
     assert "USER interniq" in dockerfile
+
+
+def test_resume_recovers_verified_document_text_after_model_failure(monkeypatch):
+    from docx import Document
+    from tools.llm import ModelFailure
+
+    def fail(*args, **kwargs):
+        raise ModelFailure("resume_evidence_mismatch")
+
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setattr("tools.resume_intelligence.extract_profile_ai", fail)
+    document = Document()
+    document.add_paragraph("Synthetic Student")
+    document.add_paragraph("Skills: Python, SQL")
+    content = io.BytesIO()
+    document.save(content)
+    response = client.post("/api/profile/upload",
+        files={"file": ("synthetic.docx", content.getvalue(), "application/octet-stream")},
+        data={"hosted_processing_consent": "true"})
+    assert response.status_code == 200
+    body = response.json()
+    assert "Python" in body["skills"]
+    assert body["profileConfirmed"] is False
+    assert body["extractionMetadata"]["backend"] == "document_text_rules"
+    assert body["extractionWarnings"]

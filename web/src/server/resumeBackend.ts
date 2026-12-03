@@ -34,6 +34,10 @@ export async function extractResumeBackend(file: File, consent: boolean, backend
     if (response.status === 422 && !consent) throw new RequestInputError('Allow AI résumé processing before uploading to the hosted extractor.', 422);
     const failure = z.object({ error_code: z.string().max(80) }).safeParse(await readBackendJson(response, 8000));
     const messages: Record<string, string> = {
+      model_transport_or_schema_failure: 'The AI response could not be read or validated. Please retry or enter your profile fields manually.',
+      model_refused_or_incomplete: 'The AI response was incomplete. Please retry or enter your profile fields manually.',
+      resume_numeric_evidence_invalid: 'An academic number could not be verified. Please enter your education fields manually.',
+      resume_academic_evidence_invalid: 'Academic fields need manual review. Please enter your education fields manually.',
       model_rate_limited: 'The AI provider is rate limited. Please retry shortly. No profile was saved.',
       model_provider_unavailable: 'The AI provider is temporarily unavailable. Please retry. No profile was saved.',
       resume_evidence_mismatch: 'The extracted fields did not match the document evidence. Retry or enter confirmed profile fields manually. No profile was saved.',
