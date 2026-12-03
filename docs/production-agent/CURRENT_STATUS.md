@@ -23,3 +23,5 @@ The continuous 2 GiB daemon consumes 48 GB-hours/day and may exhaust Hobby allow
 ## Academic evidence still outstanding
 
 Real participant timing observations, independently reviewed relevance labels, actual team contributions, complete individual AI-use disclosures and the institutional report-length rule require external evidence. The authored failure protocol records 7/10 full recoveries and 3/10 safe escalations; it does not achieve the proposed 90% recovery target. All academic success targets remain proposed unless a specific measured protocol supports a result. Original PDFs remain unchanged.
+
+Deployed browser follow-up on revision `ee2282a` passed résumé upload, default-off/editable feedback opt-in, visible feedback submission, full reload restoration and mobile layout. It retrieved 73 live postings; all nine résumé skill matches remained after reload. The private test workspace was deleted with HTTP 200. Receipt: `evidence/browser-feedback-restoration.json`. Review-needed results currently lack canonical graph relevance scores; this report-alignment item remains under review and must not be confused with eligibility approval.

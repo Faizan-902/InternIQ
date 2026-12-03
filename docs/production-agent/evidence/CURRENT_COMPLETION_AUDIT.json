@@ -1,8 +1,8 @@
 {
   "date": "2026-12-03",
-  "runtime_commit": "0749bed",
+  "runtime_commit": "cfe7c1b",
   "python_tests_passed": 572,
-  "web_tests_passed": 75,
+  "web_tests_passed": 76,
   "live_search": {
     "retrieved": 73,
     "skills_candidates": 9,
@@ -44,7 +44,7 @@
     "Automatic daily scheduler observation and sustained hosting/provider reliability"
   ],
   "deployment": {
-    "id": "dpl_4nKwiYp2Q987fyV3mY5MKJFV8Yrs",
+    "id": "dpl_sD9jKLRLDphxz4CiUExdrt2VwczN",
     "state": "READY",
     "production_url": "https://interniq-sigma.vercel.app"
   },
@@ -91,5 +91,18 @@
     "Exact-label locator failed; private test workspace removed with scoped recovery",
     "Save succeeded; reload replaced searched role with generic feed; cleanup HTTP 200"
   ],
-  "browser_restoration_retest": "pending"
+  "browser_restoration_retest": {
+    "status": "passed",
+    "receipt": "browser-feedback-restoration.json",
+    "retrieved": 73,
+    "skills_candidates_before_reload": 9,
+    "skills_candidates_after_reload": 9,
+    "feedback_restored": true,
+    "mobile_overflow": false,
+    "cleanup_http_status": 200
+  },
+  "documentation_commit": "ee2282a",
+  "remaining_software_review": [
+    "Canonical relevance scoring for UNKNOWN/review-needed roles without allowing application generation or approval"
+  ]
 }
