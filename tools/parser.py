@@ -95,7 +95,7 @@ def extract_raw_text(file_content: bytes, filename: str) -> str:
                 contents = page.get_contents()
                 if contents is not None and len(contents.get_data()) > 5 * 1024 * 1024:
                     raise ValueError("PDF page content exceeds processing limit")
-                extracted = page.extract_text()
+                extracted = page.extract_text(extraction_mode="layout")
                 if extracted:
                     pages_text.append(extracted)
             text = "\n".join(pages_text).strip()
@@ -192,7 +192,9 @@ def extract_institution(text: str) -> str:
     names. Hosted evidence-grounded extraction remains a separate boundary.
     """
     for line in text.splitlines():
-        for part in re.split(r"[,|;\t]|\s{2,}", line):
+        cells = re.split(r"[|;\t]|\s{2,}", line.strip())
+        parts = cells if len(cells) > 1 else re.split(r",", line)
+        for part in parts:
             candidate = part.strip(" :,-•*\t")
             if not candidate or "@" in candidate or re.search(r"https?://|www\.", candidate, re.IGNORECASE):
                 continue
@@ -323,29 +325,43 @@ def extract_projects(text: str, skills: list[str]) -> list[Project]:
     if not proj_text:
         return []
 
-    raw_items = [
-        line.strip(" •-*–\t")
-        for line in proj_text.splitlines()
-        if len(line.strip(" •-*–\t")) >= 15
-    ]
-
     projects: list[Project] = []
-    for idx, item in enumerate(raw_items[:6]):
-        title = f"Project {idx + 1}"
-        desc = item
-        if ":" in item and item.index(":") <= 60:
-            candidate_title, candidate_desc = item.split(":", 1)
-            if candidate_title.strip() and candidate_desc.strip():
-                title = candidate_title.strip()
-                desc = candidate_desc.strip()
-        used = [s for s in skills if re.search(rf"(?<!\w){re.escape(s)}(?!\w)", item, re.IGNORECASE)]
-        projects.append(
-            Project(
-                title=title,
-                description=desc[:300],
-                skills_used=used,
-            )
-        )
+    title = ""
+    descriptions: list[str] = []
+
+    def finish():
+        if not title and not descriptions:
+            return
+        description = " ".join(descriptions)
+        used = [skill for skill in skills if re.search(
+            rf"(?<!\w){re.escape(skill)}(?!\w)", title + " " + description, re.IGNORECASE)]
+        projects.append(Project(title=title or "Untitled project",
+                                description=description[:3500], skills_used=used))
+
+    for line in proj_text.splitlines():
+        raw = line.strip()
+        if not raw:
+            continue
+        bullet = bool(re.match(r"^[\u0080-\u009f•*–\-▪▸►◦]", raw))
+        clean = re.sub(r"^[\u0080-\u009f•*–\-▪▸►◦]+\s*", "", raw)
+        action = bool(re.match(
+            r"^(?:built|developed|engineered|secured|designed|planned|collaborated|"
+            r"co-led|implemented|created|used|integrated|deployed|worked)\b", clean, re.IGNORECASE))
+        heading = not action and (
+            (":" in clean and clean.index(":") <= 60) or (not bullet and (
+            bool(re.search(r"\(\s*(?:github|demo|live)\s*\)", clean, re.IGNORECASE))
+            or (":" in clean and clean.index(":") <= 60)
+            or (len(clean) <= 90 and not clean.endswith(".")))))
+        if heading:
+            finish()
+            header, separator, detail = clean.partition(":")
+            title = re.sub(r"\(\s*(?:github|demo|live)\s*\)", "", header, flags=re.IGNORECASE)
+            title = re.sub(r"\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d{2}.*$", "", title, flags=re.IGNORECASE).strip()
+            descriptions = [detail.strip()] if separator and detail.strip() else []
+        else:
+            descriptions.append(clean)
+    finish()
+    projects = projects[:10]
 
     return projects
 

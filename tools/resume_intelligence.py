@@ -158,6 +158,8 @@ def extract_profile_ai(
         "Keep quotes to the shortest exact span that supports the value. "
         "Limit each description to one short verbatim sentence, skills to 25 explicit skills, "
         "projects to three and experience to three relevant entries. "
+        "For projects, use the named project heading as title and group its following bullets "
+        "into the same project until the next project heading. Bullets are never separate projects. "
         "All extracted facts require the student's later review; do not mark any verified.",
         json.dumps({"untrusted_resume_text": document}),
     )

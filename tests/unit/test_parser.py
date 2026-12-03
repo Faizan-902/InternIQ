@@ -159,3 +159,23 @@ def test_institution_skips_table_headers(header):
     from tools.parser import extract_institution
     assert extract_institution(header + "\n2027  B.Tech  Synthetic University  8.5/10") == "Synthetic University"
     assert extract_institution(header) == ""
+
+
+def test_project_bullets_remain_under_named_project():
+    from tools.parser import extract_projects
+    text = """PROJECTS
+PulseCheck ( Github) ( Demo) October 2026
+\x88 Built a platform to monitor API availability.
+\x88 Developed a Node.js/Express API.
+\x88 Engineered a worker using database leases.
+\x88 Secured monitoring with SSRF protection.
+SyncTone ( Github) ( Demo) October 2026
+\x88 Co-led an audiobook project.
+\x88 Designed backend flows for voice assignment.
+CERTIFICATIONS
+Course completion"""
+    projects = extract_projects(text, ["Node.js"])
+    assert [project.title for project in projects] == ["PulseCheck", "SyncTone"]
+    assert "database leases" in projects[0].description
+    assert "SSRF protection" in projects[0].description
+    assert "voice assignment" in projects[1].description

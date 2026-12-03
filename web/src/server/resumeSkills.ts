@@ -214,10 +214,15 @@ export function extractProfileFromText(text: string, filename: string): StudentP
         break;
       }
       const cleanLine = line.replace(/^[\u0080-\u009f•–\-ˆ\u2022❖▪▸►◦]+\s*/, '').trim();
-      if (cleanLine) {
-        projects.push(cleanLine.slice(0, 500));
+      if (!cleanLine) continue;
+      const bullet = /^[\u0080-\u009f•–\-ˆ\u2022❖▪▸►◦]/.test(line.trim());
+      const action = /^(?:built|developed|engineered|secured|designed|planned|collaborated|co-led|implemented|created)\b/i.test(cleanLine);
+      if (!bullet && !action && projects.length < 8) {
+        projects.push(cleanLine);
+      } else if (projects.length) {
+        const index = projects.length - 1;
+        projects[index] = (projects[index] + ' ' + cleanLine).slice(0, 3500);
       }
-      if (projects.length === 8) break;
     }
   }
 
