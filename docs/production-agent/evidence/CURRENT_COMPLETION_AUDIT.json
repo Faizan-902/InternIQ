@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-03",
+  "runtime_commit": "01fbdbc",
+  "python_tests_passed": 567,
+  "web_tests_passed": 70,
+  "live_search": {
+    "retrieved": 73,
+    "skills_candidates": 9,
+    "profile": "actual uploaded resume",
+    "search_provider": "Himalayas",
+    "employer_boards": 10,
+    "eligibility": "Per-candidate review reasons present",
+    "workspace_cleanup": true
+  },
+  "hosted_acceptance": {
+    "earlier_query_release": "17 checks passed",
+    "current_attempts": [
+      "Generation provider failure after 6 checks",
+      "Provider unavailable during assessment after 15 checks",
+      "Provider unavailable during question generation after 14 checks"
+    ],
+    "retry_pending": false,
+    "cleanup": "One failed HTTP deletion was recovered with scoped deletion of the identified synthetic acceptance workspace."
+  },
+  "remaining": [
+    "Real student timing observations",
+    "Independent relevance labels",
+    "Team confirmation of contribution and AI-use statements",
+    "Sustained hosting/provider reliability observation"
+  ]
+}
