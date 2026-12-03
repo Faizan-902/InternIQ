@@ -231,10 +231,12 @@ export function buildOpportunitiesFromState(
       (a, b) =>
         Number(a.scamSignal) - Number(b.scamSignal) ||
         Number(a.eligible !== 'ELIGIBLE') - Number(b.eligible !== 'ELIGIBLE') ||
+        Number(a.eligible === 'INELIGIBLE') - Number(b.eligible === 'INELIGIBLE') ||
         (rankedOrder.has(a.id) && rankedOrder.has(b.id)
           ? rankedOrder.get(a.id)! - rankedOrder.get(b.id)!
           : (b.scoreAvailable ? Number(scoresMap[b.id]?.total_score) : -1)
-            - (a.scoreAvailable ? Number(scoresMap[a.id]?.total_score) : -1)),
+            - (a.scoreAvailable ? Number(scoresMap[a.id]?.total_score) : -1)) ||
+        (b.matchedSkills.length - a.matchedSkills.length),
     );
 }
 

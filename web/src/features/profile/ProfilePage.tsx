@@ -20,6 +20,7 @@ export function ProfilePage() {
     setProfileParsing,
   } = useAppStore();
 
+  const [pendingResume, setPendingResume] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [hostedConsent, setHostedConsent] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -29,6 +30,11 @@ export function ProfilePage() {
 
   const readResume = async (file?: File) => {
     setError('');
+    if (file && !hostedConsent) {
+      setPendingResume(file);
+      return;
+    }
+    setPendingResume(null);
     setUploading(true);
     setProfileParsing(true);
     try {
@@ -170,6 +176,15 @@ export function ProfilePage() {
       )}
       {profile.extractionWarnings?.map((warning) => <p key={warning} role="status">{warning}</p>)}
 
+      {pendingResume && (
+        <div role="status">
+          <p>{pendingResume.name} is ready. Allow AI processing above, then extract your profile.</p>
+          <button type="button" className="pill" disabled={!hostedConsent || uploading}
+            onClick={() => void readResume(pendingResume)}>Extract résumé</button>
+          <button type="button" className="text-action" onClick={() => setPendingResume(null)}>Cancel</button>
+        </div>
+      )}
+      {error && <p className="upload-error" role="alert">{error}</p>}
       <div className="portal-inline-actions" style={{ marginTop: 10 }}>
         <button
           type="button"

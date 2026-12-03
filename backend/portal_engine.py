@@ -380,11 +380,23 @@ def rank(payload: RankRequest):
             }
         )
     order = {"ELIGIBLE": 0, "UNKNOWN": 1, "INELIGIBLE": 2}
+    def review_relevance(item):
+        """Order unranked review items without assigning a verified match score."""
+        text = (item["role"] + " " + item["description"]).casefold()
+        title = item["role"].casefold()
+        roles = preference.target_roles if preference else []
+        role_terms = {word for role in roles for word in role.casefold().split()
+                      if word not in {"intern", "internship", "and", "/", "or"}}
+        title_overlap = sum(word in title for word in role_terms)
+        skill_overlap = sum(skill.casefold() in text for skill in profile.skills if skill.strip())
+        return title_overlap * 4 + skill_overlap
+
     results.sort(
         key=lambda item: (
             item["scamSignal"],
             order[item["eligible"]],
             -item["matchScore"],
+            -review_relevance(item) if not item["scoreAvailable"] else 0,
             item["id"],
         )
     )
