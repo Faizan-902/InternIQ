@@ -279,3 +279,33 @@ def test_late_vector_writer_cannot_recreate_erased_scope(tmp_path):
             future.result(timeout=10)
         assert deletion.result(timeout=10) == 0
     assert api.listing_index.count() == worker.listing_index.count() == 0
+
+
+def test_guard_installation_batches_postgres_network_operations():
+    from contextlib import contextmanager
+
+    from tools.workspace_lifecycle import (
+        install_checkpoint_guards,
+        install_workspace_guards,
+    )
+
+    class BatchBackend:
+        dialect = "postgres"
+
+        def __init__(self):
+            self.batches = []
+
+        @contextmanager
+        def transaction(self):
+            statements = []
+            self.batches.append(statements)
+            class Connection:
+                def execute(self, sql):
+                    statements.append(sql)
+            yield Connection()
+
+    backend = BatchBackend()
+    install_workspace_guards(backend, ("profiles", "drafts"))
+    install_checkpoint_guards(backend, ("lg_checkpoints", "lg_checkpoint_writes"))
+    assert [len(batch) for batch in backend.batches] == [5, 5]
+    assert all("CREATE OR REPLACE TRIGGER" in batch[-1] for batch in backend.batches)

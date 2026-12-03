@@ -1,5 +1,7 @@
 """Authenticated, workspace-scoped interview preparation API."""
 
+import logging
+
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
@@ -32,6 +34,9 @@ class RestoreRequest(BaseModel):
     listing_id: str = Field(min_length=1, max_length=160)
 
 
+logger = logging.getLogger("interniq.preparation")
+
+
 def _public_error(error):
     from tools.workspace_lifecycle import WorkspaceClosed
     if isinstance(error, WorkspaceClosed):
@@ -58,6 +63,19 @@ def _public_error(error):
         }.get(reason, "Practice session is unavailable or expired.")
         return HTTPException(status, detail)
     if isinstance(error, ModelFailure):
+        known = {
+            "model_rate_limited", "model_provider_unavailable", "model_request_rejected",
+            "model_refused_or_incomplete", "model_transport_or_schema_failure",
+            "model_authentication_failed", "model_credits_unavailable",
+            "model_access_or_customer_verification_required",
+            "preparation_duplicate_questions", "preparation_question_or_topic_invalid",
+            "preparation_unsupported_personal_assumption", "preparation_rubric_invalid",
+            "preparation_task_topic_invalid", "preparation_criterion_mismatch",
+            "preparation_answer_evidence_mismatch", "preparation_unexpected_answer_quote",
+            "preparation_hosted_processing_consent_required", "preparation_profile_confirmation_required",
+        }
+        code = str(error) if str(error) in known else "preparation_model_failure"
+        logger.warning("Preparation failed; code=%s", code)
         if str(error) == "preparation_hosted_processing_consent_required":
             return HTTPException(
                 422,

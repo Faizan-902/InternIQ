@@ -88,30 +88,31 @@ def guard_statements(dialect, tables):
 
 
 def install_workspace_guards(backend, tables):
-    for statement in guard_statements(backend.dialect, tables):
-        backend.execute(statement)
+    with backend.transaction() as connection:
+        for statement in guard_statements(backend.dialect, tables):
+            connection.execute(statement)
 
 
 def install_checkpoint_guards(backend, tables):
-    for statement in guard_statements(backend.dialect, ()):
-        backend.execute(statement)
-    for table in tables:
-        if not re.fullmatch(r"[a-z_]+", table):
-            raise ValueError("Invalid checkpoint table")
-        if backend.dialect == "postgres":
-            backend.execute(f"""CREATE OR REPLACE TRIGGER interniq_guard_{table}
-                BEFORE INSERT OR UPDATE ON {table} FOR EACH ROW
-                EXECUTE FUNCTION interniq_guard_workspace()""")
-        else:
-            for operation in ("INSERT", "UPDATE"):
-                backend.execute(f"""CREATE TRIGGER IF NOT EXISTS interniq_guard_{table}_{operation.lower()}
-                BEFORE {operation} ON {table} WHEN
-                EXISTS(SELECT 1 FROM revoked_checkpoint_threads WHERE thread_id=NEW.thread_id)
-                OR EXISTS(SELECT 1 FROM workspace_lifecycle WHERE status<>'active'
-                    AND workspace_id=substr(NEW.thread_id,1,length(NEW.thread_id)-37)
-                    AND substr(NEW.thread_id,-37,1)=':')
-                BEGIN SELECT RAISE(ABORT,'workspace_closed'); END""")
-
+    with backend.transaction() as connection:
+        for statement in guard_statements(backend.dialect, ()):
+            connection.execute(statement)
+        for table in tables:
+            if not re.fullmatch(r"[a-z_]+", table):
+                raise ValueError("Invalid checkpoint table")
+            if backend.dialect == "postgres":
+                connection.execute(f"""CREATE OR REPLACE TRIGGER interniq_guard_{table}
+                    BEFORE INSERT OR UPDATE ON {table} FOR EACH ROW
+                    EXECUTE FUNCTION interniq_guard_workspace()""")
+            else:
+                for operation in ("INSERT", "UPDATE"):
+                    connection.execute(f"""CREATE TRIGGER IF NOT EXISTS interniq_guard_{table}_{operation.lower()}
+                    BEFORE {operation} ON {table} WHEN
+                    EXISTS(SELECT 1 FROM revoked_checkpoint_threads WHERE thread_id=NEW.thread_id)
+                    OR EXISTS(SELECT 1 FROM workspace_lifecycle WHERE status<>'active'
+                        AND workspace_id=substr(NEW.thread_id,1,length(NEW.thread_id)-37)
+                        AND substr(NEW.thread_id,-37,1)=':')
+                    BEGIN SELECT RAISE(ABORT,'workspace_closed'); END""")
 
 def close_workspace(backend, workspace_id):
     clock = time.time()
