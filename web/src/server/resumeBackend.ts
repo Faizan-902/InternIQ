@@ -31,7 +31,7 @@ export async function extractResumeBackend(file: File, consent: boolean, backend
   });
   if (!response.ok) {
     if (response.status === 410) throw new RequestInputError('Workspace expired. Open a new private session.', 410);
-    if (response.status === 422 && !consent) throw new RequestInputError('Allow AI résumé processing before uploading to the hosted extractor.', 422);
+    if (response.status === 422 && !consent) throw new RequestInputError('Upload a readable, text-based PDF or DOCX résumé.', 422);
     const failure = z.object({ error_code: z.string().max(80) }).safeParse(await readBackendJson(response, 8000));
     const messages: Record<string, string> = {
       model_transport_or_schema_failure: 'The AI response could not be read or validated. Please retry or enter your profile fields manually.',
@@ -44,7 +44,7 @@ export async function extractResumeBackend(file: File, consent: boolean, backend
       resume_text_unavailable_ocr_required: 'The document has no readable text. Upload a text-based PDF or DOCX.',
     };
     if (failure.success && messages[failure.data.error_code]) throw new RequestInputError(messages[failure.data.error_code], 503);
-    throw new RequestInputError('Résumé extraction could not complete. Check provider access and use a readable document.', response.status === 422 ? 422 : 503);
+    throw new RequestInputError('Résumé extraction could not complete. Please try again.', response.status === 422 ? 422 : 503);
   }
   const reader = response.body?.getReader();
   if (!reader) throw new RequestInputError('Résumé extraction returned no response.', 503);

@@ -20,9 +20,7 @@ export function ProfilePage() {
     setProfileParsing,
   } = useAppStore();
 
-  const [pendingResume, setPendingResume] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [hostedConsent, setHostedConsent] = useState(false);
   const [importing, setImporting] = useState(false);
   const [source, setSource] = useState('');
   const [description, setDescription] = useState('');
@@ -30,15 +28,10 @@ export function ProfilePage() {
 
   const readResume = async (file?: File) => {
     setError('');
-    if (file && !hostedConsent) {
-      setPendingResume(file);
-      return;
-    }
-    setPendingResume(null);
     setUploading(true);
     setProfileParsing(true);
     try {
-      const parsed = await uploadResume(file, hostedConsent);
+      const parsed = await uploadResume(file);
       updateProfile({
         branch: undefined,
         institution: undefined,
@@ -166,24 +159,11 @@ export function ProfilePage() {
         </span>
       </label>
 
-      <label className="profile-ai-consent">
-        <input type="checkbox" checked={hostedConsent} disabled={uploading}
-          onChange={(event) => setHostedConsent(event.target.checked)} />
-        Allow the configured AI provider to process my résumé text for profile extraction. I will review the extracted fields before confirming them.
-      </label>
       {profile.extractionMetadata && (
-        <p role="status">Extraction: {profile.extractionMetadata.backend}{profile.extractionMetadata.actual_model ? ` · ${profile.extractionMetadata.actual_model}` : ''}. Fields require your review.</p>
+        <p role="status">Review the extracted fields before confirming your profile.</p>
       )}
       {profile.extractionWarnings?.map((warning) => <p key={warning} role="status">{warning}</p>)}
 
-      {pendingResume && (
-        <div role="status">
-          <p>{pendingResume.name} is ready. Allow AI processing above, then extract your profile.</p>
-          <button type="button" className="pill" disabled={!hostedConsent || uploading}
-            onClick={() => void readResume(pendingResume)}>Extract résumé</button>
-          <button type="button" className="text-action" onClick={() => setPendingResume(null)}>Cancel</button>
-        </div>
-      )}
       {error && <p className="upload-error" role="alert">{error}</p>}
       <div className="portal-inline-actions" style={{ marginTop: 10 }}>
         <button

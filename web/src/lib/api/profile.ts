@@ -3,12 +3,11 @@ import { useAppStore } from '../../store/useAppStore';
 import type { ListingSource, StudentProfile } from '../../types';
 import { flushWorkspace } from '../workspaceSync';
 
-export async function uploadResume(file?: File, hostedProcessingConsent = false): Promise<StudentProfile> {
+export async function uploadResume(file?: File): Promise<StudentProfile> {
   if (!file) return (await api('profile/sample', {})).json();
   await flushWorkspace();
   const body = new FormData();
   body.set('file', file);
-  body.set('hosted_processing_consent', String(hostedProcessingConsent));
   return (await api('profile/upload', body)).json();
 }
 

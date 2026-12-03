@@ -411,10 +411,10 @@ async def upload_resume(request: Request, file: UploadFile = File(...), hosted_p
         )
 
     try:
-        extraction_metadata = {"backend": "rules", "requires_confirmation": True}
+        extraction_metadata = {"backend": "document_text_rules", "requires_confirmation": True}
         extraction_warnings = []
         field_evidence = {}
-        if production_mode() or configured_provider() in HOSTED_PROVIDERS:
+        if hosted_processing_consent and (production_mode() or configured_provider() in HOSTED_PROVIDERS):
             from tools.resume_intelligence import extract_profile_ai
             extraction = None
             try:
@@ -458,6 +458,8 @@ async def upload_resume(request: Request, file: UploadFile = File(...), hosted_p
                         field_evidence[field] = {"snippet": value.quote, "confidence": "medium"}
         else:
             profile_obj = await run_in_threadpool(parse_profile, content, filename, profile_id=_workspace_profile_id(ws_id))
+        if not (profile_obj.full_name or profile_obj.education or profile_obj.skills or profile_obj.projects or profile_obj.experience):
+            raise ModelFailure("resume_text_unavailable_ocr_required")
         tracker.save_profile(profile_obj, workspace_id=ws_id)
         if tracker.get_preference(profile_id=profile_obj.profile_id, workspace_id=ws_id) is None:
             tracker.save_preference(

@@ -359,3 +359,25 @@ def test_resume_recovers_verified_document_text_after_model_failure(monkeypatch)
     assert body["profileConfirmed"] is False
     assert body["extractionMetadata"]["backend"] == "document_text_rules"
     assert body["extractionWarnings"]
+
+
+def test_resume_upload_without_consent_uses_document_parser(monkeypatch):
+    from docx import Document
+
+    def unexpected_hosted_extraction(*args, **kwargs):
+        pytest.fail("Upload without consent must never invoke the hosted model")
+
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setattr("tools.resume_intelligence.extract_profile_ai", unexpected_hosted_extraction)
+    document = Document()
+    document.add_paragraph("Synthetic Student")
+    document.add_paragraph("Skills: Python, SQL")
+    content = io.BytesIO()
+    document.save(content)
+    response = client.post("/api/profile/upload",
+        files={"file": ("synthetic.docx", content.getvalue(), "application/octet-stream")})
+    assert response.status_code == 200
+    body = response.json()
+    assert "Python" in body["skills"]
+    assert body["profileConfirmed"] is False
+    assert body["extractionMetadata"]["backend"] == "document_text_rules"
