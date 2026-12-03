@@ -94,11 +94,9 @@ class LeverConnector:
             )
 
         clean_site = site.strip()
-        # Lever supports bounded, OR-ed commitment filters. Do not download an
-        # unbounded employer feed and weaken the byte limit when it is too large.
-        # https://github.com/lever/postings-api#get-a-list-of-job-postings
-        url = (f"{self.BASE_URL}/{clean_site}?mode=json&limit={min(self.max_listings, 200)}"
-               "&commitment=Intern&commitment=Internship")
+        # Some internships are labelled Full time in the commitment field.
+        # Bound the published feed and let the workflow inspect the title too.
+        url = f"{self.BASE_URL}/{clean_site}?mode=json&limit={min(self.max_listings, 200)}"
         org = organization_name or clean_site.capitalize()
 
         def _attempt() -> list[Any]:

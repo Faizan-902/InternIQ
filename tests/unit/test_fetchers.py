@@ -464,14 +464,14 @@ def test_csv_never_fabricates_missing_or_unsafe_application_links():
     assert [item.canonical_url for item in listings] == ['https://example.com/posting']
 
 
-def test_lever_filters_bounded_internships_and_retains_requirement_lists():
+def test_lever_bounded_feed_keeps_internships_labelled_full_time():
     from tools.fetchers.lever import posting_description
 
     record = {'id': 'intern-1', 'text': 'Software Intern', 'hostedUrl': 'https://jobs.lever.co/example/intern-1',
         'descriptionPlain': 'Build software.', 'lists': [{'text': 'Requirements', 'content': '<li>Minimum GPA 3.2/4</li>'}],
-        'additionalPlain': 'Apply by 2030-01-01', 'categories': {'commitment': 'Internship'}}
+        'additionalPlain': 'Apply by 2030-01-01', 'categories': {'commitment': 'Full time'}}
     def handler(request):
-        assert request.url.params.get_list('commitment') == ['Intern', 'Internship']
+        assert 'commitment' not in request.url.params
         assert int(request.url.params['limit']) <= 200
         return httpx.Response(200, json=[record])
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
@@ -479,4 +479,6 @@ def test_lever_filters_bounded_internships_and_retains_requirement_lists():
     assert result.status == 'ok'
     assert 'Minimum GPA 3.2/4' in result.listings[0].description
     assert 'Apply by 2030-01-01' in posting_description(record)
-    assert result.listings[0].source_evidence == ['Source commitment: Internship']
+    assert result.listings[0].source_evidence == ['Source commitment: Full time']
+    from tools.listing_requirements import is_internship
+    assert is_internship(result.listings[0])

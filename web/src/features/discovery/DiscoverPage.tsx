@@ -37,6 +37,11 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
     setRefreshing(true);
     setRefreshNote('');
     try {
+      if (profile.profileConfirmed) {
+        await runDiscovery();
+        setRefreshNote(`Agent search completed at ${new Date().toLocaleTimeString()}.`);
+        return;
+      }
       const res = await fetch('/api/opportunities?refresh=1');
       if (!res.ok) throw new Error('Live refresh failed.');
       const items = (await res.json()) as typeof opportunities;
@@ -187,8 +192,8 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
         {portal && (
           <>
             {' · '}
-            <button type="button" className="text-action" disabled={refreshing} onClick={() => void refreshLive()}>
-              {refreshing ? 'Refreshing live boards…' : 'Refresh live openings'}
+            <button type="button" className="text-action" disabled={refreshing || agentRunning} onClick={() => void refreshLive()}>
+              {refreshing ? 'Checking live sources…' : profile.profileConfirmed ? 'Search live jobs with agent' : 'Refresh live openings'}
             </button>
           </>
         )}

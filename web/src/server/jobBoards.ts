@@ -272,7 +272,7 @@ export async function fetchLeverSite(
 ): Promise<{ listings: ListingSource[]; health: SourceHealth }> {
   const retrievedAt = new Date().toISOString();
   const res = await fetchJsonWithRetry(
-    `https://api.lever.co/v0/postings/${encodeURIComponent(site)}?mode=json`,
+    `https://api.lever.co/v0/postings/${encodeURIComponent(site)}?mode=json&limit=200`,
     5000,
     3_000_000,
     options.signal,
