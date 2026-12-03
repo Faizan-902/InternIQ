@@ -135,7 +135,19 @@ def main():
         metadata = packet.get("generationMetadata", {})
         check(metadata.get("backend") == "model" and metadata.get("provider") == "gemini" and metadata.get("fallback") is False,
               "real_Gemini_packet_without_deterministic_fallback")
-        receipt["generation"] = {key: metadata.get(key) for key in ["backend", "provider", "model", "fallback", "prompt_version"]}
+        receipt["generation"] = {key: metadata.get(key) for key in ["backend", "provider", "model", "actual_model", "fallback", "fallback_model", "fallback_reason", "prompt_version"]}
+        stage = "ranking_feedback"
+        feedback = {"opportunityId": opportunity_id, "label": "good_match",
+                    "reason": "Synthetic acceptance: skills match the fixture", "confirmed": True}
+        check(request(client, "POST", "/api/feedback", json={**feedback, "confirmed": False}).status_code == 422,
+              "feedback_requires_explicit_submission")
+        response = request(client, "POST", "/api/feedback", json=feedback)
+        restored_feedback = request(client, "GET", "/api/feedback", params={"opportunityId": opportunity_id})
+        check(response.status_code == restored_feedback.status_code == 200 and response.json() == restored_feedback.json(),
+              "workspace_feedback_is_persisted_and_reloaded")
+        exported = request(client, "GET", "/api/backend/export")
+        check(exported.status_code == 200 and len((exported.json().get("records") or {}).get("feedback", [])) == 1,
+              "workspace_export_includes_ranking_feedback")
         if args.restart_worker:
             stage = "worker_restart"
             command = ["vercel", "daemons", "instances", "list", "workflow-worker", "--json", "--scope", "faizans-projects-786"]
@@ -185,6 +197,8 @@ def main():
         response = request(other, "PUT", "/api/workspace", json={"revision": current["revision"], "snapshot": {**snapshot, "sources": []}})
         check(response.status_code == 200 and request(other, "GET", f"/api/agent/runs/{run_id}").status_code in {403,404},
               "separate_private_workspace_cannot_read_another_run")
+        check(request(other, "GET", "/api/feedback", params={"opportunityId": opportunity_id}).status_code == 404,
+              "separate_private_workspace_cannot_read_ranking_feedback")
         stage = "preparation"
         response = request(client, "POST", "/api/preparation/create", json={"opportunityId": opportunity_id, "consent": True, "requestKey": "acceptance_" + uuid4().hex})
         prep = response.json()
@@ -205,7 +219,8 @@ def main():
             try:
                 response = request(client, "DELETE", "/api/workspace")
                 count = database.fetchone("SELECT COUNT(*) AS count FROM interniq_workspaces WHERE session_hash=?", (owner,))
-                gone = response.status_code == 200 and int(count["count"]) == 0
+                feedback_count = database.fetchone("SELECT COUNT(*) AS count FROM feedback WHERE workspace_id=?", (owner[:32],))
+                gone = response.status_code == 200 and int(count["count"]) == 0 and int(feedback_count["count"]) == 0
                 receipt["cleanup"].append({"deleted": gone})
                 if not gone:
                     receipt["status"] = "failed_cleanup"
