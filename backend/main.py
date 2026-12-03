@@ -211,6 +211,7 @@ class FeedbackCreateRequest(BaseModel):
     label: Literal["good_match", "irrelevant", "poor_match"]
     reason: str | None = Field(None, max_length=500)
     confirmed: bool = False
+    runId: str | None = Field(None, min_length=1, max_length=160)
 
 
 # ---------------------------------------------------------------------------
@@ -714,13 +715,27 @@ async def record_tracker_event(payload: TrackerCreateRequest, request: Request):
     return recorded
 
 
+async def require_feedback_opportunity(workspace_id: str, opportunity_id: str, run_id: str | None):
+    if tracker.get_opportunity(opportunity_id, workspace_id=workspace_id) is not None:
+        return
+    # Discovered roles live in the owned durable run before packet approval.
+    # Do not require an approval/tracker write merely to assess relevance.
+    if run_id:
+        run = await workflow_service._resolve_run(run_id, workspace_id)
+        snapshot = await workflow_service.graph.aget_state(run["config"])
+        for listing in (snapshot.values or {}).get("listings", []):
+            identifier = listing.get("listing_id") if isinstance(listing, dict) else listing.listing_id
+            if identifier == opportunity_id:
+                return
+    raise HTTPException(404, "Opportunity is unavailable in this workspace")
+
+
 @app.post("/api/feedback", dependencies=[Depends(require_service_auth)])
 async def create_feedback(payload: FeedbackCreateRequest, request: Request):
     ws_id = extract_workspace_id(request)
     if not payload.confirmed:
         raise HTTPException(422, "Confirm your feedback before saving it")
-    if tracker.get_opportunity(payload.opportunityId, workspace_id=ws_id) is None:
-        raise HTTPException(404, "Opportunity is unavailable in this workspace")
+    await require_feedback_opportunity(ws_id, payload.opportunityId, payload.runId)
     from tools.quotas import RequestQuota
     if not RequestQuota(tracker.backend).reserve(ws_id, "ranking_feedback", 30):
         raise HTTPException(429, "Feedback limit reached. Try again later.")
@@ -732,10 +747,10 @@ async def create_feedback(payload: FeedbackCreateRequest, request: Request):
 
 
 @app.get("/api/feedback", dependencies=[Depends(require_service_auth)])
-async def latest_feedback(request: Request, opportunity_id: str = Query(min_length=1, max_length=160)):
+async def latest_feedback(request: Request, opportunity_id: str = Query(min_length=1, max_length=160),
+                          run_id: str | None = Query(None, min_length=1, max_length=160)):
     ws_id = extract_workspace_id(request)
-    if tracker.get_opportunity(opportunity_id, workspace_id=ws_id) is None:
-        raise HTTPException(404, "Opportunity is unavailable in this workspace")
+    await require_feedback_opportunity(ws_id, opportunity_id, run_id)
     row = tracker.backend.fetchone(
         "SELECT feedback_id, label, reason FROM feedback WHERE workspace_id=? AND opportunity_id=? "
         "ORDER BY created_at DESC, feedback_id DESC LIMIT 1", (ws_id, opportunity_id))

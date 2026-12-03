@@ -20,16 +20,18 @@ export async function handleRankingFeedback(request: Request) {
     const ids = z.object({
       sources: z.array(z.object({ id })).max(134).optional(),
       opportunities: z.array(z.object({ id })).max(134).optional(),
+      activeRunId: id.nullable().optional(),
     }).parse(ctx.owner.snapshot);
     if (![...(ids.sources ?? []), ...(ids.opportunities ?? [])].some(item => item.id === input.opportunityId)) {
       throw new RequestInputError('The selected listing is unavailable in your workspace.', 404);
     }
     const backend = getPythonBackendUrl();
     if (!backend) throw new RequestInputError('Feedback storage is unavailable.', 503);
-    const path = request.method === 'GET' ? `/api/feedback?opportunity_id=${encodeURIComponent(input.opportunityId)}` : '/api/feedback';
+    const runId = ids.activeRunId;
+    const path = request.method === 'GET' ? `/api/feedback?opportunity_id=${encodeURIComponent(input.opportunityId)}${runId ? `&run_id=${encodeURIComponent(runId)}` : ''}` : '/api/feedback';
     const response = await fetch(`${backend}${path}`, {
       method: request.method, headers: { 'Content-Type': 'application/json', ...ctx.headers },
-      ...(request.method === 'POST' ? { body: JSON.stringify(input) } : {}),
+      ...(request.method === 'POST' ? { body: JSON.stringify({ ...input, ...(runId ? { runId } : {}) }) } : {}),
       cache: 'no-store', redirect: 'error',
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
     });

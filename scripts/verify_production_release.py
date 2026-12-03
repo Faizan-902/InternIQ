@@ -137,6 +137,10 @@ def main():
               "real_Gemini_packet_without_deterministic_fallback")
         receipt["generation"] = {key: metadata.get(key) for key in ["backend", "provider", "model", "actual_model", "fallback", "fallback_model", "fallback_reason", "prompt_version"]}
         stage = "ranking_feedback"
+        current = request(client, "GET", "/api/workspace").json()
+        linked = request(client, "PUT", "/api/workspace", json={"revision": current["revision"],
+            "snapshot": {**current["snapshot"], "activeRunId": run_id}})
+        check(linked.status_code == 200, "owned_discovery_run_link_saved_before_feedback")
         feedback = {"opportunityId": opportunity_id, "label": "good_match",
                     "reason": "Synthetic acceptance: skills match the fixture", "confirmed": True}
         check(request(client, "POST", "/api/feedback", json={**feedback, "confirmed": False}).status_code == 422,

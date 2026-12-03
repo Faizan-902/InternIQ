@@ -72,6 +72,30 @@ def test_feedback_shared_quota_does_not_write_after_limit():
     assert len(backend.tracker.get_feedback("feedback-quota")) == 30
 
 
+def test_feedback_on_owned_discovery_does_not_require_packet_approval(monkeypatch):
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+    import backend.main as backend
+
+    async def resolve(run_id, workspace_id):
+        if run_id != "discovery-run" or workspace_id != "discovery-owner":
+            raise HTTPException(404, "Run unavailable")
+        return {"config": {"configurable": {"thread_id": run_id}}}
+
+    async def snapshot(config):
+        return SimpleNamespace(values={"listings": [{"listing_id": "discovered-role"}]})
+
+    monkeypatch.setattr(backend.workflow_service, "_resolve_run", resolve)
+    monkeypatch.setattr(backend.workflow_service, "graph", SimpleNamespace(aget_state=snapshot))
+    headers = {"X-InternIQ-Workspace": "discovery-owner"}
+    payload = {"opportunityId": "discovered-role", "runId": "discovery-run", "label": "poor_match", "confirmed": True}
+    assert client.post("/api/feedback", headers=headers, json=payload).status_code == 200
+    result = client.get("/api/feedback", headers=headers, params={"opportunity_id": "discovered-role", "run_id": "discovery-run"})
+    assert result.json()["label"] == "poor_match"
+    assert backend.tracker.get_events(workspace_id="discovery-owner") == []
+    assert client.post("/api/feedback", headers={"X-InternIQ-Workspace": "other"}, json=payload).status_code == 404
+
+
 def test_trusted_session_deadline_requires_auth_and_cannot_be_extended(monkeypatch):
     import time
     import backend.main as backend
