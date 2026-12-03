@@ -1,7 +1,7 @@
 {
-  "python_passed": 555,
-  "web_passed": 68,
+  "python_passed": 567,
+  "web_passed": 70,
   "combined_passed": 27,
-  "linux_status": "Historical offline CPU images passed 552 tests each on native ARM64 and emulated AMD64. The current Vercel AMD64 image is rebuilt from revision 6167aee; current macOS regression count is 555. Older image source hashes are not the current release.",
+  "linux_status": "Historical Linux CPU-image checks remain archived. Current source tests were executed on Python 3.11 macOS. Vercel builds the AMD64 service image during deployment.",
   "hosted_passed": 17
 }

@@ -1,29 +1,18 @@
 {
+  "InternIQ_Presentation_Updated.html": {
+    "sha256": "42505e6e75a9547bb10d2612facefd44e6181e1217512b8db5d40d5e618e1197",
+    "bytes": 10436
+  },
   "InternIQ_Report_Updated.pdf": {
-    "pages": 5,
-    "bookmarks": 5,
-    "links": 6,
-    "out_of_bounds_words": [],
-    "sha256": "0b552b63fa332a2fcd49779bc8ece35dab7407fba040d1ade64beac861fc8d44"
+    "sha256": "e836e09ffbba7a4604216594f625b90f873a469ae706ec5c29d19b110e5fa0b6",
+    "bytes": 461972
   },
   "InternIQ_Presentation_Updated.pdf": {
-    "pages": 8,
-    "bookmarks": 8,
-    "links": 0,
-    "out_of_bounds_words": [],
-    "sha256": "60760cefff6386a9c782f422b8cec7d5453f6337dc39df138fdaf58c894bd7e2"
+    "sha256": "47cbae7a0bf1a445bbe71ed094cf6c92ce691272c9bec2bfb1be08251e1c0328",
+    "bytes": 702723
   },
-  "Report_Original.pdf": {
-    "preserved_exactly": true,
-    "sha256": "f266d03830f6d5741ba3ed53565af82f1219df171c27155e737e7ad0c6efff5d"
-  },
-  "Presentation_Original.pdf": {
-    "preserved_exactly": true,
-    "sha256": "4da1497d9979da3e1e3e8a2478e99733505d1ae92144155694788031b1add882"
-  },
-  "visual_review": {
-    "all_5_report_pages": true,
-    "all_8_presentation_pages": true,
-    "status": "Final Poppler renders inspected: captions, tables, footers and overlays readable; independent page-level overlay fonts fixed missing Poppler text. Fontconfig emitted a configuration warning, but embedded PDF fonts rendered correctly."
+  "InternIQ_Report_Updated.html": {
+    "sha256": "b228b60375fad6645d477c5ba6728b85c77a031d1455ba840cd8a80ea1ed426d",
+    "bytes": 20361
   }
 }

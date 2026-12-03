@@ -12,10 +12,10 @@ Eligibility Fixture Accuracy
 Unsupported Claims Audited
 Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
 S-VYASA University × NST • Course: Agentic AI (AI-IA) • Slide 1 / 8
-555
-555
-68
-68
+567
+567
+70
+70
 A bounded, human-in-the-loop agent workflow combines authorized discovery, deterministic eligibility, transparent ranking and claim-audited drafts. The website requires explicit review;
 application submission remains a manual student action.</section><section>1. PROBLEM STATEMENT
 InternIQ
@@ -69,7 +69,7 @@ Authorized Read-Only Connectors (P02, R01)
 Greenhouse (?gh_jid= 2-way bind) • Lever • CSV/URL
 Adzuna awaits API keys • Remotive held off •
 Hybrid Checkpoints &amp; FAISS Memory
-SQLite WAL Checkpoints + FAISS IndexFlatIP (MiniLM)
+ (MiniLM)
 Survives Restarts • Full Cascade Deletion &amp; Compaction
 Hosted / Local Model Adapters &amp; Prep (P01, P06)
 OpenAI-Compatible Presets + Ollama (qwen2.5-coder:3b)
@@ -81,6 +81,7 @@ P06 Scoped Prep
 3-question + rubric-checked preparation sessions with
 consent gates and strict hourly quotas.
 Slide 3 / 8
+Shared Neon Checkpoints + FAISS IndexFlatIP
 Production requires successful hosted inference
 AICTE excluded
 Vercel frontend, private Python API, durable worker and Neon are deployed
@@ -123,7 +124,7 @@ approved vs. applied confirmation events
 Strictly Out of Scope: Automated application form submission, CAPTCHA bypass,
 unauthorized scraping
 Slide 4 / 8
-68
+70
 AICTE excluded
 Local and hosted checks cover implemented contracts; participant evidence remains pending</section><section>4. EVALUATION METRICS &amp; TEST COVERAGE
 InternIQ
@@ -174,10 +175,10 @@ Honesty Boundary: High fixture numbers validate software guardrails and determin
 remain uncollected and are NOT substituted by synthetic numbers.
 Full raw artifact outputs preserved in `eval/results/` &amp; `docs/production-agent/evidence/`
 Slide 5 / 8
-555
-555
-68
-68
+567
+567
+70
+70
 Dec 3
 current modules
 20/20 tasks; recovery 7/10; safe escalation 3/10
@@ -190,7 +191,6 @@ Agent Core, Workflow &amp; Portal
 9-stage resumable LangGraph pipeline,
 ExecutionBudget , &amp; human pause clock isolation
 FAISS IndexFlatIP vector memory &amp;
-HybridSqliteCheckpointer
 Next.js 15 App Router portal, API proxy, durable job
 queue &amp; P01 / P03 / P05 / P06 / P07 integrations
 Neon migrations 001–003 &amp; R05 architecture
@@ -216,6 +216,7 @@ Skill-evidence weighting &amp; hybrid ranker v2 ( FK-01 )
 Acceptance fault harness ( FK-02 ), MiniLM
 reproducibility ( FK-04 ) &amp; R04 study tooling
 Slide 6 / 8
+Local/Neon checkpoint adapters
 5-Page Updated Report
 factual claim audit gate
 Assigned responsibilities; individual contributions await team confirmation
@@ -229,18 +230,16 @@ consenting students + independent 2-reviewer labels for 192 query pairs in
 docs/research_collection/ ; run real résumé audits ( P04 ).
 Blank research worksheets remain untouched in `docs/research_collection/` pending real observations
 Slide 7 / 8
-Runtime AI: Typed adapters support consented extraction, search planning, claim-audited
-drafts and preparation. Production requires hosted inference. Development mode can use
-deterministic execution.
-Hosted Gemini: 17 real Vercel/Neon checks pass, including extraction, audited drafts, explicit
-approval, isolation, preparation and deletion. Browser review verifies tracker persistence. All
-applicants are synthetic.
+Runtime AI: Gemini plans searches, drafts and preparation. Resume uploads automatically
+use the document parser. Students review extracted fields before confirmation.
+Hosted Gemini: Earlier acceptance passed 17 Vercel/Neon checks with synthetic applicants.
+Current release uses automatic document parsing and adds public Himalayas query search.
 Development assistance: Codex supported implementation, tests and documentation.
 Repository evidence records executed checks. Team members must confirm their
 contributions and full AI-use disclosures.
-Deployed: Private API, separate 2 GiB Singapore worker and shared Neon storage.
-Automatic maintenance verified. Hobby quotas limit continuous uptime. Real participant
-research and broad-search setup remain outstanding.</section><section>SUMMARY
+Deployed: Private API, Singapore worker and shared Neon storage. Himalayas enables
+keyword search. Hosting quotas and transient errors remain operational limits. Real
+participant research is pending.</section><section>SUMMARY
 InternIQ
 Thank You
 InternIQ — From Opportunities to Applications: Grounded, Bounded, Human-Approved.
@@ -251,7 +250,7 @@ Team HumanBot: Samriddhi Raj • Sadiqua Parween • Mohd Faizan Khan
 Slide 8 / 8
 5-Page Updated Report
 InternIQ_Report_Updated.pdf
-555 Python + 68 frontend tests pass. Runtime is
+567 Python + 70 frontend tests pass. Runtime is
 deployed on Vercel.
 17 hosted checks pass. Applications stay manual.
 Participant research remains pending.</section>

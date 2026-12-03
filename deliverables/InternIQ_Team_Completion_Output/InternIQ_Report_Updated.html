@@ -13,7 +13,8 @@ Unbounded Loops &amp; Data Privacy Gaps: Naive agents loop indefinitely on noisy
 expiry triggers and cascading workspace erasure.
 2. System Architecture &amp; End-to-End Workflow
 InternIQ runs a split Next.js 15 App Router UI backed by an authenticated FastAPI Service &amp; Durable Worker executing a
-resumable 9-stage LangGraph State Machine with dual SQLite WAL + Neon PostgreSQL persistence.
+resumable 9-stage LangGraph State Machine with
+.
 Next.js 15 Web Portal
 Profile Review, Discover, Studio
 web/src/app/api/ + Portal UI
@@ -49,12 +50,13 @@ Greenhouse • Lever • CSV • HTTPS URL Import
 SSRF DNS Pinning • Two-Way ?gh_jid= Binding
 Adzuna needs keys • Remotive off •
 Hybrid Persistence &amp; FAISS Memory
-SQLite WAL Checkpoints + FAISS IndexFlatIP
 Workspace Isolation (X-InternIQ-Workspace)
 Cascade Purge + Tombstone Index Compaction
 Model Adapters &amp; Prep Module
 Ollama (qwen2.5-coder:3b) / OpenAI-Compat
 Bounded Hourly Quotas &amp; Rubric Excerpt Check
+shared Neon storage and checkpoints; local SQLite
+Shared Neon Checkpoints + FAISS IndexFlatIP
 Hosted LLM
 Hosted AI required in production
 AICTE excluded
@@ -172,9 +174,8 @@ Posting corroboration: Exact matching ATS links in actual HTML
 attributes can corroborate a custom URL. Bare IDs do not suffice.
 domain_binding_verified is separate from employer identity, which
 remains unverified.
-Live graph: Figma 9 + Palantir 26 internships. All
-missing deadlines; review required. Configured
-employer feeds only.
+Live agent: 68 postings from ten boards and keyword
+search; six skill candidates. Eligibility review required.
 InternIQ / Team HumanBot / 3 December 2026                                      2 / 5</section><section>INTERNIQ TECHNICAL REPORT
 TEST SET COVERAGE &amp; EVALUATION METRICS
 5. Test Set Coverage (Standard, Edge, Adversarial &amp; Injected Failure Scenarios)
@@ -269,12 +270,12 @@ Satisfaction
 Pending Real Study (R04)
 Requires 5–10 consenting students +
 independent reviewers
-555
-555
-555
-68
-68
-68
+567
+567
+567
+70
+70
+70
 2026-12-03
 current modules
 Factual Claim
@@ -283,7 +284,7 @@ Earlier receipt
 Earlier Neon receipt only;
 7/10 recovered; 3/10 safely escalated. Recovery
 alone: 70%, target not met.
-Evidence boundary: Actual hosted acceptance passes 17 checks using synthetic applicants and manual test opportunities. This verifies the
+Evidence boundary: Earlier hosted acceptance passed 17 checks using synthetic applicants and manual test opportunities. This verifies the
 integration, not real student benefit. Earlier Ollama receipts remain historical.
 InternIQ / Team HumanBot / 3 December 2026                                      3 / 5</section><section>INTERNIQ TECHNICAL REPORT
 TEAM CONTRIBUTIONS, AI DISCLOSURES &amp; OPEN BOUNDARIES
@@ -299,7 +300,8 @@ Workflow &amp;
 Web Portal
 9-stage resumable LangGraph workflow ( agent/graph.py , pipeline.py ),
 ExecutionBudget &amp; pause isolation ( limits.py ), FAISS IndexFlatIP memory
-( memory.py ), HybridSqliteCheckpointer , Next.js 15 UI &amp; API proxy ( web/ ), hosted
+( memory.py ),
+, Next.js 15 UI &amp; API proxy ( web/ ), hosted
 multi-provider LLM &amp; prep contracts ( P01 , P06 ), LLM planner ( P03 ), ATS matrix ( P05 ),
 shared ops queue ( P07 ), Neon migrations ( R02 ), scope architecture ( R05 ).
 End-to-end portal graph
@@ -368,7 +370,6 @@ P02 /
 P04
 Remotive terms verified (held off); live Greenhouse verified;
 experience parity &amp; OCR errors tested
-Provisioning valid ADZUNA_APP_ID / ADZUNA_APP_KEY ; collecting
 external consenting student resumes for independent human
 accuracy audits.
 R02
@@ -378,13 +379,15 @@ test
 Setting runtime secrets ( CRON_SECRET ,
 INTERNIQ_BACKEND_API_KEY ) and verifying live scheduled cron
 execution in Vercel/Render dashboards.
-68
+Local/Neon checkpoint adapters
+Himalayas query search enabled; collecting
+70
 tools/eligibility.py
 tools/ranker.py
 factual claim audit gate
 Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and
 preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.
-Current verification: 555 Python tests and 68 frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with
+Current verification: 567 Python tests and 70 frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with
 synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Participant outcomes remain unmeasured.
 AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support
 software claims. Individual contributions and each member&#x27;s full AI-use disclosure require team confirmation.
@@ -398,21 +401,24 @@ Computer Science &amp; Engineering
 Agentic AI (AI-IA), academic year 2026
 Instructors: Venkata Gopal E and Mahfooz Ali
 Scope of this revision, 3 December 2026
-Runtime revision 6167aee is deployed on Vercel production. Documentation and evidence are updated separately. The
-originals remain unchanged. 555 Python tests, 68 frontend tests and 27 combined checks passed. TypeScript, ESLint and the
-Next.js production build passed. npm and the installed Python dependency audit reported no known vulnerabilities.
-Linux packaging: Historical oﬄine CPU images passed 552 tests each on native ARM64 and emulated AMD64. The current
-Vercel AMD64 image is rebuilt from revision 6167aee; current macOS regression count is 555. Older image source hashes are
-not the current release.
+Runtime revision e076b38 (query-search veriﬁcation) is deployed on Vercel production. Documentation and evidence are
+updated separately. The originals remain unchanged. 567 Python tests, 70 frontend tests and 27 combined checks passed.
+TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are
+historical evidence.
+Linux packaging: Historical Linux CPU-image checks remain archived. Current source tests were executed on Python 3.11
+macOS. Vercel builds the AMD64 service image during deployment.
 Evidence and boundaries
-The operational test uses actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A
-separate actual Gemini-backed combined run passed 28 checks. Browser review covered consent, claim edits, approval,
-preparation and reload; keyboard and responsive checks passed. Hosted acceptance passes 17 checks against real Vercel,
-Gemini and Neon. Automatic hosted maintenance deleted an expired synthetic workspace. Daily scheduler events have not yet
-been observed.
-Two real goal-speciﬁc Gemini search graphs used conﬁgured Greenhouse and Lever feeds, including one bounded re-plan.
-Their latest snapshot returned 35 internships, all without deadlines: 19 unknown and 16 ineligible for the synthetic proﬁle. No
-live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled.
+Historical operational checks used actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic
+data. A separate actual Gemini-backed combined run passed 28 checks. Browser review covered proﬁle conﬁrmation, claim
+edits, approval, preparation and reload; keyboard and responsive checks passed. Earlier hosted acceptance passed 17 checks
+against real Vercel, Gemini and Neon; release-speciﬁc checks are recorded separately. Automatic hosted maintenance deleted
+an expired synthetic workspace. Daily scheduler events have not yet been observed.
+Two real goal-speciﬁc Gemini search graphs used conﬁgured Greenhouse and Lever feeds, including one bounded re-plan. A
+later actual-resume run retrieved 68 postings across ten employer boards and Himalayas search, and displayed six skills-
+based candidates requiring eligibility review. The parser extracted graduation year 2029 from the education table. No live
+eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled. Himalayas adds
+public keyword search with country, timezone, internship, quota and expiry controls. Apply URLs are preserved and Himalayas
+is visibly attributed.
 Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish
 employer legitimacy or domain ownership. HTTPS transport validates every DNS answer, pins connections and revalidates
 redirects within time and size bounds. Human approval remains mandatory. Shared SQL blocks closed-workspace access;
@@ -424,7 +430,7 @@ recoveries plus 3 safe escalations across 10 failures. Four-query macro P@10 is 
 Proposed empirical targets remain: at least 60% less shortlist preparation time, P@10 at least 0.70, eligibility accuracy at least
 90%, zero unsupported claims, task completion at least 85% and failure recovery at least 90%. Participant timings and
 independent labels remain uncollected.
-Source contracts and transport: [1], [2], [4], [6]. Durable workﬂow: [3]. Gemini adapter contract: [5].
+Source contracts and transport: [1], [2], [4], [6], [7]. Durable workﬂow: [3]. Gemini adapter contract: [5].
 References
 [1] Greenhouse, Job Board API.
 [2] Lever, Postings API documentation.
@@ -432,5 +438,6 @@ References
 [4] OWASP, SSRF Prevention Cheat Sheet.
 [5] Google, Gemini OpenAI compatibility.
 [6] Node.js, Node 22 HTTPS request options.
+[7] Himalayas, Remote Jobs API and API terms.
 All accessed 3 December 2026. Technical checks do not constitute legal certiﬁcation.
 InternIQ / Team HumanBot / 3 December 2026                                      5 / 5</section>

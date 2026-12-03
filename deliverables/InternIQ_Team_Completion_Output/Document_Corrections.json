@@ -3,15 +3,25 @@
     {
       "file": "InternIQ_Report_Updated.pdf",
       "pages": 5,
-      "sha256": "0b552b63fa332a2fcd49779bc8ece35dab7407fba040d1ade64beac861fc8d44"
+      "sha256": "e836e09ffbba7a4604216594f625b90f873a469ae706ec5c29d19b110e5fa0b6"
     },
     {
       "file": "InternIQ_Presentation_Updated.pdf",
       "pages": 8,
-      "sha256": "60760cefff6386a9c782f422b8cec7d5453f6337dc39df138fdaf58c894bd7e2"
+      "sha256": "47cbae7a0bf1a445bbe71ed094cf6c92ce691272c9bec2bfb1be08251e1c0328"
     }
   ],
   "edits": [
+    {
+      "page": 1,
+      "old": "dual SQLite WAL + Neon PostgreSQL persistence",
+      "new": "shared Neon storage and checkpoints; local SQLite"
+    },
+    {
+      "page": 1,
+      "old": "SQLite WAL Checkpoints + FAISS IndexFlatIP",
+      "new": "Shared Neon Checkpoints + FAISS IndexFlatIP"
+    },
     {
       "page": 1,
       "old": "Dec 2",
@@ -45,32 +55,32 @@
     {
       "page": 3,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 3,
@@ -89,18 +99,28 @@
     },
     {
       "page": 4,
+      "old": "HybridSqliteCheckpointer",
+      "new": "Local/Neon checkpoint adapters"
+    },
+    {
+      "page": 4,
+      "old": "Provisioning valid ADZUNA_APP_ID / ADZUNA_APP_KEY ; collecting",
+      "new": "Himalayas query search enabled; collecting"
+    },
+    {
+      "page": 4,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 4,
@@ -131,7 +151,7 @@
     },
     {
       "page": 4,
-      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 555 Python tests and 68 frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Participant outcomes remain unmeasured."
+      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 567 Python tests and 70 frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Participant outcomes remain unmeasured."
     },
     {
       "page": 4,
@@ -191,36 +211,41 @@
     },
     {
       "page": 3,
-      "replacement_block": "Evidence boundary: Actual hosted acceptance passes 17 checks using synthetic applicants and manual test opportunities. This verifies the integration, not real student benefit. Earlier Ollama receipts remain historical."
+      "replacement_block": "Evidence boundary: Earlier hosted acceptance passed 17 checks using synthetic applicants and manual test opportunities. This verifies the integration, not real student benefit. Earlier Ollama receipts remain historical."
     },
     {
       "page": 2,
-      "replacement_block": "Live graph: Figma 9 + Palantir 26 internships. All missing deadlines; review required. Configured employer feeds only."
+      "replacement_block": "Live agent: 68 postings from ten boards and keyword search; six skill candidates. Eligibility review required."
     },
     {
       "page": 1,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 1,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 1,
       "old": "multi-agent",
       "new": "agent"
+    },
+    {
+      "page": 3,
+      "old": "SQLite WAL Checkpoints + FAISS IndexFlatIP",
+      "new": "Shared Neon Checkpoints + FAISS IndexFlatIP"
     },
     {
       "page": 3,
@@ -235,7 +260,7 @@
     {
       "page": 4,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 4,
@@ -245,22 +270,22 @@
     {
       "page": 5,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 5,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 5,
@@ -271,6 +296,11 @@
       "page": 5,
       "old": "34 modules",
       "new": "current modules"
+    },
+    {
+      "page": 6,
+      "old": "HybridSqliteCheckpointer",
+      "new": "Local/Neon checkpoint adapters"
     },
     {
       "page": 6,
@@ -285,12 +315,12 @@
     {
       "page": 8,
       "old": "490",
-      "new": "555"
+      "new": "567"
     },
     {
       "page": 8,
       "old": "54",
-      "new": "68"
+      "new": "70"
     },
     {
       "page": 8,
@@ -328,11 +358,11 @@
     },
     {
       "page": 7,
-      "replacement_block": "Runtime AI: Typed adapters support consented extraction, search planning, claim-audited drafts and preparation. Production requires hosted inference. Development mode can use deterministic execution."
+      "replacement_block": "Runtime AI: Gemini plans searches, drafts and preparation. Resume uploads automatically use the document parser. Students review extracted fields before confirmation."
     },
     {
       "page": 7,
-      "replacement_block": "Hosted Gemini: 17 real Vercel/Neon checks pass, including extraction, audited drafts, explicit approval, isolation, preparation and deletion. Browser review verifies tracker persistence. All applicants are synthetic."
+      "replacement_block": "Hosted Gemini: Earlier acceptance passed 17 Vercel/Neon checks with synthetic applicants. Current release uses automatic document parsing and adds public Himalayas query search."
     },
     {
       "page": 7,
@@ -340,7 +370,7 @@
     },
     {
       "page": 7,
-      "replacement_block": "Deployed: Private API, separate 2 GiB Singapore worker and shared Neon storage. Automatic maintenance verified. Hobby quotas limit continuous uptime. Real participant research and broad-search setup remain outstanding."
+      "replacement_block": "Deployed: Private API, Singapore worker and shared Neon storage. Himalayas enables keyword search. Hosting quotas and transient errors remain operational limits. Real participant research is pending."
     },
     {
       "page": 1,
@@ -367,7 +397,7 @@
     },
     {
       "page": 8,
-      "replacement_block": "555 Python + 68 frontend tests pass. Runtime is deployed on Vercel."
+      "replacement_block": "567 Python + 70 frontend tests pass. Runtime is deployed on Vercel."
     },
     {
       "page": 8,

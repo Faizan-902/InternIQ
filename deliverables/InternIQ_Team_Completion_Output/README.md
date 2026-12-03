@@ -1,7 +1,9 @@
 # InternIQ report and presentation
 
-The five-page report and eight-slide presentation record the hosted acceptance of runtime revision 6167aee. All 17 checks passed with synthetic applicants. The subsequent health timeout adjustment and startup observations are documented in the repository under docs/production-agent/HOSTED_RELEASE.md.
+Rebuilt on 3 December 2026 from preserved original PDF assets. The current software has 567 Python tests and 70 web unit tests passing. Hosted acceptance passed 17 checks against Vercel, Gemini and Neon on the query-search release. The live actual-resume verification returned 68 postings including public keyword search through Himalayas and six skills-based candidates requiring eligibility review.
 
-Run `uv run --no-project --python 3.11 --with pymupdf python build_documents.py` in this directory to rebuild from the preserved original assets. The HTML files contain editable report and slide text. The PDF page renders and verification hashes accompany the outputs.
+The editable source is build_documents.py together with verification.json. The HTML exports contain editable text. Run the builder with PyMuPDF, then render and inspect every page. Original PDF assets remain in assets/.
 
-Real participant timings and independently reviewed relevance labels remain outstanding.
+Current runtime uses Next.js, Python, LangGraph, a durable worker, shared Neon storage and local FAISS caches. Resume uploads use the text parser automatically. Optional model extraction remains a separately consented API capability. Search retrieves live data from configured Greenhouse and Lever boards and the Himalayas public query API. Listings are subject to employer requirements, source expiry, and source availability.
+
+Participant timings, independent labels and team contribution/AI-use confirmation remain pending. Earlier authored-fixture evaluations and hosted receipts are software evidence with the stated scope. Hosting errors and plan quotas require continued observation.
