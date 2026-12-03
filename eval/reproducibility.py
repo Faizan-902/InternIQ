@@ -37,7 +37,9 @@ def runtime_manifest():
         "web/src",
         "web/tests",
         "web/migrations",
+        "web/scripts",
         "scripts",
+        "deployment",
     ]:
         for path in sorted((ROOT / directory).rglob("*")):
             if (
@@ -52,9 +54,17 @@ def runtime_manifest():
         "pyproject.toml",
         "requirements.txt",
         "requirements.lock.txt",
+        "requirements.linux-arm64.lock.txt",
+        "requirements.linux-amd64.lock.txt",
+        "requirements.linux-arm64.in",
+        "requirements.linux-amd64.in",
+        "backend/Dockerfile",
+        ".dockerignore",
+        "docker-compose.production.yml",
         "web/package.json",
         "web/package-lock.json",
         "web/next.config.mjs",
+        "web/vercel.json",
         "config.example.env",
         ".env.example",
     ]:

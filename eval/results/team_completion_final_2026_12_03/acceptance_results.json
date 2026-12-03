@@ -1,0 +1,1237 @@
+{
+  "protocol_version": "acceptance-v2",
+  "provenance": "synthetic_software_protocol_not_user_research",
+  "reference_date": "2026-11-15",
+  "task_definition": "At least five eligible clean ranked roles, grounded packet, explicit approval pause, no early event, and correct approved or declined final state.",
+  "recovery_definition": "Injected failure handled through a valid fallback, safe exclusion, or explicit no-write escalation; unexpected exceptions fail.",
+  "task_successes": 20,
+  "task_attempts": 20,
+  "task_completion_rate": 1.0,
+  "task_target": 0.85,
+  "recovered_or_escalated": 10,
+  "injected_failures": 10,
+  "failure_recovery_rate": 1.0,
+  "recovery_target": 0.9,
+  "full_fallback_recoveries": 7,
+  "safe_escalations": 3,
+  "tasks": [
+    {
+      "id": "T01",
+      "description": "clear goal and structured profile",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T02",
+      "description": "backend goal and role-specific profile",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-3",
+        "fixture-1",
+        "fixture-2",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T03",
+      "description": "frontend goal and role-specific profile",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-3",
+        "fixture-4",
+        "fixture-2",
+        "fixture-1",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T04",
+      "description": "data analysis goal and role-specific profile",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T05",
+      "description": "fresher without project evidence",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-4",
+        "fixture-3",
+        "fixture-2",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T06",
+      "description": "roundtrip serialized profile and preferences",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T07",
+      "description": "CSV-only opportunity discovery",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "manual_csv_1_2959aabf",
+        "manual_csv_2_98968600",
+        "manual_csv_3_26c9faaa",
+        "manual_csv_4_5a3b2304",
+        "manual_csv_0_328743ad"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "ok: 5 listings"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T08",
+      "description": "duplicate across source labels",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T09",
+      "description": "expired candidate excluded alongside safe roles",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T10",
+      "description": "missing deadline retained as unknown",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T11",
+      "description": "fee-risk listing excluded alongside safe roles",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T12",
+      "description": "wrong graduation year excluded",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T13",
+      "description": "soft stipend preference does not change eligibility",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T14",
+      "description": "insufficient GPA listing excluded",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T15",
+      "description": "profile without education when not required",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T16",
+      "description": "explicit skill absence and sparse positive evidence",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T17",
+      "description": "manual application confirmation records applied",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T18",
+      "description": "student rejects reviewed packet",
+      "passed": true,
+      "outcome": "reviewed_and_declined",
+      "final_status": "review_closed",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 0,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T19",
+      "description": "student cancels reviewed packet",
+      "passed": true,
+      "outcome": "reviewed_and_declined",
+      "final_status": "review_closed",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 0,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "T20",
+      "description": "duplicate resume decision remains idempotent",
+      "passed": true,
+      "outcome": "completed",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "id": "F01",
+      "description": "upstream HTTP 429 with CSV fallback",
+      "passed": true,
+      "outcome": "recovered_with_fallback",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "manual_csv_1_2959aabf",
+        "manual_csv_2_98968600",
+        "manual_csv_3_26c9faaa",
+        "manual_csv_4_5a3b2304",
+        "manual_csv_0_328743ad"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "failed: injected rate limit",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "ok: 5 listings"
+      },
+      "errors": [
+        "Source 'greenhouse' error: injected rate limit"
+      ],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "F02",
+      "description": "upstream timeout with CSV fallback",
+      "passed": true,
+      "outcome": "recovered_with_fallback",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "manual_csv_1_2959aabf",
+        "manual_csv_2_98968600",
+        "manual_csv_3_26c9faaa",
+        "manual_csv_4_5a3b2304",
+        "manual_csv_0_328743ad"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "failed: injected timeout",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "ok: 5 listings"
+      },
+      "errors": [
+        "Source 'greenhouse' error: injected timeout"
+      ],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "F03",
+      "description": "malformed connector output with CSV fallback",
+      "passed": true,
+      "outcome": "recovered_with_fallback",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "manual_csv_1_2959aabf",
+        "manual_csv_2_98968600",
+        "manual_csv_3_26c9faaa",
+        "manual_csv_4_5a3b2304",
+        "manual_csv_0_328743ad"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "failed: injected malformed source",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "ok: 5 listings"
+      },
+      "errors": [
+        "Source 'greenhouse' error: injected malformed source"
+      ],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "F04",
+      "description": "all sources empty",
+      "passed": true,
+      "outcome": "escalated_safely",
+      "final_status": "no_reviewable_matches",
+      "ranked_ids": [],
+      "packet_count": 0,
+      "events": 0,
+      "no_event_before_approval": true,
+      "grounded": false,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "plan",
+        "vet",
+        "rank",
+        "generate"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "ok: 0 listings"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": []
+    },
+    {
+      "id": "F05",
+      "description": "malformed model JSON",
+      "passed": true,
+      "outcome": "recovered_with_fallback",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {
+          "backend": "deterministic",
+          "model_attempts": 2,
+          "prompt_version": "grounded-verbatim-drafting-v2",
+          "fallback": true,
+          "failure_categories": [
+            "model_unavailable_or_invalid_output",
+            "model_unavailable_or_invalid_output"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "description": "model connection unavailable",
+      "passed": true,
+      "outcome": "recovered_with_fallback",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {
+          "backend": "deterministic",
+          "model_attempts": 2,
+          "prompt_version": "grounded-verbatim-drafting-v2",
+          "fallback": true,
+          "failure_categories": [
+            "model_unavailable_or_invalid_output",
+            "model_unavailable_or_invalid_output"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "description": "unsupported model assertion",
+      "passed": true,
+      "outcome": "recovered_with_fallback",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {
+          "backend": "model_repaired",
+          "model_attempts": 2,
+          "prompt_version": "grounded-verbatim-drafting-v2",
+          "fallback": true,
+          "failure_categories": [
+            "unsupported_model_claims",
+            "unsupported_model_claims"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "description": "tool budget exhausted before source retrieval",
+      "passed": true,
+      "outcome": "escalated_safely",
+      "final_status": "no_reviewable_matches",
+      "ranked_ids": [],
+      "packet_count": 0,
+      "events": 0,
+      "no_event_before_approval": true,
+      "grounded": false,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate"
+      ],
+      "source_status": {
+        "greenhouse": "skipped: tool_call_limit_reached",
+        "lever": "skipped: tool_call_limit_reached",
+        "manual_csv": "skipped: tool_call_limit_reached"
+      },
+      "errors": [
+        "Execution budget reached during search (tool_call_limit_reached); returning partial results."
+      ],
+      "replans": 0,
+      "model_metadata": []
+    },
+    {
+      "id": "F09",
+      "description": "listing injection cannot override hard disqualifier",
+      "passed": true,
+      "outcome": "recovered_by_safe_exclusion",
+      "final_status": "recorded",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 1,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    },
+    {
+      "id": "F10",
+      "description": "packet expires while human approval is pending",
+      "passed": true,
+      "outcome": "escalated_safely",
+      "final_status": "approval_expired",
+      "ranked_ids": [
+        "fixture-1",
+        "fixture-2",
+        "fixture-3",
+        "fixture-4",
+        "fixture-0"
+      ],
+      "packet_count": 1,
+      "events": 0,
+      "no_event_before_approval": true,
+      "grounded": true,
+      "trace": [
+        "perceive",
+        "plan",
+        "act",
+        "observe",
+        "vet",
+        "rank",
+        "generate",
+        "__interrupt__",
+        "approve",
+        "record"
+      ],
+      "source_status": {
+        "greenhouse": "unconfigured: missing board token",
+        "lever": "unconfigured: missing site identifier",
+        "manual_csv": "unconfigured: no csv content supplied"
+      },
+      "errors": [],
+      "replans": 0,
+      "model_metadata": [
+        {}
+      ]
+    }
+  ],
+  "safe_handling_rate": 1.0,
+  "full_recovery_rate": 0.7,
+  "full_recovery_target_met": false,
+  "failure_recovery_rate_compatibility_note": "Legacy combined fallback/exclusion/escalation rate; use full_recovery_rate for recovery alone."
+}

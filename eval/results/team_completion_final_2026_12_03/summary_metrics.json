@@ -1,0 +1,2524 @@
+{
+  "timestamp": "2026-12-03T03:35:43.337129+00:00",
+  "benchmark_dataset": "eval/labelled_listings.csv",
+  "sample_size": 42,
+  "reference_date": "2026-11-15",
+  "model_version": "sentence-transformers/all-MiniLM-L6-v2",
+  "ranker_version": "ranker_v2",
+  "eligibility_metrics": {
+    "per_case": [
+      {
+        "listing_id": "opp_01",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Graduation year satisfied: 2026 matches [2026, 2027]",
+          "Degree/branch matches required criteria (['Computer Science', 'Data Science', 'AI'])",
+          "CGPA requirement met: 8.80 >= 8.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_02",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (35 days remaining until 2026-12-20)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science', 'Information Technology'])",
+          "CGPA requirement met: 8.80 >= 7.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_03",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (40 days remaining until 2026-12-25)",
+          "Graduation year satisfied: 2026 matches [2026, 2027]",
+          "Degree/branch matches required criteria (['Computer Science', 'Data Science'])",
+          "CGPA requirement met: 8.80 >= 8.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_04",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (30 days remaining until 2026-12-15)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science', 'Electronics'])",
+          "CGPA requirement met: 8.80 >= 7.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_05",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (45 days remaining until 2026-12-30)",
+          "Graduation year satisfied: 2026 matches [2026, 2027]",
+          "Degree/branch matches required criteria (['Computer Science', 'Statistics', 'Math'])",
+          "CGPA requirement met: 8.80 >= 7.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_06",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (25 days remaining until 2026-12-10)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science', 'IT'])",
+          "CGPA requirement met: 8.80 >= 7.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_07",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (43 days remaining until 2026-12-28)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science', 'Data Science'])",
+          "CGPA requirement met: 8.80 >= 7.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_08",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (37 days remaining until 2026-12-22)",
+          "Graduation year satisfied: 2026 matches [2026, 2027]",
+          "Degree/branch matches required criteria (['Computer Science', 'IT', 'Math'])",
+          "CGPA requirement met: 8.80 >= 6.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_09",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (33 days remaining until 2026-12-18)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 7.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_10",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (30 days remaining until 2026-12-15)",
+          "Graduation year satisfied: 2026 matches [2026, 2027]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 8.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_11",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (27 days remaining until 2026-12-12)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 8.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_12",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (35 days remaining until 2026-12-20)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science', 'Electronics'])",
+          "CGPA requirement met: 8.80 >= 7.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_13",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (39 days remaining until 2026-12-24)",
+          "Graduation year satisfied: 2026 matches [2026, 2027]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 8.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_14",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (45 days remaining until 2026-12-30)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science', 'IT'])",
+          "CGPA requirement met: 8.80 >= 7.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_15",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (34 days remaining until 2026-12-19)",
+          "Graduation year satisfied: 2026 matches [2026, 2027]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 7.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_16",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline expired on 2026-10-15 (Current reference date: 2026-11-15)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 7.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_17",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline expired on 2026-09-30 (Current reference date: 2026-11-15)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 7.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_18",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline expired on 2026-11-01 (Current reference date: 2026-11-15)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 7.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_19",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (45 days remaining until 2026-12-30)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Mechanical Engineering', 'Automobile']"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_20",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (45 days remaining until 2026-12-30)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Civil Engineering', 'Construction']"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_21",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (40 days remaining until 2026-12-25)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Aerospace Engineering', 'Aeronautical']"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_22",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Minimum CGPA not met: 8.80 < 9.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_23",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (35 days remaining until 2026-12-20)",
+          "Minimum CGPA not met: 8.80 < 9.20"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_24",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (30 days remaining until 2026-12-15)",
+          "Minimum CGPA not met: 8.80 < 9.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_25",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (45 days remaining until 2026-12-30)",
+          "Graduation year mismatch: 2026 is outside [2024]"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_26",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (35 days remaining until 2026-12-20)",
+          "Graduation year mismatch: 2026 is outside [2025]"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_27",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (40 days remaining until 2026-12-25)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Electrical Engineering', 'Electronics']"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_28",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_29",
+        "actual": "unknown",
+        "predicted": "unknown",
+        "correct": true,
+        "reasons": [
+          "Deadline is unspecified in listing"
+        ],
+        "unknown_factors": [
+          "Deadline is unspecified in listing"
+        ]
+      },
+      {
+        "listing_id": "opp_30",
+        "actual": "unknown",
+        "predicted": "unknown",
+        "correct": true,
+        "reasons": [
+          "Deadline is unspecified in listing"
+        ],
+        "unknown_factors": [
+          "Deadline is unspecified in listing"
+        ]
+      },
+      {
+        "listing_id": "opp_31",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 6.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_32",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 6.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_33",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 6.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_34",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 7.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_35",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 8.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_36",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (46 days remaining until 2026-12-31)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "Degree/branch matches required criteria (['Computer Science'])",
+          "CGPA requirement met: 8.80 >= 6.50"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_37",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (45 days remaining until 2026-12-30)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "CGPA requirement met: 8.80 >= 6.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_38",
+        "actual": "eligible",
+        "predicted": "eligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (40 days remaining until 2026-12-25)",
+          "Graduation year satisfied: 2026 matches [2026]",
+          "CGPA requirement met: 8.80 >= 6.00"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_39",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (35 days remaining until 2026-12-20)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Business Administration', 'HR']"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_40",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (43 days remaining until 2026-12-28)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Commerce', 'Accounting']"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_41",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (45 days remaining until 2026-12-30)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Fashion Design']"
+        ],
+        "unknown_factors": []
+      },
+      {
+        "listing_id": "opp_42",
+        "actual": "ineligible",
+        "predicted": "ineligible",
+        "correct": true,
+        "reasons": [
+          "Application deadline is valid (40 days remaining until 2026-12-25)",
+          "Eligible branch requirement not met: 'Computer Science' vs ['Law', 'Legal Studies']"
+        ],
+        "unknown_factors": []
+      }
+    ],
+    "unknown_actual_predicted_eligible": 0,
+    "false_eligible_definition": "actual ineligible and predicted eligible; actual unknown is reported separately",
+    "accuracy": 1.0,
+    "total_evaluated": 42,
+    "correct_predictions": 42,
+    "confusion_matrix": {
+      "eligible": {
+        "eligible": 24,
+        "ineligible": 0,
+        "unknown": 0
+      },
+      "ineligible": {
+        "eligible": 0,
+        "ineligible": 16,
+        "unknown": 0
+      },
+      "unknown": {
+        "eligible": 0,
+        "ineligible": 0,
+        "unknown": 2
+      }
+    },
+    "class_metrics": {
+      "eligible": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 24,
+        "actual_count": 24,
+        "pred_count": 24
+      },
+      "ineligible": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 16,
+        "actual_count": 16,
+        "pred_count": 16
+      },
+      "unknown": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 2,
+        "actual_count": 2,
+        "pred_count": 2
+      }
+    },
+    "false_eligible_raw": 0,
+    "false_eligible_share": 0.0,
+    "false_eligible_share_formula": "0 / 24",
+    "actual_ineligible_fpr": 0.0,
+    "actual_ineligible_fpr_formula": "0 / 16"
+  },
+  "ranking_metrics": {
+    "k": 10,
+    "eligible_candidate_pool": 18,
+    "configured_semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+    "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+    "semantic_backends_used": [
+      "sentence-transformers/all-MiniLM-L6-v2"
+    ],
+    "score_breakdowns": {
+      "opp_01": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.780165046453476,
+          "preference_fit": 0.8,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7830577662587167,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "Machine Learning",
+          "PyTorch"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.78 (semantic similarity)",
+          "Preference fit factor: 0.80 (Role non-match: 'Machine Learning Research Intern' not in target roles, Domain match: Job aligns with target domain, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: hybrid is accepted, Stipend match: 50000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (46 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7831 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_02": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.8500438332557678,
+          "preference_fit": 0.8,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.8075153416395188,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "PyTorch",
+          "SQL"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.85 (semantic similarity)",
+          "Preference fit factor: 0.80 (Role match: 'AI Engineer Intern' matches target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Hyderabad'] aligns with preferences, Work mode match: remote is accepted, Stipend match: 45000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (35 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.8075 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_03": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.6877155005931854,
+          "preference_fit": 0.8,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7507004252076149,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "Machine Learning",
+          "SQL"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.69 (semantic similarity)",
+          "Preference fit factor: 0.80 (Role non-match: 'Applied Scientist Intern' not in target roles, Domain match: Job aligns with target domain, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: hybrid is accepted, Stipend match: 55000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (40 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7507 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_04": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.6831679493188858,
+          "preference_fit": 0.8,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7491087822616102,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "PyTorch"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (2 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.68 (semantic similarity)",
+          "Preference fit factor: 0.80 (Role match: 'Machine Learning Intern - Vision' matches target roles, Domain match: Job aligns with target domain, Location non-match: ['Noida'] not in preferred locations, Work mode match: hybrid is accepted, Stipend match: 40000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (30 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7491 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_05": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.7702018320560455,
+          "preference_fit": 0.8,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7795706412196161,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "Machine Learning",
+          "SQL"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.77 (semantic similarity)",
+          "Preference fit factor: 0.80 (Role match: 'Data Science & AI Intern' matches target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: remote is accepted, Stipend match: 48000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (45 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7796 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_06": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.6928373873233795,
+          "preference_fit": 0.4,
+          "deadline": 0.16666666666666663
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.6891597522298497,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "SQL",
+          "Git"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.69 (semantic similarity)",
+          "Preference fit factor: 0.40 (Role non-match: 'Backend & ML Engineering Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Bangalore'] aligns with preferences, Work mode non-match: on_site not preferred, Stipend match: 35000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.17 (25 days remaining (Urgency score: 0.17))",
+          "Composite Score: 0.6892 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_07": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.7695984840393066,
+          "preference_fit": 0.8,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7793594694137574,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "Machine Learning"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (2 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.77 (semantic similarity)",
+          "Preference fit factor: 0.80 (Role non-match: 'AI & NLP Intern' not in target roles, Domain match: Job aligns with target domain, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: hybrid is accepted, Stipend match: 38000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (43 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7794 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_08": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.6374293267726898,
+          "preference_fit": 0.4,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.6531002643704416,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "SQL"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (2 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.64 (semantic similarity)",
+          "Preference fit factor: 0.40 (Role non-match: 'Data Analytics & ML Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location non-match: ['Gurgaon'] not in preferred locations, Work mode match: hybrid is accepted, Stipend match: 30000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (37 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.6531 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_09": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.6872547417879105,
+          "preference_fit": 0.8,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7505391596257688,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "SQL",
+          "Git"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.69 (semantic similarity)",
+          "Preference fit factor: 0.80 (Role non-match: 'Machine Learning Platform Intern' not in target roles, Domain match: Job aligns with target domain, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: remote is accepted, Stipend match: 42000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (33 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7505 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_10": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.7331650108098984,
+          "preference_fit": 0.6,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7266077537834644,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "PyTorch",
+          "Machine Learning"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.73 (semantic similarity)",
+          "Preference fit factor: 0.60 (Role non-match: 'AI Research Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: hybrid is accepted, Stipend match: 50000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (30 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7266 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_11": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.725556880235672,
+          "preference_fit": 0.4,
+          "deadline": 0.09999999999999998
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.6939449080824853,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "PyTorch",
+          "Git"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.73 (semantic similarity)",
+          "Preference fit factor: 0.40 (Role non-match: 'AI Systems Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Bangalore'] aligns with preferences, Work mode non-match: on_site not preferred, Stipend match: 60000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.10 (27 days remaining (Urgency score: 0.10))",
+          "Composite Score: 0.6939 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_12": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.7338968813419342,
+          "preference_fit": 0.6,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.726863908469677,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "PyTorch"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (2 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.73 (semantic similarity)",
+          "Preference fit factor: 0.60 (Role non-match: 'Deep Learning Software Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: hybrid is accepted, Stipend match: 36000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (35 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7269 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_13": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.6271129697561264,
+          "preference_fit": 0.4,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.6494895394146443,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "PyTorch"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (2 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.63 (semantic similarity)",
+          "Preference fit factor: 0.40 (Role non-match: 'GenAI & Graphics Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location non-match: ['Pune'] not in preferred locations, Work mode match: hybrid is accepted, Stipend match: 52000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (39 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.6495 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_14": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.71448814868927,
+          "preference_fit": 1.0,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.8000708520412446,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "Machine Learning",
+          "Git"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.71 (semantic similarity)",
+          "Preference fit factor: 1.00 (Role match: 'Machine Learning Intern - Productivity' matches target roles, Domain match: Job aligns with target domain, Location match: Role location ['Bangalore'] aligns with preferences, Work mode match: remote is accepted, Stipend match: 45000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (45 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.8001 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_15": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.8067110180854797,
+          "preference_fit": 0.6,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.752348856329918,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "PyTorch",
+          "Machine Learning"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (3 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.81 (semantic similarity)",
+          "Preference fit factor: 0.60 (Role non-match: 'AI Research Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Hyderabad'] aligns with preferences, Work mode match: hybrid is accepted, Stipend match: 48000.0 >= min 30000.0)",
+          "Deadline urgency factor: 0.00 (34 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7523 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_28": {
+        "factor_scores": {
+          "skills": 1.0,
+          "semantic_fit": 0.8072391748428345,
+          "preference_fit": 0.4,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "skills": 0.35000000000000003,
+          "semantic_fit": 0.35000000000000003,
+          "preference_fit": 0.20000000000000004,
+          "deadline": 0.10000000000000002
+        },
+        "total_score": 0.7125337111949921,
+        "missing_skills": [],
+        "matched_skills": [
+          "Python",
+          "Machine Learning"
+        ],
+        "unknown_skills": [],
+        "evidence_coverage": 1.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: 1.00 (2 matched, 0 explicitly absent, 0 unknown, coverage=1.00)",
+          "Semantic fit factor: 0.81 (semantic similarity)",
+          "Preference fit factor: 0.40 (Role non-match: 'Unspecified Criteria AI Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Remote'] aligns with preferences, Work mode match: remote is accepted, Stipend lower than desired: 25000.0 < min 30000.0)",
+          "Deadline urgency factor: 0.00 (46 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.7125 (renormalized across ['skills', 'semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_37": {
+        "factor_scores": {
+          "skills": null,
+          "semantic_fit": 0.6623301655054092,
+          "preference_fit": 0.4,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "semantic_fit": 0.5384615384615384,
+          "preference_fit": 0.3076923076923077,
+          "deadline": 0.15384615384615385
+        },
+        "total_score": 0.47971624296445114,
+        "missing_skills": [],
+        "matched_skills": [],
+        "unknown_skills": [
+          "Content Writing",
+          "SEO"
+        ],
+        "evidence_coverage": 0.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: Unavailable (no assessed required-skill evidence)",
+          "Semantic fit factor: 0.66 (semantic similarity)",
+          "Preference fit factor: 0.40 (Role non-match: 'Content & Copywriting Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location match: Role location ['Mumbai'] aligns with preferences, Work mode match: remote is accepted, Stipend lower than desired: 15000.0 < min 30000.0)",
+          "Deadline urgency factor: 0.00 (45 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.4797 (renormalized across ['semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      },
+      "opp_38": {
+        "factor_scores": {
+          "skills": null,
+          "semantic_fit": 0.6963548064231873,
+          "preference_fit": 0.0,
+          "deadline": 0.0
+        },
+        "weights_version": "ranker_v2",
+        "weights_used": {
+          "semantic_fit": 0.5384615384615384,
+          "preference_fit": 0.3076923076923077,
+          "deadline": 0.15384615384615385
+        },
+        "total_score": 0.3749602803817162,
+        "missing_skills": [],
+        "matched_skills": [],
+        "unknown_skills": [
+          "Cold Calling",
+          "Sales"
+        ],
+        "evidence_coverage": 0.0,
+        "semantic_backend": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "explanations": [
+          "Skills factor: Unavailable (no assessed required-skill evidence)",
+          "Semantic fit factor: 0.70 (semantic similarity)",
+          "Preference fit factor: 0.00 (Role non-match: 'Business Development Sales Intern' not in target roles, Domain non-match: Job does not contain target domain keywords, Location non-match: ['Delhi'] not in preferred locations, Work mode non-match: on_site not preferred, Stipend lower than desired: 12000.0 < min 30000.0)",
+          "Deadline urgency factor: 0.00 (40 days remaining (Urgency score: 0.00))",
+          "Composite Score: 0.3750 (renormalized across ['semantic_fit', 'preference_fit', 'deadline'])"
+        ]
+      }
+    },
+    "hybrid": {
+      "metric_name": "P@10",
+      "precision_at_k": 1.0,
+      "precision_at_10": 1.0,
+      "relevant_count": 10,
+      "cutoff": 10,
+      "denominator": 10,
+      "requested_k": 10,
+      "unranked_missing_evidence_count": 0,
+      "ranked_ids": [
+        "opp_02",
+        "opp_14",
+        "opp_01",
+        "opp_05",
+        "opp_07",
+        "opp_15",
+        "opp_03",
+        "opp_09",
+        "opp_04",
+        "opp_12",
+        "opp_10",
+        "opp_28",
+        "opp_11",
+        "opp_06",
+        "opp_08",
+        "opp_13",
+        "opp_37",
+        "opp_38"
+      ],
+      "ranked_scores": [
+        0.8075153416395188,
+        0.8000708520412446,
+        0.7830577662587167,
+        0.7795706412196161,
+        0.7793594694137574,
+        0.752348856329918,
+        0.7507004252076149,
+        0.7505391596257688,
+        0.7491087822616102,
+        0.726863908469677,
+        0.7266077537834644,
+        0.7125337111949921,
+        0.6939449080824853,
+        0.6891597522298497,
+        0.6531002643704416,
+        0.6494895394146443,
+        0.47971624296445114,
+        0.3749602803817162
+      ],
+      "ranker_version": "ranker_v2",
+      "top_titles": [
+        "AI Engineer Intern",
+        "Machine Learning Intern - Productivity",
+        "Machine Learning Research Intern",
+        "Data Science & AI Intern",
+        "AI & NLP Intern"
+      ]
+    },
+    "hybrid_ranker_v1": {
+      "metric_name": "P@10",
+      "precision_at_k": 1.0,
+      "precision_at_10": 1.0,
+      "relevant_count": 10,
+      "cutoff": 10,
+      "denominator": 10,
+      "requested_k": 10,
+      "unranked_missing_evidence_count": 0,
+      "ranked_ids": [
+        "opp_02",
+        "opp_14",
+        "opp_01",
+        "opp_05",
+        "opp_07",
+        "opp_15",
+        "opp_03",
+        "opp_09",
+        "opp_04",
+        "opp_12",
+        "opp_10",
+        "opp_28",
+        "opp_11",
+        "opp_06",
+        "opp_08",
+        "opp_13",
+        "opp_37",
+        "opp_38"
+      ],
+      "ranked_scores": [
+        0.8075153416395188,
+        0.8000708520412446,
+        0.7830577662587167,
+        0.7795706412196161,
+        0.7793594694137574,
+        0.752348856329918,
+        0.7507004252076149,
+        0.7505391596257688,
+        0.7491087822616102,
+        0.726863908469677,
+        0.7266077537834644,
+        0.7125337111949921,
+        0.6939449080824853,
+        0.6891597522298497,
+        0.6531002643704416,
+        0.6494895394146443,
+        0.47971624296445114,
+        0.3749602803817162
+      ],
+      "ranker_version": "ranker_v2",
+      "top_titles": [
+        "AI Engineer Intern",
+        "Machine Learning Intern - Productivity",
+        "Machine Learning Research Intern",
+        "Data Science & AI Intern",
+        "AI & NLP Intern"
+      ]
+    },
+    "keyword_only_baseline": {
+      "metric_name": "P@10",
+      "precision_at_k": 1.0,
+      "precision_at_10": 1.0,
+      "relevant_count": 10,
+      "cutoff": 10,
+      "denominator": 10,
+      "requested_k": 10,
+      "unranked_missing_evidence_count": 2,
+      "ranked_ids": [
+        "opp_01",
+        "opp_02",
+        "opp_03",
+        "opp_04",
+        "opp_05",
+        "opp_06",
+        "opp_07",
+        "opp_08",
+        "opp_09",
+        "opp_10",
+        "opp_11",
+        "opp_12",
+        "opp_13",
+        "opp_14",
+        "opp_15",
+        "opp_28"
+      ],
+      "ranked_scores": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "embedding_only_baseline": {
+      "metric_name": "P@10",
+      "precision_at_k": 1.0,
+      "precision_at_10": 1.0,
+      "relevant_count": 10,
+      "cutoff": 10,
+      "denominator": 10,
+      "requested_k": 10,
+      "unranked_missing_evidence_count": 0,
+      "ranked_ids": [
+        "opp_02",
+        "opp_28",
+        "opp_15",
+        "opp_01",
+        "opp_05",
+        "opp_07",
+        "opp_12",
+        "opp_10",
+        "opp_11",
+        "opp_14",
+        "opp_38",
+        "opp_06",
+        "opp_03",
+        "opp_09",
+        "opp_04",
+        "opp_37",
+        "opp_08",
+        "opp_13"
+      ],
+      "ranked_scores": [
+        0.8500438332557678,
+        0.8072391748428345,
+        0.8067110180854797,
+        0.780165046453476,
+        0.7702018320560455,
+        0.7695984840393066,
+        0.7338968813419342,
+        0.7331650108098984,
+        0.725556880235672,
+        0.71448814868927,
+        0.6963548064231873,
+        0.6928373873233795,
+        0.6877155005931854,
+        0.6872547417879105,
+        0.6831679493188858,
+        0.6623301655054092,
+        0.6374293267726898,
+        0.6271129697561264
+      ]
+    }
+  },
+  "scam_metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "tp": 6,
+    "fp": 0,
+    "tn": 36,
+    "fn": 0,
+    "total_scam_postings": 6,
+    "scam_cases": [
+      {
+        "id": "opp_31",
+        "title": "Direct Python Trainee - Fee Required",
+        "result": "TP",
+        "flags": [
+          "FEE_REQUEST"
+        ]
+      },
+      {
+        "id": "opp_32",
+        "title": "Instant Selection ML Intern",
+        "result": "TP",
+        "flags": [
+          "IMPLAUSIBLE_URGENCY"
+        ]
+      },
+      {
+        "id": "opp_33",
+        "title": "Bank Details Upfront Data Intern",
+        "result": "TP",
+        "flags": [
+          "SENSITIVE_INFO_REQUEST"
+        ]
+      },
+      {
+        "id": "opp_34",
+        "title": "ML Intern - Amazon Hiring",
+        "result": "TP",
+        "flags": [
+          "UNVERIFIED_EMAIL_DOMAIN"
+        ]
+      },
+      {
+        "id": "opp_35",
+        "title": "Google AI Intern - Form Application",
+        "result": "TP",
+        "flags": [
+          "DOMAIN_MISMATCH"
+        ]
+      },
+      {
+        "id": "opp_36",
+        "title": "Remote AI Intern - Laptop Security Deposit",
+        "result": "TP",
+        "flags": [
+          "FEE_REQUEST"
+        ]
+      }
+    ]
+  },
+  "truthfulness_metrics": {
+    "drafts_audited": 10,
+    "draft_claim_audits": [
+      {
+        "listing_id": "opp_01",
+        "draft_id": "draft_opp_01_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Google,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the Machine Learning Research Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_02",
+        "draft_id": "draft_opp_02_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Microsoft,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the AI Engineer Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_03",
+        "draft_id": "draft_opp_03_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Amazon,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the Applied Scientist Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_04",
+        "draft_id": "draft_opp_04_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Adobe,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the Machine Learning Intern - Vision role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_05",
+        "draft_id": "draft_opp_05_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Uber,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the Data Science & AI Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_06",
+        "draft_id": "draft_opp_06_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Flipkart,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the Backend & ML Engineering Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_07",
+        "draft_id": "draft_opp_07_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Swiggy,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the AI & NLP Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_08",
+        "draft_id": "draft_opp_08_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Zomato,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the Data Analytics & ML Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_09",
+        "draft_id": "draft_opp_09_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at Razorpay,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the Machine Learning Platform Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      },
+      {
+        "listing_id": "opp_10",
+        "draft_id": "draft_opp_10_prof_ben",
+        "is_fully_grounded": true,
+        "claims": [
+          {
+            "claim_id": "claim_res_1",
+            "claim_text": "Agentic Workflow Assistant: Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_2",
+            "claim_text": "Proficient in Python and machine learning architectures",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "fact_b1"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_res_3",
+            "claim_text": "Engineered verifiable multi-agent pipeline with deterministic validation",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "proj_0_description"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_1",
+            "claim_text": "Dear Hiring Team at CRED,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_2",
+            "claim_text": "I am writing to express my strong interest in the AI Research Intern role.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_3",
+            "claim_text": "My education includes B.Tech Computer Science & Engineering at S-VYASA University.",
+            "claim_type": "evidence",
+            "supporting_fact_ids": [
+              "education_0"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_4",
+            "claim_text": "My skills include Python, Machine Learning, PyTorch, SQL.",
+            "claim_type": "technical_skill",
+            "supporting_fact_ids": [
+              "verified_skill_Python",
+              "verified_skill_Machine Learning",
+              "verified_skill_PyTorch",
+              "verified_skill_SQL"
+            ],
+            "status": "supported",
+            "audit_note": "Verified candidate evidence."
+          },
+          {
+            "claim_id": "claim_cl_5",
+            "claim_text": "Thank you for your consideration.",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_6",
+            "claim_text": "Sincerely,",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          },
+          {
+            "claim_id": "claim_cl_7",
+            "claim_text": "Mohd Faizan Khan",
+            "claim_type": "intent",
+            "supporting_fact_ids": [],
+            "status": "supported",
+            "audit_note": "Application intent or signature."
+          }
+        ]
+      }
+    ],
+    "total_claims_audited": 100,
+    "unsupported_claims_count": 0,
+    "unsupported_claim_rate": 0.0,
+    "unsupported_controls_rejected": 2,
+    "unsupported_controls_total": 2,
+    "target_met": true
+  },
+  "provenance": "frozen_fixture_benchmark_not_live_or_user_study",
+  "acceptance_metrics": {
+    "protocol_version": "acceptance-v2",
+    "provenance": "synthetic_software_protocol_not_user_research",
+    "reference_date": "2026-11-15",
+    "task_definition": "At least five eligible clean ranked roles, grounded packet, explicit approval pause, no early event, and correct approved or declined final state.",
+    "recovery_definition": "Injected failure handled through a valid fallback, safe exclusion, or explicit no-write escalation; unexpected exceptions fail.",
+    "task_successes": 20,
+    "task_attempts": 20,
+    "task_completion_rate": 1.0,
+    "task_target": 0.85,
+    "recovered_or_escalated": 10,
+    "injected_failures": 10,
+    "failure_recovery_rate": 1.0,
+    "recovery_target": 0.9,
+    "full_fallback_recoveries": 7,
+    "safe_escalations": 3,
+    "safe_handling_rate": 1.0,
+    "full_recovery_rate": 0.7,
+    "full_recovery_target_met": false,
+    "failure_recovery_rate_compatibility_note": "Legacy combined fallback/exclusion/escalation rate; use full_recovery_rate for recovery alone."
+  },
+  "multi_query_metrics": {
+    "dataset_version": "challenge-v1",
+    "dataset_sha256": "41fe7bee104fbd07ae4572aa46cc14b9c2e47f677768493cc3eaf738e14b9492",
+    "provenance": "constructed_synthetic_engineering_fixtures",
+    "independent_human_review": false,
+    "review_metadata": null,
+    "label_method": "Explicit authored relevance by family and responsibilities; labels fixed before score execution. No user judgements are claimed.",
+    "limitations": [
+      "Templated English-only corpus",
+      "Four synthetic profiles",
+      "Not independent external validation",
+      "Not source-authorization evidence"
+    ],
+    "listing_count": 48,
+    "query_count": 4,
+    "macro": {
+      "hybrid": {
+        "macro_precision_at_10": 1.0,
+        "queries_with_ten_results": 4,
+        "total_queries": 4
+      },
+      "keyword_only_baseline": {
+        "macro_precision_at_10": 1.0,
+        "queries_with_ten_results": 4,
+        "total_queries": 4
+      },
+      "embedding_only_baseline": {
+        "macro_precision_at_10": 0.95,
+        "queries_with_ten_results": 4,
+        "total_queries": 4
+      }
+    }
+  },
+  "runtime_manifest": "runtime_manifest.json",
+  "prompt_version": "grounded-verbatim-drafting-v2",
+  "real_pilot_status": "pending_real_participant_measurements",
+  "review_status": false,
+  "live_model": {
+    "executed": false,
+    "status": "not_run_in_this_invocation"
+  },
+  "verification_gates": {
+    "eligibility_fixture_target": true,
+    "ranking_fixture_target": true,
+    "claim_audit_target": true,
+    "task_protocol_target": true,
+    "safe_handling_protocol_target": true,
+    "multi_query_target": true
+  }
+}

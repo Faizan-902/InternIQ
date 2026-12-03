@@ -643,8 +643,8 @@ def verification_gates(summary, *, require_human_study=False):
         "claim_audit_target": summary["truthfulness_metrics"]["target_met"],
         "task_protocol_target": acceptance["task_attempts"] == 20
         and acceptance["task_completion_rate"] >= 0.85,
-        "failure_protocol_target": acceptance["injected_failures"] == 10
-        and acceptance["failure_recovery_rate"] >= 0.9,
+        "safe_handling_protocol_target": acceptance["injected_failures"] == 10
+        and acceptance["safe_handling_rate"] >= 0.9,
         "multi_query_target": all(
             method["macro_precision_at_10"] is not None
             and method["macro_precision_at_10"] >= 0.7
@@ -706,7 +706,8 @@ def render_report(summary, acceptance, queries, manifest):
         f"| Original fixture P@10 | >=0.70 | {r['hybrid']['relevant_count']}/{r['hybrid']['denominator']} ({r['hybrid']['precision_at_k']:.3f}) |",
         f"| Unsupported claims | 0 | {t['unsupported_claims_count']}/{t['total_claims_audited']} audited claims in {t['drafts_audited']} drafts |",
         f"| Scripted task completion | >=85% | {acceptance['task_successes']}/{acceptance['task_attempts']} ({acceptance['task_completion_rate']:.2%}) |",
-        f"| Failure recovery or safe escalation | >=90% | {acceptance['recovered_or_escalated']}/{acceptance['injected_failures']} ({acceptance['failure_recovery_rate']:.2%}) |",
+        f"| Safe handling (recovery or escalation) | Software gate >=90% | {acceptance['recovered_or_escalated']}/{acceptance['injected_failures']} ({acceptance['safe_handling_rate']:.2%}) |",
+        f"| Full fallback/exclusion recovery alone | Proposed >=90% | {acceptance['full_fallback_recoveries']}/{acceptance['injected_failures']} ({acceptance['full_recovery_rate']:.2%}); target met: {acceptance['full_recovery_target_met']} |",
         f"| Real shortlist time reduction | >=60% | {time_evidence} |",
         f"| Real satisfaction | >=4.0/5 | {satisfaction_evidence} |",
         "",

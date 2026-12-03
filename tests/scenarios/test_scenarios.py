@@ -283,13 +283,23 @@ def test_scenario_execution_budget_circuit_breaker():
         budget.record_replan()  # 4 -> trips circuit breaker
 
 
-def test_scenario_ssrf_and_unsafe_urls_rejected():
+def test_scenario_ssrf_and_unsafe_urls_rejected(monkeypatch):
     """
     Scenario 10 (Security & Failure Recovery):
     Malicious or internal URLs targeting private IPs, loopback, or cloud metadata endpoints
     are strictly rejected by SSRF defense before network egress.
     """
     from tools.fetchers.url_safety import validate_safe_url
+
+    # The HTTP path is synthetic; its DNS evidence must be deterministic offline.
+    import socket
+
+    def synthetic_dns(host, port, *args, **kwargs):
+        if host != 'boards.greenhouse.io':
+            raise socket.gaierror("Unexpected synthetic DNS target")
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))]
+
+    monkeypatch.setattr("tools.fetchers.url_safety.socket.getaddrinfo", synthetic_dns)
 
     # Cloud metadata endpoint (AWS / GCP / Azure)
     is_safe, reason = validate_safe_url("http://169.254.169.254/latest/meta-data/")

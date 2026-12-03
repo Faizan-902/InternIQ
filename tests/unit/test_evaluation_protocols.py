@@ -66,6 +66,9 @@ def test_real_graph_acceptance_protocol_has_exact_raw_denominators():
         for case in result["tasks"]
     )
     assert result["safe_escalations"] == 3
+    assert result["safe_handling_rate"] == 1
+    assert result["full_recovery_rate"] == .7
+    assert not result["full_recovery_target_met"]
 
 
 def test_human_evidence_gate_cannot_be_satisfied_by_synthetic_sessions():
@@ -80,6 +83,7 @@ def test_human_evidence_gate_cannot_be_satisfied_by_synthetic_sessions():
             "task_completion_rate": 1,
             "injected_failures": 10,
             "failure_recovery_rate": 1,
+            "safe_handling_rate": 1,
         },
         "multi_query_metrics": {"macro": {"hybrid": {"macro_precision_at_10": 1}}},
         "live_model": {"executed": False},

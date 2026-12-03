@@ -97,7 +97,7 @@ def fixture(mode="normal"):
             listing_id=f"fixture-{i}",
             source_id="fixture",
             source_record_id=str(i),
-            canonical_url=f"https://example.invalid/fixture/{i}",
+            canonical_url=f"https://example.com/fixture/{i}",
             title=role,
             organization=f"Fixture Employer {i}",
             description=f"Use {skills[0]} to build student-facing tools.",
@@ -182,7 +182,7 @@ def run_case(case_id, description, mode, db_path, *, failure=False):
     if mode in {"expired", "missing_deadline", "fee", "wrong_year", "gpa", "injection"}:
         changes = {
             "listing_id": "excluded",
-            "canonical_url": "https://example.invalid/excluded",
+            "canonical_url": "https://example.com/excluded",
         }
         changes.update(
             {
@@ -401,7 +401,7 @@ def run_acceptance(output_dir: Path | None = None):
     successes = sum(item["passed"] for item in tasks)
     recovered = sum(item["passed"] for item in failures)
     result = {
-        "protocol_version": "acceptance-v1",
+        "protocol_version": "acceptance-v2",
         "provenance": "synthetic_software_protocol_not_user_research",
         "reference_date": REFERENCE_DATE.isoformat(),
         "task_definition": "At least five eligible clean ranked roles, grounded packet, explicit approval pause, no early event, and correct approved or declined final state.",
@@ -423,6 +423,12 @@ def run_acceptance(output_dir: Path | None = None):
         "tasks": tasks,
         "failures": failures,
     }
+    result["safe_handling_rate"] = recovered / len(failures)
+    result["full_recovery_rate"] = result["full_fallback_recoveries"] / len(failures)
+    result["full_recovery_target_met"] = result["full_recovery_rate"] >= result["recovery_target"]
+    result["failure_recovery_rate_compatibility_note"] = (
+        "Legacy combined fallback/exclusion/escalation rate; use full_recovery_rate for recovery alone."
+    )
     if output_dir:
         import json
 
