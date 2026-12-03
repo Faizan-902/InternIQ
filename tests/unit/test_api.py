@@ -33,6 +33,45 @@ def test_api_health():
     assert client.get("/api/live").json() == {"status": "alive", "readiness_verified": False}
 
 
+def test_feedback_confirmation_ownership_export_and_deletion():
+    import backend.main as backend
+    from tools.schemas import Listing
+    owner = {"X-InternIQ-Workspace": "feedback-owner"}
+    other = {"X-InternIQ-Workspace": "feedback-other"}
+    listing = Listing(listing_id="feedback-role", source_id="csv", source_record_id="1",
+                      canonical_url="https://example.com/role", title="Python Intern",
+                      organization="Synthetic Employer", description="Synthetic test")
+    backend.tracker.save_opportunity(listing, workspace_id="feedback-owner")
+    payload = {"opportunityId": listing.listing_id, "label": "good_match", "reason": "skills", "confirmed": True}
+    assert client.post("/api/feedback", headers=owner, json={**payload, "confirmed": False}).status_code == 422
+    assert client.post("/api/feedback", headers=other, json=payload).status_code == 404
+    response = client.post("/api/feedback", headers=owner, json=payload)
+    assert response.status_code == 200
+    assert client.get("/api/feedback", headers=owner, params={"opportunity_id": listing.listing_id}).json() == response.json()
+    assert client.get("/api/feedback", headers=other, params={"opportunity_id": listing.listing_id}).status_code == 404
+    assert client.post("/api/feedback", headers=owner, json={**payload, "label": "system override"}).status_code == 422
+    assert client.post("/api/feedback", headers=owner, json={**payload, "reason": "x" * 501}).status_code == 422
+    assert len(backend.tracker.export_all_user_data("feedback-owner")["feedback"]) == 1
+    backend.tracker.delete_workspace_with_receipt("feedback-owner")
+    assert backend.tracker.get_feedback("feedback-owner") == []
+    assert backend.tracker.get_events(workspace_id="feedback-other") == []
+
+
+def test_feedback_shared_quota_does_not_write_after_limit():
+    import backend.main as backend
+    from tools.schemas import Listing
+    listing = Listing(listing_id="quota-role", source_id="csv", source_record_id="2",
+                      canonical_url="https://example.com/quota", title="Python Intern",
+                      organization="Synthetic Employer", description="Synthetic test")
+    backend.tracker.save_opportunity(listing, workspace_id="feedback-quota")
+    headers = {"X-InternIQ-Workspace": "feedback-quota"}
+    payload = {"opportunityId": listing.listing_id, "label": "irrelevant", "reason": None, "confirmed": True}
+    for _ in range(30):
+        assert client.post("/api/feedback", headers=headers, json=payload).status_code == 200
+    assert client.post("/api/feedback", headers=headers, json=payload).status_code == 429
+    assert len(backend.tracker.get_feedback("feedback-quota")) == 30
+
+
 def test_trusted_session_deadline_requires_auth_and_cannot_be_extended(monkeypatch):
     import time
     import backend.main as backend

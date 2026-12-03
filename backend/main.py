@@ -12,11 +12,11 @@ from threading import Lock
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 # Ensure repo root is on sys.path
@@ -206,9 +206,11 @@ class TrackerCreateRequest(BaseModel):
 
 
 class FeedbackCreateRequest(BaseModel):
-    opportunityId: str
-    label: str = Field(..., min_length=1, max_length=64)
+    model_config = ConfigDict(extra="forbid", strict=True)
+    opportunityId: str = Field(min_length=1, max_length=160)
+    label: Literal["good_match", "irrelevant", "poor_match"]
     reason: str | None = Field(None, max_length=500)
+    confirmed: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -715,10 +717,30 @@ async def record_tracker_event(payload: TrackerCreateRequest, request: Request):
 @app.post("/api/feedback", dependencies=[Depends(require_service_auth)])
 async def create_feedback(payload: FeedbackCreateRequest, request: Request):
     ws_id = extract_workspace_id(request)
+    if not payload.confirmed:
+        raise HTTPException(422, "Confirm your feedback before saving it")
+    if tracker.get_opportunity(payload.opportunityId, workspace_id=ws_id) is None:
+        raise HTTPException(404, "Opportunity is unavailable in this workspace")
+    from tools.quotas import RequestQuota
+    if not RequestQuota(tracker.backend).reserve(ws_id, "ranking_feedback", 30):
+        raise HTTPException(429, "Feedback limit reached. Try again later.")
     fb_id = tracker.save_feedback(
         payload.opportunityId, payload.label, payload.reason, workspace_id=ws_id
     )
-    return {"id": fb_id, "workspaceId": ws_id}
+    return {"id": fb_id, "opportunityId": payload.opportunityId, "label": payload.label,
+            "reason": payload.reason}
+
+
+@app.get("/api/feedback", dependencies=[Depends(require_service_auth)])
+async def latest_feedback(request: Request, opportunity_id: str = Query(min_length=1, max_length=160)):
+    ws_id = extract_workspace_id(request)
+    if tracker.get_opportunity(opportunity_id, workspace_id=ws_id) is None:
+        raise HTTPException(404, "Opportunity is unavailable in this workspace")
+    row = tracker.backend.fetchone(
+        "SELECT feedback_id, label, reason FROM feedback WHERE workspace_id=? AND opportunity_id=? "
+        "ORDER BY created_at DESC, feedback_id DESC LIMIT 1", (ws_id, opportunity_id))
+    return None if row is None else {"id": row["feedback_id"], "opportunityId": opportunity_id,
+                                    "label": row["label"], "reason": row["reason"]}
 
 
 @app.get("/api/workspace/export", dependencies=[Depends(require_service_auth)])

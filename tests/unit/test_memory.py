@@ -395,9 +395,24 @@ def test_memory_feedback_weight_adjustment_versioned(tmp_path):
     # Record feedback citing skills
     mem.record_feedback("opp_1", "good_match", "Candidate has strong matching skills")
     w_adj, v_adj = mem.compute_feedback_weights()
-    assert v_adj == "v1.0-feedback-1"
+    assert v_adj.startswith("ranker_v2-feedback-v2-1-")
     assert w_adj["skills"] > 0.35
     assert sum(w_adj.values()) == pytest.approx(1.0, abs=1e-3)
+
+
+def test_latest_feedback_replaces_prior_influence_and_versions_content(tmp_path):
+    mem = AgentMemoryManager(db_path=str(tmp_path / "latest-feedback.db"))
+    mem.record_feedback("role", "good_match", "skills")
+    once, first_version = mem.compute_feedback_weights()
+    mem.record_feedback("role", "good_match", "skills")
+    repeated, repeated_version = mem.compute_feedback_weights()
+    assert repeated == once
+    assert repeated_version == first_version
+    mem.record_feedback("role", "good_match", "domain")
+    corrected, corrected_version = mem.compute_feedback_weights()
+    assert corrected["skills"] < once["skills"]
+    assert corrected["semantic_fit"] > once["semantic_fit"]
+    assert corrected_version != first_version
 
 
 def test_faiss_backed_index_persistence_and_verified_deletion(tmp_path):
@@ -441,7 +456,7 @@ def test_memory_feedback_weights_isolated_across_workspaces(tmp_path):
     w_alpha, v_alpha = mem.compute_feedback_weights(workspace_id="ws_alpha")
     w_beta, v_beta = mem.compute_feedback_weights(workspace_id="ws_beta")
 
-    assert v_alpha == "v1.0-feedback-1"
+    assert v_alpha.startswith("ranker_v2-feedback-v2-1-")
     assert w_alpha["skills"] > 0.35
     assert v_beta == "v1.0-default"
     assert w_beta["skills"] == 0.35

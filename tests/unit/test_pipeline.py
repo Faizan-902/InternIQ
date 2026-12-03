@@ -391,5 +391,5 @@ def test_workflow_invokes_faiss_and_opted_in_feedback_weights(tmp_path):
         },
         {"configurable": {"thread_id": "thread-opted-weights"}},
     )
-    assert opted_res["ranking_weights_version"] == "v1.0-feedback-1"
+    assert opted_res["ranking_weights_version"].startswith("ranker_v2-feedback-v2-1-")
     assert opted_res["ranking_weights_used"]["skills"] > 0.35

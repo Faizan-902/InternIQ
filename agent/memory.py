@@ -842,6 +842,11 @@ class AgentMemoryManager:
         if not feedback_records:
             return weights, "v1.0-default"
 
+        # A correction replaces the earlier judgment for a role. Repeated clicks
+        # must not amplify one opportunity's influence on the student's weights.
+        latest = {record["opportunity_id"]: record for record in feedback_records}
+        feedback_records = [latest[key] for key in sorted(latest)]
+
         # Tally signals from student feedback
         skill_boost = 0.0
         semantic_boost = 0.0
@@ -867,7 +872,12 @@ class AgentMemoryManager:
         if total > 0:
             weights = {k: round(v / total, 4) for k, v in weights.items()}
 
-        version = f"v1.0-feedback-{len(feedback_records)}"
+        fingerprint = hashlib.sha256(json.dumps(
+            [{"opportunity_id": f["opportunity_id"], "label": f.get("label"),
+              "reason": f.get("reason")} for f in feedback_records],
+            sort_keys=True, separators=(",", ":"),
+        ).encode()).hexdigest()[:12]
+        version = f"ranker_v2-feedback-v2-{len(feedback_records)}-{fingerprint}"
         return weights, version
 
     # =========================================================================
