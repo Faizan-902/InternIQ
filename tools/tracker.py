@@ -989,49 +989,50 @@ class ApplicationTracker:
         ws = self._ws(workspace_id)
         from tools.workspace_lifecycle import close_workspace, finish_workspace_deletion
         close_workspace(self.backend, ws)
-        run_rows = self.backend.fetchall(
-            "SELECT run_id FROM runs WHERE workspace_id = ?",
-            (ws,),
+        # Count first, then enqueue writes together: interleaved SELECT/DELETE
+        # flushes the Neon HTTP transaction once per table. Closure above rejects
+        # late writes; the erasure batch remains workspace-scoped and atomic.
+        tables = (
+            "tracker_events", "profiles", "preferences", "opportunities", "runs",
+            "drafts", "approvals", "feedback", "audit_log",
+            "preparation_assessments", "preparation_sessions", "service_quotas",
+            "workflow_events", "workflow_jobs",
         )
-        run_ids = [r["run_id"] for r in run_rows]
-        for run_id in run_ids:
-            for thread_id in (run_id, f"{ws}:{run_id}"):
-                self.backend.execute("INSERT INTO revoked_checkpoint_threads VALUES(?) ON CONFLICT DO NOTHING", (thread_id,))
-        deleted_counts: dict[str, int] = {}
+        has_checkpoints = bool(self.backend.table_columns("lg_checkpoints"))
+        threads = (
+            "SELECT run_id FROM runs WHERE workspace_id = ? "
+            "UNION SELECT ? || ':' || run_id FROM runs WHERE workspace_id = ?"
+        )
+        thread_params = (ws, ws, ws)
+        counts_sql = " UNION ALL ".join(
+            f"SELECT '{table}' AS table_name, COUNT(*) AS total FROM {table} WHERE workspace_id = ?"
+            for table in tables
+        )
+        count_params = (ws,) * len(tables)
+        if has_checkpoints:
+            counts_sql += (
+                " UNION ALL SELECT 'langgraph_checkpoints' AS table_name, COUNT(*) AS total "
+                f"FROM lg_checkpoints WHERE thread_id IN ({threads})"
+            )
+            count_params += thread_params
+        deleted_counts = {
+            row["table_name"]: int(row["total"])
+            for row in self.backend.fetchall(counts_sql, count_params)
+        }
+        deleted_counts.setdefault("langgraph_checkpoints", 0)
 
         with self.backend.transaction() as conn:
-            for table, id_col in (
-                ("tracker_events", "event_id"),
-                ("profiles", "profile_id"),
-                ("preferences", "pref_key"),
-                ("opportunities", "opportunity_id"),
-                ("runs", "run_id"),
-                ("drafts", "draft_id"),
-                ("approvals", "approval_id"),
-                ("feedback", "feedback_id"),
-                ("audit_log", "audit_id"),
-                ("preparation_assessments", "assessment_id"),
-                ("preparation_sessions", "session_id"),
-                ("service_quotas", "purpose"),
-                ("workflow_events", "run_id"),
-                ("workflow_jobs", "run_id"),
-            ):
-                rows = conn.execute(f"SELECT {id_col} FROM {table} WHERE workspace_id = ?", (ws,)).fetchall()
-                deleted_counts[table] = len(rows)
+            conn.execute(
+                f"INSERT INTO revoked_checkpoint_threads (thread_id) {threads} ON CONFLICT DO NOTHING",
+                thread_params,
+            )
+            if has_checkpoints:
+                # Keep run identifiers until every related checkpoint table is
+                # erased; delete runs only in the table loop below.
+                for table in ("lg_checkpoints", "lg_checkpoint_blobs", "lg_checkpoint_writes"):
+                    conn.execute(f"DELETE FROM {table} WHERE thread_id IN ({threads})", thread_params)
+            for table in tables:
                 conn.execute(f"DELETE FROM {table} WHERE workspace_id = ?", (ws,))
-
-            # Clean durable LangGraph checkpoints for deleted runs if tables exist
-            ckpt_cols = self.backend.table_columns("lg_checkpoints")
-            checkpoints_deleted = 0
-            if ckpt_cols:
-                for rid in run_ids:
-                    rows = conn.execute(
-                        "SELECT checkpoint_id FROM lg_checkpoints WHERE thread_id IN (?,?)", (rid, f"{ws}:{rid}")
-                    ).fetchall()
-                    checkpoints_deleted += len(rows)
-                    for ck_table in ("lg_checkpoints", "lg_checkpoint_blobs", "lg_checkpoint_writes"):
-                        conn.execute(f"DELETE FROM {ck_table} WHERE thread_id IN (?,?)", (rid, f"{ws}:{rid}"))
-            deleted_counts["langgraph_checkpoints"] = checkpoints_deleted
 
         finish_workspace_deletion(self.backend, ws)
 

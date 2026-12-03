@@ -43,6 +43,9 @@ def main():
                "scope": "Actual production Vercel website, container API, daemon, Gemini and Neon; synthetic applicants and manually supplied test opportunities; no application submission",
                "checks": [], "cleanup": []}
     clients = []
+    # Recovery identifiers stay in ignored local storage, never public receipts.
+    owned_scope_file = ROOT / ".local-runtime" / ("acceptance-owned-" + uuid4().hex + ".json")
+    owned_scopes = []
     stage = "health"
     last_status = None
 
@@ -67,6 +70,10 @@ def main():
         token = next(iter(client.cookies.values()))
         owner = sha256(token.encode()).hexdigest()
         clients.append((client, owner))
+        owned_scopes.append({"owner": owner, "created_at": datetime.now(UTC).isoformat()})
+        owned_scope_file.parent.mkdir(parents=True, exist_ok=True)
+        owned_scope_file.write_text(json.dumps(owned_scopes))
+        owned_scope_file.chmod(0o600)
         return client, owner, response
 
     def stream_events(response):
@@ -220,16 +227,22 @@ def main():
         print("failed stage:", stage, "status:", last_status, flush=True)
     finally:
         for client, owner in clients:
+            cleanup_started = time.monotonic()
+            cleanup_status = None
             try:
                 response = request(client, "DELETE", "/api/workspace")
+                cleanup_status = response.status_code
                 count = database.fetchone("SELECT COUNT(*) AS count FROM interniq_workspaces WHERE session_hash=?", (owner,))
                 feedback_count = database.fetchone("SELECT COUNT(*) AS count FROM feedback WHERE workspace_id=?", (owner[:32],))
                 gone = response.status_code == 200 and int(count["count"]) == 0 and int(feedback_count["count"]) == 0
-                receipt["cleanup"].append({"deleted": gone})
+                receipt["cleanup"].append({"deleted": gone, "http_status": cleanup_status,
+                    "elapsed_seconds": round(time.monotonic() - cleanup_started, 3)})
                 if not gone:
                     receipt["status"] = "failed_cleanup"
-            except Exception:  # noqa: BLE001 - report incomplete cleanup without private parameters
-                receipt["cleanup"].append({"deleted": False})
+            except Exception as exc:  # noqa: BLE001 - no private parameters or response bodies
+                receipt["cleanup"].append({"deleted": False, "http_status": cleanup_status,
+                    "failure_kind": type(exc).__name__,
+                    "elapsed_seconds": round(time.monotonic() - cleanup_started, 3)})
                 receipt["status"] = "failed_cleanup"
             finally:
                 client.close()
