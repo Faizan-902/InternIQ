@@ -27,9 +27,13 @@ def candidate():
 
 
 @pytest.mark.parametrize(
-    "stipend,expected", [(None, "unknown"), (5000, "ineligible"), (10000, "eligible")]
+    "stipend,currency,expected", [
+        (None, "INR", "unknown"), (5000, "INR", "ineligible"),
+        (10000, "INR", "eligible"), (5000, "USD", "unknown"),
+        (20000, "USD", "unknown"),
+    ]
 )
-def test_explicit_hard_stipend_from_web(stipend, expected):
+def test_explicit_hard_stipend_from_web(stipend, currency, expected):
     profile = candidate()
     listing = Listing(
         listing_id="role",
@@ -41,6 +45,7 @@ def test_explicit_hard_stipend_from_web(stipend, expected):
         organization="Example",
         deadline="2090-01-01",
         stipend=stipend,
+        currency=currency,
     )
     preference = Preference(
         profile_id=profile.profile_id,

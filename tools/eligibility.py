@@ -211,6 +211,10 @@ def check_eligibility(
             reason = "Required minimum stipend cannot be verified from this listing"
             unknown_factors.append(reason)
             reasons.append(reason)
+        elif listing.currency.upper() != "INR":
+            reason = "Stated stipend currency cannot be compared with the monthly INR minimum without verified conversion and period evidence"
+            unknown_factors.append(reason)
+            reasons.append(reason)
         elif listing.stipend < preference.min_stipend:
             reason = "Stated stipend is below the confirmed hard minimum"
             disqualifiers.append(reason)
