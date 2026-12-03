@@ -138,23 +138,6 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
           {activeFilter === 'preferred' && ` Showing roles: ${targetRoles.join(', ')}.`}
         </p>
       )}
-      {portal && (
-        <details className="match-details">
-          <summary>Browse LinkedIn Jobs and Glassdoor</summary>
-          <p>Search on either job board, then bring the employer’s posting URL into InternIQ for eligibility and risk checks.</p>
-          <div className="portal-inline-actions">
-            <a className="text-action" href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener noreferrer">
-              LinkedIn Jobs <ArrowUpRight size={13} aria-hidden="true" />
-            </a>
-            <a className="text-action" href="https://www.glassdoor.com/" target="_blank" rel="noopener noreferrer">
-              Glassdoor <ArrowUpRight size={13} aria-hidden="true" />
-            </a>
-            <button className="text-action" type="button" onClick={() => setView('app-profile')}>
-              Import employer posting
-            </button>
-          </div>
-        </details>
-      )}
       <div className="discovery-list" aria-label="Internship listings" onMouseLeave={() => setPreviewOpportunity(null)}>
         {filtered.map((item) => (
           <button
