@@ -1,0 +1,16 @@
+{
+  "scope": "One empty synthetic workspace inserted already expired; no existing student row modified",
+  "seeded_at": "2026-12-03T09:50:09.088966+00:00",
+  "observed_deleted_at": "2026-12-03T09:53:43.024231+00:00",
+  "remaining_rows": 0,
+  "automatic_host_requests": [
+    {
+      "timestamp": "2026-12-03T09:50:20.303Z",
+      "deploymentId": "dpl_Crko5oSSt23scLwTUV72fezCwHQF",
+      "httpStatus": 200,
+      "requestPath": "/api/internal/retention",
+      "edgeNetworkRegion": "sin1"
+    }
+  ],
+  "attribution": "Persistent hosted maintenance, API or daemon sharing the quota; no automatic GitHub schedule event observed. Not a Vercel daily cron observation."
+}

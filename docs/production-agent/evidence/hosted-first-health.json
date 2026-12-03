@@ -1,0 +1,37 @@
+{
+  "status": "healthy",
+  "ready": true,
+  "readinessScope": "runtime_and_configuration",
+  "hostedModelAccessVerified": false,
+  "engine": "InternIQ Python LangGraph",
+  "backend": {
+    "status": "healthy",
+    "ready": true,
+    "runtime_mode": "production",
+    "timestamp": "2026-12-03T09:20:40.004279+00:00",
+    "database": "neon_postgres_ready",
+    "database_ok": true,
+    "agent_runtime": "langgraph_active",
+    "checkpointer": "postgres_durable",
+    "auth_configured": true,
+    "model_ready": true,
+    "readiness_scope": "runtime_and_configuration",
+    "hosted_model_access_verified": false,
+    "model_provider": {
+      "provider": "gemini",
+      "readiness_scope": "configuration_only",
+      "access_status": "not_probed",
+      "access_verified": false,
+      "mode": "hosted",
+      "ready": true,
+      "credentials_configured": true,
+      "model_configured": true,
+      "endpoint_host": "generativelanguage.googleapis.com",
+      "reason": null
+    },
+    "embedding_ready": true,
+    "inline_worker": false,
+    "worker_alive": true,
+    "shared_cache_backend": "postgres"
+  }
+}

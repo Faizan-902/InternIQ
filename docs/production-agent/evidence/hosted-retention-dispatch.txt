@@ -1,0 +1,57 @@
+purge-expired-workspaces	Set up job	﻿2026-12-03T09:38:43.0753368Z Current runner version: '2.338.2'
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0777260Z ##[group]Runner Image Provisioner
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0778155Z Hosted Compute Agent
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0778725Z Version: 20261111.635
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0779265Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0779921Z Build Date: 2026-11-11T01:49:01Z
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0780506Z Worker ID: {2975e170-3d28-4d1e-b89a-e6353619cff9}
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0781194Z Region: westus2
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0781674Z Cloud: Azure
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0782170Z ##[endgroup]
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0783525Z ##[group]Operating System
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0784079Z Ubuntu
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0784554Z 26.04.1
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0785109Z LTS
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0785562Z ##[endgroup]
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0786074Z ##[group]Runner Image
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0786618Z Image: ubuntu-26.04
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0787092Z Version: 20261122.9.1
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0788034Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0789522Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0790343Z ##[endgroup]
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0791382Z ##[group]GITHUB_TOKEN Permissions
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0793018Z Metadata: read
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0793738Z ##[endgroup]
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0795596Z Secret source: Actions
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0796467Z Cache mode: write
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.0797143Z Prepare workflow directory
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.1080312Z Prepare all required actions
+purge-expired-workspaces	Set up job	2026-12-03T09:38:43.1217103Z Complete job name: purge-expired-workspaces
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	﻿2026-12-03T09:38:43.2213600Z ##[group]Run if [ -z "$CRON_SECRET" ]; then
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2214736Z [36;1mif [ -z "$CRON_SECRET" ]; then[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2215633Z [36;1m  echo "CRON_SECRET secret is required." >&2[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2216653Z [36;1m  exit 1[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2217615Z [36;1mfi[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2218838Z [36;1mcode=$(curl -sS --connect-timeout 10 --max-time 90 -o /tmp/retention_response.json -w "%{http_code}" \[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2220518Z [36;1m  -H "Authorization: ***" \[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2221602Z [36;1m  "${INTERNIQ_FRONTEND_ORIGIN%/}/api/internal/retention")[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2222655Z [36;1mecho "HTTP status: $code"[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2223696Z [36;1mif [ "$code" -ne 200 ]; then[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2224559Z [36;1m  exit 1[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2225278Z [36;1mfi[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2225995Z [36;1mpython3 - <<'PY'[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2226727Z [36;1mimport json[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2227673Z [36;1mwith open('/tmp/retention_response.json') as response:[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2228801Z [36;1m    result = json.load(response)[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2230259Z [36;1mif result.get('failed') != 0 or not isinstance(result.get('deleted'), int) or result['deleted'] < 0:[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2231951Z [36;1m    raise SystemExit('Retention response did not confirm a complete purge pass.')[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2233699Z [36;1mprint('Retention pass completed; deleted count:', result['deleted'])[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2234814Z [36;1mPY[0m
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2652756Z shell: /usr/bin/bash -e {0}
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2653802Z env:
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2654788Z   CRON_SECRET: ***
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2655395Z   INTERNIQ_FRONTEND_ORIGIN: https://interniq-sigma.vercel.app
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:43.2656044Z ##[endgroup]
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:44.5149940Z HTTP status: 200
+purge-expired-workspaces	Trigger authenticated frontend retention cascade	2026-12-03T09:38:44.5278135Z Retention pass completed; deleted count: 0
+purge-expired-workspaces	Complete job	﻿2026-12-03T09:38:44.5439184Z Cleaning up orphan processes

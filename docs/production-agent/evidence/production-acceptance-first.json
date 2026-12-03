@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-12-03T09:23:02.536602+00:00",
+  "status": "failed",
+  "scope": "Actual production Vercel website, container API, daemon, Gemini and Neon; synthetic applicants and manually supplied test opportunities; no application submission",
+  "checks": [
+    "production_strict_readiness_observes_Neon_checkpoints_and_daemon",
+    "unauthenticated_retention_rejected",
+    "private_session_cookie_security_attributes",
+    "production_session_persisted_in_real_Neon",
+    "actual_Gemini_DOCX_extraction_requires_user_confirmation"
+  ],
+  "cleanup": [
+    {
+      "deleted": true
+    }
+  ],
+  "stage": "consented_extraction",
+  "http_status": 422,
+  "failure": "confirmed_synthetic_profile_and_sources_saved"
+}

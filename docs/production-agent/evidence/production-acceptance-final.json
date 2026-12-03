@@ -1,0 +1,31 @@
+{
+  "observed_at": "2026-12-03T09:52:15.216449+00:00",
+  "status": "failed",
+  "scope": "Actual production Vercel website, container API, daemon, Gemini and Neon; synthetic applicants and manually supplied test opportunities; no application submission",
+  "checks": [
+    "production_strict_readiness_observes_Neon_checkpoints_and_daemon",
+    "unauthenticated_retention_rejected",
+    "private_session_cookie_security_attributes",
+    "production_session_persisted_in_real_Neon",
+    "actual_Gemini_DOCX_extraction_requires_user_confirmation",
+    "confirmed_synthetic_profile_and_sources_saved",
+    "real_hosted_LangGraph_worker_reaches_human_review",
+    "real_Gemini_packet_without_deterministic_fallback",
+    "single_production_daemon_observed_before_restart"
+  ],
+  "cleanup": [
+    {
+      "deleted": true
+    }
+  ],
+  "generation": {
+    "backend": "model",
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "fallback": false,
+    "prompt_version": "grounded-verbatim-drafting-v2"
+  },
+  "stage": "worker_restart",
+  "http_status": 200,
+  "failure": "replacement_daemon_recovers_strict_readiness_after_real_SIGTERM"
+}

@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+import time
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from io import BytesIO
@@ -31,6 +33,7 @@ def main():
     parser.add_argument("--origin", default="https://interniq-sigma.vercel.app")
     parser.add_argument("--config", type=Path, default=ROOT / ".local-runtime/production-release.env")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--restart-worker", action="store_true", help="Restart the actual production daemon after durable human-review checkpoint")
     args = parser.parse_args()
     if args.origin != "https://interniq-sigma.vercel.app":
         raise SystemExit("This acceptance is scoped to the approved InternIQ production origin")
@@ -133,6 +136,25 @@ def main():
         check(metadata.get("backend") == "model" and metadata.get("provider") == "gemini" and metadata.get("fallback") is False,
               "real_Gemini_packet_without_deterministic_fallback")
         receipt["generation"] = {key: metadata.get(key) for key in ["backend", "provider", "model", "fallback", "prompt_version"]}
+        if args.restart_worker:
+            stage = "worker_restart"
+            command = ["vercel", "daemons", "instances", "list", "workflow-worker", "--json", "--scope", "faizans-projects-786"]
+            before = json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)["instances"]
+            check(len(before) == 1 and before[0]["alive"], "single_production_daemon_observed_before_restart")
+            old_id = before[0]["id"]
+            subprocess.run(["vercel", "daemons", "instances", "restart", old_id, "--json", "--scope", "faizans-projects-786"], capture_output=True, text=True, check=True)
+            recovered = False
+            for _ in range(36):
+                time.sleep(5)
+                with httpx.Client(base_url=args.origin, trust_env=False, timeout=40) as probe:
+                    status = probe.get("/api/health")
+                    healthy = status.status_code == 200 and status.json().get("ready") is True
+                current = json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)["instances"]
+                if healthy and len(current) == 1 and current[0]["alive"] and current[0]["id"] != old_id:
+                    recovered = True
+                    receipt["worker_restart"] = {"old_instance": old_id, "new_instance": current[0]["id"], "image": current[0]["image"], "scope": "SIGTERM and replacement after durable human-review checkpoint; not an in-flight node crash"}
+                    break
+            check(recovered, "replacement_daemon_recovers_strict_readiness_after_real_SIGTERM")
         stage = "edited_claim_audit"
 
         def edit(text):
