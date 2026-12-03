@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
+import { matchesTargetRole } from '../../lib/roleMatch';
 import { runDiscovery } from '../../lib/api/discovery';
 import { useAppStore } from '../../store/useAppStore';
 
 const filters = [
-  ['all', 'All sources'],
+  ['preferred', 'Target roles'],
+  ['all', 'All listings'],
   ['eligible', 'Eligible only'],
   ['location', 'Remote / Bengaluru'],
   ['scam', 'Scam flagged'],
@@ -13,6 +15,7 @@ const filters = [
 export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const {
     opportunities,
+    profile,
     setOpportunities,
     selectedOpportunity,
     selectOpportunity,
@@ -36,7 +39,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
       if (!res.ok) throw new Error('Live refresh failed.');
       const items = (await res.json()) as typeof opportunities;
       setOpportunities(items);
-      setRefreshNote(`Refreshed ${items.length} live openings at ${new Date().toLocaleTimeString()}.`);
+      setRefreshNote(`Checked live sources at ${new Date().toLocaleTimeString()}.`);
     } catch (err) {
       setRefreshNote((err as Error).message);
     } finally {
@@ -46,14 +49,17 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
   const [filter, setFilter] = useState<(typeof filters)[number][0] | null>(null);
   const [query, setQuery] = useState('');
   const [showSearch, setShowSearch] = useState(portal);
+  const targetRoles = profile.rolesPreference;
+  const activeFilter = (filter === 'preferred' && !targetRoles.length ? null : filter) ?? (portal && targetRoles.length ? 'preferred' : 'all');
   const selected = selectedOpportunity;
   const collection = opportunities;
   const searchTerm = query.trim().toLowerCase();
   const filtered = collection.filter((item) => {
     if (searchTerm && !`${item.company} ${item.role} ${item.location}`.toLowerCase().includes(searchTerm)) return false;
-    if (filter === 'eligible') return item.eligible === 'ELIGIBLE' && !item.scamSignal;
-    if (filter === 'location') return /bengaluru|bangalore|remote/i.test(item.location);
-    if (filter === 'scam') return item.scamSignal;
+    if (activeFilter === 'preferred') return !item.scamSignal && item.eligible !== 'INELIGIBLE' && matchesTargetRole(item.role, targetRoles);
+    if (activeFilter === 'eligible') return item.eligible === 'ELIGIBLE' && !item.scamSignal;
+    if (activeFilter === 'location') return /bengaluru|bangalore|remote/i.test(item.location);
+    if (activeFilter === 'scam') return item.scamSignal;
     return true;
   });
 
@@ -85,12 +91,12 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
         >
           <Search aria-hidden="true" />
         </button>
-        {filters.slice(0, portal ? 4 : 3).map(([value, label]) => (
+        {filters.filter(([value]) => value === 'preferred' ? portal && targetRoles.length > 0 : portal || value !== 'scam').map(([value, label]) => (
           <button
             key={value}
             type="button"
-            aria-pressed={(filter ?? 'all') === value}
-            className={value === (filter ?? 'all') ? 'filter-highlight' : undefined}
+            aria-pressed={activeFilter === value}
+            className={value === activeFilter ? 'filter-highlight' : undefined}
             onClick={() => {
               setPreviewOpportunity(null);
               setFilter(value);
@@ -111,6 +117,12 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
             setQuery(event.target.value);
           }}
         />
+      )}
+      {portal && (
+        <p className="match-note">
+          Searches configured employer feeds and your imports.
+          {activeFilter === 'preferred' && ` Showing roles: ${targetRoles.join(', ')}.`}
+        </p>
       )}
       <div className="discovery-list" aria-label="Internship listings" onMouseLeave={() => setPreviewOpportunity(null)}>
         {filtered.map((item) => (
@@ -148,7 +160,9 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
         ))}
         {!filtered.length && (
           <p className="listing-empty">
-            {collection.length ? 'No listings match this filter.' : 'Open Profile and run discovery to see your matches.'}
+            {activeFilter === 'preferred' && !searchTerm && collection.length
+              ? 'No openings from the available sources match your target roles. Browse All listings or update your target roles in Profile.'
+              : collection.length ? 'No listings match this filter.' : 'Open Profile and run discovery to see your matches.'}
           </p>
         )}
       </div>

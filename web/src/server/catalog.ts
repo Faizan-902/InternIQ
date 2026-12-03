@@ -1,3 +1,4 @@
+import { matchesTargetRole } from '../lib/roleMatch';
 import {
   fetchArbeitnowInternships,
   fetchGreenhouseBoard,
@@ -49,18 +50,9 @@ async function runBounded<T>(tasks: (() => Promise<T>)[], limit: number): Promis
 function relevancePriority(listing: ListingSource, profile?: StudentProfile): number {
   if (!profile) return 0;
   let score = 0;
-  const text = `${listing.role} ${listing.description}`.toLowerCase();
   const loc = listing.location.toLowerCase();
 
-  for (const role of profile.rolesPreference) {
-    if (role && text.includes(role.toLowerCase().replace(/\s*intern\b/i, '').trim())) score += 4;
-  }
-  if (profile.naturalLanguageGoal) {
-    const terms = profile.naturalLanguageGoal.toLowerCase().split(/\W+/).filter((t) => t.length > 2);
-    for (const t of terms.slice(0, 10)) {
-      if (text.includes(t) || loc.includes(t)) score += 2;
-    }
-  }
+  if (matchesTargetRole(listing.role, profile.rolesPreference)) score += 100;
   for (const skill of profile.skills.slice(0, 15)) {
     if (listing.requiredSkills.some((rs) => rs.toLowerCase() === skill.toLowerCase())) score += 2;
   }
