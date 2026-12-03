@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, model_validator
 from agent.checkpointer import HybridSqliteCheckpointer
 from agent.memory import AgentMemoryManager
 from agent.pipeline import build_application_graph
+from agent.limits import ExecutionBudget
 from agent.verifier import ClaimVerifier
 from tools.packet import build_application_packet
 from tools.packet_identity import packet_fingerprint
@@ -173,7 +174,8 @@ class WorkflowService:
                     status="running",
                 )
             self.jobs.create(run_id, workspace_id, payload.profile.profile_id, thread_id,
-                jsonable_encoder({"run_id": run_id, "workspace_id": workspace_id, **payload.model_dump()}))
+                jsonable_encoder({"run_id": run_id, "workspace_id": workspace_id, **payload.model_dump(),
+                    "budget": ExecutionBudget(timeout_seconds=90, max_candidate_batch=134).model_dump()}))
             self.ensure_worker()
             return self.stream(run_id)
 
