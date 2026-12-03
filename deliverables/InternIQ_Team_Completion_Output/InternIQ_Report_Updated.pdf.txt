@@ -186,7 +186,7 @@ TEST SET COVERAGE & EVALUATION METRICS
 5. Test Set Coverage (Standard, Edge, Adversarial & Injected Failure Scenarios)
 Validation combines exhaustive unit/scenario test suites across Python and Next.js with reproducible evaluation corpora:
 Full Python Regression Suite (
- tests across 
+ tests across
 ): Covers multi-format PDF/DOCX/text parsing, experience parity &
 scanned-PDF OCR error handling ( test_parser.py , test_resume_intelligence.py ), SSRF & custom Greenhouse two-way
 domain verification + aggregator redirect blocking ( test_source_freshness.py , test_job_search.py , test_fetchers.py ), 3-
@@ -207,14 +207,14 @@ expiry during approval pause.
 6. Evaluation Metrics & Verified Software Results
 Metric / Suite
 Target
-Observed Result (Executed 
+Observed Result (Executed
 )
 Provenance / Boundary Note
 Python & Next.js Suites
 100% pass
- / 
- Python; 
- / 
+ /
+ Python;
+ /
  Web unit + typecheck
 + lint + build
 Post-final-edit local execution across all
@@ -296,7 +296,7 @@ InternIQ / Team HumanBot / 3 December 2026                                      
 
 INTERNIQ TECHNICAL REPORT
 TEAM CONTRIBUTIONS, AI DISCLOSURES & OPEN BOUNDARIES
-7. 
+7.
 Team Member
 & Role
 Implemented Subsystems & Modules
@@ -313,7 +313,7 @@ multi-provider LLM & prep contracts ( P01 , P06 ), LLM planner ( P03 ), ATS matr
 shared ops queue ( P07 ), Neon migrations ( R02 ), scope architecture ( R05 ).
 End-to-end portal graph
 pause/resume across
-restarts, Next.js build & 
+restarts, Next.js build &
 unit tests, hosted AI/prep
 contract tests, Neon
 migration scripts.
@@ -348,7 +348,7 @@ Harness
 ), scam detector
 ( tools/scam_check.py ), skill-evidence weighting & hybrid ranker v2 (
 ,
-FK-01 ), ClaimVerifier 
+FK-01 ), ClaimVerifier
  ( agent/verifier.py ), synthetic
 acceptance & fault-injection harness ( eval/acceptance.py , FK-02 ), Ollama live adapter
 integration ( FK-03 ), MiniLM reproducibility manifests & multi-query harness

@@ -2,9 +2,9 @@ PROJECT PRESENTATION • RECONCILED RELEASE
 InternIQ
 InternIQ: Agentic AI Internship Discovery, Eligibility Verification &
 Application Assistant
- / 
+ /
 Python Unit & Scenario Tests
- / 
+ /
 Next.js 15 Unit Tests + Build
 42 / 42
 Eligibility Fixture Accuracy
@@ -119,7 +119,7 @@ Discovery & Links
 Greenhouse & Lever read-only APIs + CSV/URL, SSRF DNS pinning, two-way
 ?gh_jid= domain binding, live Vercel ATS check
 Adzuna pending credentials; Remotive held disabled until operator backlink
-sign-off; 
+sign-off;
 Preparation Assistant
 ( P06 )
 Private consent-gated 3Q plan & rubric excerpt scoring, PII minimization,
@@ -147,12 +147,12 @@ Observed Result
 Python Regression
 Suite
 100% pass
- / 
+ /
  PASSED (
 )
 Next.js Unit + Build
 100% pass
- / 
+ /
  PASSED; tsc/lint/build clean
 Eligibility
 Classification
@@ -219,7 +219,7 @@ connectors + Remotive/Adzuna governance ( P02 )
 SSRF firewall, aggregator-to-original resolution &
 two-way custom Greenhouse binding ( R01 )
 DPDP deletion cascades, live Neon verification,
-retention workflow ( R02 ) & 
+retention workflow ( R02 ) &
 ( R05 )
 Mohd Faizan Khan
 Eligibility, Verification & Eval
