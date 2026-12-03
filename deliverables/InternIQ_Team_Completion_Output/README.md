@@ -1,6 +1,6 @@
 # InternIQ report and presentation
 
-Rebuilt on 3 December 2026 from preserved original PDF assets. The current software has 568 Python tests and 70 web unit tests passing. The current bounded-fallback runtime passed all 17 hosted checks against Vercel, Gemini and Neon; both synthetic workspaces were deleted. The alternate model was verified separately and its invocation is not inferred from that receipt. The live actual-resume verification returned 73 postings including public keyword search through Himalayas and nine skills-based candidates with eligibility reasons. Hosted runs use a 90-second execution budget; local unit defaults remain 30 seconds.
+Rebuilt on 3 December 2026 from preserved original PDF assets. The current software has 572 Python tests and 76 web unit tests passing. The current feedback backend passed all 22 hosted checks against Vercel, Gemini and Neon; both synthetic workspaces were deleted. The alternate model was verified separately and its invocation is not inferred from that receipt. The live actual-resume verification returned 73 postings including public keyword search through Himalayas and nine skills-based candidates with eligibility reasons. Hosted runs use a 90-second execution budget; local unit defaults remain 30 seconds.
 
 The editable source is build_documents.py together with verification.json. The HTML exports contain editable text. Run the builder with PyMuPDF, then render and inspect every page. Original PDF assets remain in assets/.
 

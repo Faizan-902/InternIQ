@@ -68,7 +68,6 @@ Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan | Instructors: V
 Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has
 not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:
 InternIQ / Team HumanBot / 3 December 2026                                      1 / 5
-
 INTERNIQ TECHNICAL REPORT
 GUARDRAILS, EDGE CASES, EXCEPTIONS & FAILURE HANDLING
 3. Guardrails, Edge Cases, Exceptions & Failure Handling
@@ -183,7 +182,6 @@ remains unverified.
 Live agent: 73 postings from ten boards and keyword
 search; nine skill candidates with eligibility review.
 InternIQ / Team HumanBot / 3 December 2026                                      2 / 5
-
 INTERNIQ TECHNICAL REPORT
 TEST SET COVERAGE & EVALUATION METRICS
 5. Test Set Coverage (Standard, Edge, Adversarial & Injected Failure Scenarios)
@@ -278,12 +276,12 @@ Satisfaction
 Pending Real Study (R04)
 Requires 5–10 consenting students +
 independent reviewers
-568
-568
-568
-70
-70
-70
+572
+572
+572
+76
+76
+76
 2026-12-03
 current modules
 Factual Claim
@@ -295,7 +293,6 @@ alone: 70%, target not met.
 Evidence boundary: Earlier hosted acceptance passed 17 checks using synthetic applicants and manual test opportunities. This verifies the
 integration, not real student benefit. Earlier Ollama receipts remain historical.
 InternIQ / Team HumanBot / 3 December 2026                                      3 / 5
-
 INTERNIQ TECHNICAL REPORT
 TEAM CONTRIBUTIONS, AI DISCLOSURES & OPEN BOUNDARIES
 7.
@@ -388,15 +385,15 @@ proof, .github/workflows/retention.yml , built route
 test
 Local/Neon checkpoint adapters
 Himalayas query search enabled; collecting
-70
+76
 tools/eligibility.py
 tools/ranker.py
 factual claim audit gate
 Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and
 preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.
-Current verification: 568 Python tests and 70 frontend tests pass. Earlier hosted acceptance passed 17 checks with synthetic workspaces,
-including claim blocking, approval, isolation, preparation and deletion. Later provider failures remain recorded. Participant outcomes remain
-unmeasured.
+Current verification: 572 Python tests and 76 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic
+workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes
+remain unmeasured.
 AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support
 software claims. Individual contributions and each member's full AI-use disclosure require team confirmation.
 Team Responsibilities and Verification Ownership
@@ -405,7 +402,6 @@ Runtime secrets are configured. Manual retention and persistent
 maintenance passed; automatic daily scheduler events remain
 unobserved. Monitor Vercel quotas and transient provider failures.
 InternIQ / Team HumanBot / 3 December 2026                                      4 / 5
-
 Veriﬁcation record and references
 InternIQ, Team HumanBot
 Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
@@ -414,10 +410,10 @@ Computer Science & Engineering
 Agentic AI (AI-IA), academic year 2026
 Instructors: Venkata Gopal E and Mahfooz Ali
 Scope of this revision, 3 December 2026
-Runtime revision 1d760c8 (bounded model-fallback revision) is deployed on Vercel production. Documentation and evidence
-are updated separately. The originals remain unchanged. 568 Python tests, 70 frontend tests and 27 combined checks passed.
-TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are
-historical evidence.
+Runtime revision 0749bed (owned-feedback integration revision) is deployed on Vercel production. Documentation and
+evidence are updated separately. The originals remain unchanged. 572 Python tests, 76 frontend tests and 27 combined
+checks passed. TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency
+audits are historical evidence.
 Linux packaging: Historical Linux CPU-image checks remain archived. Current source tests were executed on Python 3.11
 macOS. Vercel builds the AMD64 service image during deployment.
 Evidence and boundaries
@@ -434,8 +430,9 @@ keyword search with country, timezone, internship, quota and expiry controls. Ap
 visibly attributed.
 Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish
 employer legitimacy or domain ownership. HTTPS transport validates every DNS answer, pins connections and revalidates
-redirects within time and size bounds. Human approval remains mandatory. Shared SQL blocks closed-workspace access;
-separate-host vector erasure uses bounded periodic sweeps.
+redirects within time and size bounds. Private feedback supports opt-in, uncalibrated weight adjustment. Human approval
+remains mandatory. Shared SQL blocks closed-workspace access; separate-host vector erasure uses bounded periodic
+sweeps.
 Evaluation and proposed targets
 The refreshed authored-ﬁxture evaluation records 42/42 eligibility cases, 0/100 unsupported claims, 20/20 scripted tasks and 7
 recoveries plus 3 safe escalations across 10 failures. Four-query macro P@10 is 1.00 for hybrid, 1.00 for keyword rules and

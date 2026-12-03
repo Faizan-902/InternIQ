@@ -4,11 +4,13 @@ Live portal: https://interniq-sigma.vercel.app. The deployed design uses the pri
 
 ## Verified software and live search
 
-- Current source: 568 Python tests pass on Python 3.11.15 macOS. The latest frontend verification passed 70 tests, typecheck, lint and build. Earlier Linux image tests remain historical packaging evidence.
+- Current source: 572 Python tests pass on Python 3.11.15 macOS. The latest frontend verification passed 76 tests, typecheck, lint and build. Earlier Linux image tests remain historical packaging evidence.
 - A browser run on the deployed website uploaded the supplied résumé, extracted graduation year 2029 from its education table, confirmed the profile and retrieved 73 live postings. Nine skills-based candidates had explicit eligibility review reasons; these are not nine verified eligible opportunities.
 - Discovery reads four configured Greenhouse and six Lever employer boards plus authorized Himalayas keyword search. Country, internship, expiry, rate and quota filters apply. Apply URLs are preserved and attribution is visible. Adzuna is disabled because no authorized account is available. No LinkedIn or Glassdoor connector is enabled.
-- The current runtime revision `1d760c8` passed all 17 hosted acceptance checks with disposable synthetic workspaces: Gemini generation, unsupported edited-claim blocking, explicit approval, duplicate rejection, tracker persistence, isolation, preparation, retention and cleanup. Both test workspaces were deleted successfully. Earlier provider failures remain recorded; this successful run does not establish sustained availability.
+- The current runtime revision `0749bed` passed all 22 hosted acceptance checks with disposable synthetic workspaces: Gemini generation, unsupported edited-claim blocking, explicit approval, duplicate rejection, tracker persistence, isolation, preparation, retention and cleanup. Both test workspaces were deleted successfully. Earlier provider failures remain recorded; this successful run does not establish sustained availability.
 - Real structured-output requests passed on Gemini 2.5 Flash and 3.5 Flash-Lite. The configurable fallback uses the second model only for transient HTTP failures within the existing two-attempt limit. Metadata records the actual model. Production forbids silent deterministic generation. A passing component request is not sustained service reliability evidence.
+
+Private match feedback is available through discovery details. It is scoped to the cookie owner and owned discovery checkpoint before packet approval. The Profile opt-in enables bounded heuristic adjustment for eligible-result ranking. Repeated assessments use the latest signal per role; the provenance is content-versioned. Feedback is included in export, expiry and deletion. See [feedback contracts](FEEDBACK_SPEC.md).
 
 ## Operating limits
 

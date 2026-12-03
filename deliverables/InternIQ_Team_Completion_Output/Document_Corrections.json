@@ -3,12 +3,12 @@
     {
       "file": "InternIQ_Report_Updated.pdf",
       "pages": 5,
-      "sha256": "7c26ab820a567ed43f6b20ba59e7b6fcbfce6136b124a726d289389522882e90"
+      "sha256": "f1333e656fc29b4e9abe614f1359c5e8e9baa6a300469c84ced7fbf9ba367b5d"
     },
     {
       "file": "InternIQ_Presentation_Updated.pdf",
       "pages": 8,
-      "sha256": "7c91d4211be7883ee1e1590fb5fe0da92e0bdabfb786d8dfce9b2f25e7c6f5c3"
+      "sha256": "c38c2b09b730a5a3382608fd154564322bdf3b1a50d803d71aa52775c21bfd36"
     }
   ],
   "edits": [
@@ -65,32 +65,32 @@
     {
       "page": 3,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 3,
@@ -120,17 +120,17 @@
     {
       "page": 4,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 4,
@@ -161,7 +161,7 @@
     },
     {
       "page": 4,
-      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 568 Python tests and 70 frontend tests pass. Earlier hosted acceptance passed 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Later provider failures remain recorded. Participant outcomes remain unmeasured."
+      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 572 Python tests and 76 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes remain unmeasured."
     },
     {
       "page": 4,
@@ -234,22 +234,22 @@
     {
       "page": 1,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 1,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 1,
@@ -284,7 +284,7 @@
     {
       "page": 4,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 4,
@@ -294,22 +294,22 @@
     {
       "page": 5,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 5,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 5,
@@ -339,12 +339,12 @@
     {
       "page": 8,
       "old": "490",
-      "new": "568"
+      "new": "572"
     },
     {
       "page": 8,
       "old": "54",
-      "new": "70"
+      "new": "76"
     },
     {
       "page": 8,
@@ -421,11 +421,11 @@
     },
     {
       "page": 8,
-      "replacement_block": "568 Python + 70 frontend tests pass. Runtime is deployed on Vercel."
+      "replacement_block": "572 Python + 76 frontend tests pass. Runtime is deployed on Vercel."
     },
     {
       "page": 8,
-      "replacement_block": "17 hosted checks pass. Applications stay manual. Participant research remains pending."
+      "replacement_block": "22 hosted checks pass. Applications stay manual. Participant research remains pending."
     },
     {
       "page": 6,

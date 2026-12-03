@@ -26,3 +26,7 @@ Unresolved: real student timings, independently reviewed relevance labels, indiv
 Final rendering correction: independent embedded overlay font resources were registered at page level after Poppler exposed invisible added source-status text and footer text. All five report pages and eight slides were re-rendered and visually reviewed. Orphan disclosure bullets were removed. Original assets match the repository HEAD byte-for-byte.
 
 Final runtime verification: revision `1d760c8` passed 17 hosted checks; both synthetic workspaces were deleted. Earlier provider-failure receipts remain recorded. The alternate model passed separate live structured drafting and planner function-call checks; no claim is made that the hosted receipt used the alternate.
+
+Feedback-release refresh: 572 Python tests and 76 frontend tests pass; the backend passed 22 hosted checks with synthetic workspaces. Optional private feedback, explicit weight-adjustment opt-in, export/deletion and source-owned checkpoint checks are implemented. Saved-result restoration and a bounded thirty-second deletion transport allowance address browser findings. The report and all slides were rebuilt and visually inspected; no participant measurements or independent labels were created.
+
+Persistence metadata correction: work mode, availability, posting/check times and stipend metadata now survive the saved-result schema, preserving remote-India résumé matching after reload. Dark-action hover contrast and narrow-panel source-identifier wrapping were corrected after visual review.

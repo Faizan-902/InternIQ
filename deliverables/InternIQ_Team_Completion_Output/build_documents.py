@@ -80,7 +80,7 @@ def correct(asset, output, deck=False):
         block(doc[0], (34.5, 178.3, 563, 213),
             "Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:", 8.4)
         block(doc[3], (44.7, 344.8, 575, 426),
-            f"Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: {DATA['python_passed']} Python tests and {DATA['web_passed']} frontend tests pass. Earlier hosted acceptance passed 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Later provider failures remain recorded. Participant outcomes remain unmeasured.", 8.3)
+            f"Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: {DATA['python_passed']} Python tests and {DATA['web_passed']} frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes remain unmeasured.", 8.3)
         block(doc[3], (44.7, 429.5, 575, 464),
             "AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support software claims. Individual contributions and each member's full AI-use disclosure require team confirmation.", 8.2)
         # Remove orphan bullet markers beside the replaced disclosure paragraphs.
@@ -106,7 +106,7 @@ def correct(asset, output, deck=False):
         S-VYASA University x Newton School of Technology<br>Computer Science &amp; Engineering<br>
         Agentic AI (AI-IA), academic year 2026<br>Instructors: Venkata Gopal E and Mahfooz Ali</p>
         <h2>Scope of this revision, 3 December 2026</h2>
-        <p>Runtime revision <b>1d760c8</b> (bounded model-fallback revision) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
+        <p>Runtime revision <b>0749bed</b> (owned-feedback integration revision) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
         {DATA['python_passed']} Python tests, {DATA['web_passed']} frontend tests and {DATA['combined_passed']} combined checks passed.
         TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are historical evidence.</p>
         <p><b>Linux packaging:</b> {linux}</p>
@@ -114,7 +114,7 @@ def correct(asset, output, deck=False):
         <p>Historical operational checks used actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A separate actual Gemini-backed combined run passed 28 checks. Browser review covered profile confirmation, claim edits, approval, preparation and reload; keyboard and responsive checks passed. Earlier hosted acceptance passed 17 checks against real Vercel, Gemini and Neon; release-specific checks are recorded separately. Automatic hosted maintenance deleted an expired synthetic workspace. Daily scheduler events have not yet been observed.</p>
         <p>Two real goal-specific Gemini search graphs used configured Greenhouse and Lever feeds, including one bounded re-plan. A later actual-resume run retrieved 73 postings across ten employer boards and Himalayas search, and displayed nine skills-based candidates with eligibility reasons. The parser extracted graduation year 2029 from the education table. No live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled. Himalayas adds public keyword search with country, timezone, internship, quota and expiry controls. Apply URLs are preserved and Himalayas is visibly attributed.</p>
         <p>Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish employer legitimacy or domain ownership.
-        HTTPS transport validates every DNS answer, pins connections and revalidates redirects within time and size bounds. Human approval remains mandatory. Shared SQL blocks closed-workspace access; separate-host vector erasure uses bounded periodic sweeps.</p>
+        HTTPS transport validates every DNS answer, pins connections and revalidates redirects within time and size bounds. Private feedback supports opt-in, uncalibrated weight adjustment. Human approval remains mandatory. Shared SQL blocks closed-workspace access; separate-host vector erasure uses bounded periodic sweeps.</p>
         <h2>Evaluation and proposed targets</h2>
         <p>The refreshed authored-fixture evaluation records 42/42 eligibility cases, 0/100 unsupported claims, 20/20 scripted tasks and 7 recoveries plus 3 safe escalations across 10 failures.
         Four-query macro P@10 is 1.00 for hybrid, 1.00 for keyword rules and 0.95 for embeddings alone.
@@ -169,7 +169,7 @@ def correct(asset, output, deck=False):
         replace(doc[4], "Live Neon Privacy", "Earlier Neon")
         block(doc[2], (55.5, 422, 313, 461), "Authorized redirects yield candidate URLs. Exact ATS links can corroborate a posting; employer identity remains unverified.", 9.4)
         block(doc[7], (132, 307, 366, 338), f"{DATA['python_passed']} Python + {DATA['web_passed']} frontend tests pass. Runtime is deployed on Vercel.", 10)
-        block(doc[7], (621, 307, 853, 338), "17 hosted checks pass. Applications stay manual. Participant research remains pending.", 10)
+        block(doc[7], (621, 307, 853, 338), "22 hosted checks pass. Applications stay manual. Participant research remains pending.", 10)
         replace(doc[5], "5. RECONCILED TEAM CONTRIBUTIONS", "5. TEAM RESPONSIBILITIES")
         replace(doc[4], "Zero-Hallucination", "Claim Grounding")
         replace(doc[2], "domain verification", "posting corroboration")

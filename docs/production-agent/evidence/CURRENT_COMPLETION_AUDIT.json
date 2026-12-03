@@ -1,8 +1,8 @@
 {
   "date": "2026-12-03",
-  "runtime_commit": "1d760c8",
-  "python_tests_passed": 568,
-  "web_tests_passed": 70,
+  "runtime_commit": "0749bed",
+  "python_tests_passed": 572,
+  "web_tests_passed": 75,
   "live_search": {
     "retrieved": 73,
     "skills_candidates": 9,
@@ -23,6 +23,13 @@
     ],
     "current_release": {
       "status": "passed",
+      "checks": 22,
+      "cleanup_workspaces": 2,
+      "receipt": "production-acceptance-ranking-feedback.json",
+      "runtime_commit": "0749bed"
+    },
+    "previous_release": {
+      "status": "passed",
       "checks": 17,
       "cleanup_workspaces": 2,
       "receipt": "production-acceptance-model-fallback.json"
@@ -37,7 +44,7 @@
     "Automatic daily scheduler observation and sustained hosting/provider reliability"
   ],
   "deployment": {
-    "id": "dpl_HQzc5UVBXogWCfpi4G7LufyX9gpD",
+    "id": "dpl_4nKwiYp2Q987fyV3mY5MKJFV8Yrs",
     "state": "READY",
     "production_url": "https://interniq-sigma.vercel.app"
   },
@@ -52,7 +59,7 @@
     ]
   },
   "fixture_evaluation": {
-    "path": "eval/results/final_integration_2026_12_03",
+    "path": "eval/results/feedback_release_2026_12_03",
     "reference_date": "2026-11-15",
     "task_successes": 20,
     "task_attempts": 20,
@@ -73,5 +80,16 @@
     "pilot": "rejected: Missing discipline for P01",
     "relevance": "rejected: Two distinct reviewer identifiers are required",
     "observations_created": false
-  }
+  },
+  "ranking_feedback": {
+    "privacy": "workspace-scoped; exported and deleted",
+    "adjustment": "explicit opt-in only; latest assessment per role",
+    "version": "ranker_v2-feedback-v2 with content hash",
+    "independent_relevance_evidence": false
+  },
+  "browser_feedback_attempts": [
+    "Exact-label locator failed; private test workspace removed with scoped recovery",
+    "Save succeeded; reload replaced searched role with generic feed; cleanup HTTP 200"
+  ],
+  "browser_restoration_retest": "pending"
 }
