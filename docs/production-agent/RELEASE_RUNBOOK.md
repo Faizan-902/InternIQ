@@ -1,6 +1,6 @@
 # Release and live acceptance runbook
 
-Prepared 3 December 2026. No hosted migration, commit, push or deployment was performed in this increment. Obtain release authorization before those mutations. Keep private keys out of chat, repository files and command output.
+Operational runbook, updated 3 December 2026. The user authorized the reviewed release; commits, pushes, the backed-up Neon schema migration and Vercel activation have been performed. See `HOSTED_RELEASE.md` for actual evidence. The procedural notes below describe future repeatable operations; historical local counts are not the current deployed acceptance result. Keep private keys out of chat, repository files and command output.
 
 ## 1. Configure the intended provider privately
 
@@ -28,7 +28,7 @@ The runner uses a temporary local source cache, with no hosted database writes. 
 
 The Dockerfile pins the Python base, installer and platform dependency hashes and includes the immutable MiniLM revision. Both Linux locks select the official PyTorch 2.15.0+cpu build using `uv --torch-backend cpu`; the macOS lock remains unchanged. Non-root, network-disabled suites passed 550 tests on ARM64 and emulated AMD64. Image sizes are approximately 2.54 GB and 688 MB respectively, with application-source probes matching the current tree. Emulated AMD64 execution is not native target-host acceptance. Check account limits, cold starts and runtime memory before release.
 
-The reviewable [Vercel candidate](../../deployment/README.md) composes the frontend, private container API and continuous daemon, while the existing live configuration remains unchanged. A read-only Neon inventory succeeded, but found no new source-reservation ledger table; no hosted migration was performed. The old `render.yaml` is obsolete and must not be used for this release.
+The reviewable [Vercel candidate](../../deployment/README.md) composes the frontend, private container API and continuous daemon, now activated as root `vercel.json`. The reviewed Neon migration has now installed the reservation ledger; backup and migration receipts are retained. The old `render.yaml` is obsolete and must not be used for this release.
 
 Set a private shared `INTERNIQ_BACKEND_API_KEY`, exact `INTERNIQ_ALLOWED_ORIGINS`, `LLM_PROVIDER`, `LLM_MODEL` and provider key. Compose starts separate API/worker processes sharing a persistent single-host SQLite volume; it does not deploy the frontend, provision TLS or migrate Neon. Do not use separate unshared SQLite disks across replicas. For a separately provisioned PostgreSQL backend set `DATABASE_URL`/`INTERNIQ_DATABASE_URL` consistently in API and worker and verify its migrations and access isolation first.
 

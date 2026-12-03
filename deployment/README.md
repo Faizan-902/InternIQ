@@ -1,28 +1,29 @@
-# Vercel release candidate - not deployed
+# InternIQ Vercel deployment
 
-`vercel.candidate.json` is a reviewable configuration for a repository-root deployment. It is intentionally outside the live root configuration. It passed the current official Vercel JSON schema on 3 December 2026; a schema pass is not a Vercel build or hosted runtime result.
+Activated with the user's release authorization on 3 December 2026, on the existing Hobby plan. No paid upgrade was made. Root `vercel.json` matches `vercel.candidate.json`.
 
-The candidate composes the Next.js website, a private container API and one continuous workflow daemon. Only the frontend has a public rewrite. A runtime service binding supplies `INTERNIQ_BACKEND_URL`; the existing service-key authentication remains required. Services, Container Runtime and Daemons are beta features. Daemons require Linux AMD64 and external durable storage, have no preview instances, and have plan-dependent quotas. The AMD64 CPU image passed 552 tests under local Docker emulation, with networking disabled; this is not native Vercel execution.
+- Public frontend: https://interniq-sigma.vercel.app
+- Private engine: container service, accessible through the frontend's runtime service binding and authenticated shared key.
+- Continuous workflow daemon: Linux AMD64, 2 GiB, one instance in `sin1`.
+- Durable application, job, checkpoint, quota and public-source cache storage: shared Neon PostgreSQL in `ap-southeast-1`. Local FAISS files are derived caches.
+- Gemini `gemini-2.5-flash` is configured server-side. Production rejects silent deterministic fallback.
+- Retention: daily Vercel cron and daily GitHub workflow, plus five-minute maintenance on the persistent runtime with a shared quota. GitHub manual dispatch passed; an automatic GitHub schedule event has not been observed.
 
-## Release changes requiring the user's approval
+The production-only legacy engine URL/secret overrides were removed. Packet signing accepts the shared backend key when no separate signing key is configured. Preview deployments are disabled to avoid sharing production data. Configure separate isolated preview resources before enabling them. The old `interniq-verification` project remains paused after cutover.
 
-1. Review and commit the focused source changes, then publish the branch. Keep private environment files, user databases, model caches and original personal PDFs out of commits.
-2. Change the Vercel project root to the repository root and activate the reviewed candidate as root `vercel.json`. Retain the frontend route handlers and retention cron. Do not deploy the obsolete `render.yaml`: it describes a deterministic-only single service and does not satisfy this release architecture.
-3. Configure production server variables privately: `ENV=production`, `INTERNIQ_INLINE_WORKER=0`, `PORT=8000`, the verified Gemini provider/model/key, `LLM_MAX_OUTPUT_TOKENS=2400`, `LLM_TIMEOUT_SECONDS=30`, exact allowed frontend origins, a shared backend service key, and matching engine/worker Neon storage. Set `SQLITE_DB_PATH=/tmp/interniq-engine.db` only as an ephemeral cache prefix; Neon must be the actual relational/checkpoint backend. Keep model secrets out of `NEXT_PUBLIC_*`.
-4. Remove stale manually configured `INTERNIQ_ENGINE_URL` and `INTERNIQ_ENGINE_SECRET` overrides. The engine adapter derives `/verification` from the binding and uses the shared backend key. A binding grants network access; it does not replace application authentication. Verify the actual binding URL passes the existing HTTPS policy; do not relax transport checks speculatively.
-5. Quiesce older API/worker writers and review/apply the current schema initialization and source reservation-ledger migration against a controlled backup. A read-only Neon inventory found 28 public tables, including workflow/checkpoint/workspace tables, but **no `source_request_reservations` table**. No migration was executed here. Table names alone do not establish compatible columns, indexes, triggers or privileges.
-6. Confirm beta availability, runtime/image limits, resource settings and region against the actual account. Candidate region `iad1` and 2 GiB worker memory are proposed initial settings; choose the region near the verified Neon database and evaluate cost and memory. Hobby quotas may stop a continuous daemon before month end. Do not represent that as uninterrupted production availability.
-7. Deploy, then execute live acceptance and observe strict readiness. Preview runs cannot prove daemon behavior. Record actual image/deployment IDs and fresh counts.
+A private schema-only backup and reviewed, repeatable migrations were completed before cutover. Backup receipts and migration evidence are in `docs/production-agent/evidence/`; private backups and credentials remain under ignored `.local-runtime/`. The obsolete `render.yaml` must not be used for this architecture.
 
-## Required hosted acceptance after deployment
+## Verification and operations
 
-Use consented synthetic data to test upload/quote review, profile confirmation, two goals, source traces, eligibility and unknown handling, canonical ranking, grounded drafting, unsupported edits, explicit approval, duplicate approval, tracker reload and preparation. Verify cross-workspace isolation and managed deletion, provider failure, changed/expired sources, worker restart/lease recovery, readiness degradation and load limits. Run and observe a real scheduled retention pass. Check ephemeral FAISS cache reconstruction against persisted workspace data; local disk must never be the sole durable record in Vercel.
+See [hosted release record](../docs/production-agent/HOSTED_RELEASE.md) for exact deployment revisions, actual checks, failures and remaining limitations. Health is runtime/configuration readiness, not proof of a successful provider inference. `scripts/verify_production_release.py` uses only synthetic workspaces it creates, and deletes those workspaces after the run. Its optional `--restart-worker` exercises an actual daemon replacement after a durable human-review checkpoint; it does not claim an in-flight node crash test.
 
-Shared SQL tombstones block closed-workspace access immediately. Each process now sweeps up to 128 local vector scopes per five-minute maintenance cycle, rotating through larger caches. Revoked, expired or unowned cache entries are deleted and compacted. Separate-cache tests verify removal after another instance closes a workspace, active-scope preservation, disk reload and safe handling of database outages. Physical cache deletion across hosts is therefore eventual, not a synchronous global acknowledgement; verify sweeps on every deployed instance and document the observed completion interval.
+Services, Container Runtime and Daemons are beta products with plan quotas. A 2 GiB always-on worker consumes 48 GB-hours/day; a 420 GB-hour allowance would cover about 8.75 days if entirely available. Actual account usage and shared allowances determine availability. This deployment does not promise uninterrupted month-long hosting on Hobby. Monitor Vercel usage and provider quotas; no paid upgrade is authorized.
 
-Adzuna stays disabled because the user has no account. Current employer API coverage is scoped to configured boards and their documented filters; model-generated query text does not turn those feeds into universal search. The latest two-goal receipt returned 35 internships, all without deadlines, with 19 unknown and 16 ineligible for the synthetic profile. No live eligible-packet success is claimed from that run.
+Shared SQL tombstones block closed-workspace access immediately. Every process sweeps up to 128 local vector scopes per five-minute maintenance cycle, rotating larger caches. Physical cache removal across instances is eventual; downloaded copies are outside application control. Keep application-managed backup retention documented.
 
-Participant timings, independent relevance labels, confirmed team contributions and full individual AI-use disclosures remain separate outstanding evidence. The 90% recovery target is not achieved by the synthetic protocol's 7/10 full recoveries; three safe escalations are reported separately.
+For rollback, pause the new worker before restoring a previous schema-compatible deployment. Do not resume legacy quota writers against a partly migrated ledger. Preserve the controlled schema backup; it contains no applicant table rows and cannot restore deleted applicant data. Never expose the private engine or weaken URL transport checks as a workaround.
+
+Adzuna remains disabled. The two configured employer feeds do not provide universal search. Live postings may lack deadlines or explicit academic requirements and remain unknown/ineligible rather than producing a fabricated eligible result. Participant research, independent relevance labels, contribution confirmation and full AI-use statements remain outstanding.
 
 ## Official contracts checked
 

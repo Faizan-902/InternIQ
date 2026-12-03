@@ -11,15 +11,19 @@
 
 ---
 
-## Production completion in progress
+## Live deployment
 
-The current local application uses Gemini for real typed planning, quote-grounded résumé extraction, independently audited drafts and interview preparation. The latest Gemini-backed combined and operational run passed 28 checks through Next.js, Python, a durable worker and disposable PostgreSQL. Browser checks additionally exercised consent, editing, unsupported-claim blocking, approval, preparation assessment and tracker restoration. These are local synthetic-data checks, not a verified hosted release or participant study.
+[Open InternIQ](https://interniq-sigma.vercel.app). The production website now connects to a private Python API, a separate continuously running workflow worker, Gemini and Neon PostgreSQL in Singapore. The reviewed schema migration and service configuration were applied with the user's release authorization. Preview deployments remain disabled to isolate production storage; the obsolete standalone verification project is paused.
 
-Latest software checks: **552 tests on both Linux ARM64 and emulated AMD64**, **66 frontend tests**, TypeScript, ESLint and production build passed. The operational combined harness passed 27 checks. A real two-goal Gemini search graph used Greenhouse Figma and Lever Palantir and returned 35 internship listings in its latest snapshot; engineering discovery performed one bounded re-plan. All lacked deadlines: eligibility remained 19 UNKNOWN and 16 INELIGIBLE for the synthetic profile. Employer identity is not guaranteed. Adzuna is disabled because no authorized account credentials are available.
+The website uses the canonical `ranker_v2`, pinned MiniLM embeddings and evidence-aware skill explanations. Real hosted checks have exercised consented résumé extraction, model-generated packets, unsupported-claim blocking, explicit human approval, duplicate rejection, tracker persistence and workspace isolation using synthetic applicants. Production does not silently substitute deterministic generation. Health reports configuration readiness; actual inference is verified separately.
 
-Start the local API, separate worker and website with `.venv/bin/python scripts/run_local.py` using Node 22; see [local startup instructions](docs/production-agent/LOCAL_START.md). The hashed CPU images retain the pinned model and avoid CUDA packages: approximately 2.54 GB ARM64 and 688 MB AMD64. The [Vercel release candidate](deployment/README.md) is schema-checked and remains undeployed.
+Latest checks: **555 Python tests**, **68 frontend tests**, typecheck, lint and production build passed. Earlier offline Linux ARM64 and emulated AMD64 images passed 552 tests each; those older images are historical packaging evidence, not the current deployed image. Current authored-fixture evaluation is in `eval/results/production_release_2026_12_03/`.
 
-The [existing hosted portal](https://interniq-sigma.vercel.app) is not evidence that current local changes are deployed. See [current status and remaining acceptance](docs/production-agent/CURRENT_STATUS.md), [release runbook](docs/production-agent/RELEASE_RUNBOOK.md), and [real Gemini evidence](docs/production-agent/evidence/gemini-combined-local.json). No commit, push, hosted migration or deployment has been performed in this completion increment.
+Discovery covers configured Greenhouse Figma and Lever Palantir employer feeds plus student-supplied sources. These are employer-scoped feeds; Adzuna remains disabled because no authorized account is available. Missing deadlines and unparsed requirements remain review cases. Employer identity and universal search coverage are not guaranteed. Application submission remains a manual student action.
+
+See [current verification](docs/production-agent/CURRENT_STATUS.md), [hosted release evidence](docs/production-agent/HOSTED_RELEASE.md) and [deployment operations](deployment/README.md). Real participant timings, independently reviewed relevance labels, team contribution confirmation and complete individual AI-use statements remain outstanding academic evidence. The 90% recovery target is not established by the authored-fixture protocol's 7/10 full recoveries.
+
+Start local services with `.venv/bin/python scripts/run_local.py` using Node 22; see [local startup](docs/production-agent/LOCAL_START.md). Private environment files and original personal PDFs are excluded from Git and deployment uploads.
 
 ## 👥 Team HumanBot Responsibilities
 

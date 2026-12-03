@@ -64,8 +64,6 @@ Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan | Instructors: V
 Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has
 not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:
 InternIQ / Team HumanBot / 3 December 2026                                      1 / 5
-
-
 INTERNIQ TECHNICAL REPORT
 GUARDRAILS, EDGE CASES, EXCEPTIONS & FAILURE HANDLING
 3. Guardrails, Edge Cases, Exceptions & Failure Handling
@@ -179,8 +177,6 @@ Live graph: Figma 9 + Palantir 26 internships. All
 missing deadlines; review required. Configured
 employer feeds only.
 InternIQ / Team HumanBot / 3 December 2026                                      2 / 5
-
-
 INTERNIQ TECHNICAL REPORT
 TEST SET COVERAGE & EVALUATION METRICS
 5. Test Set Coverage (Standard, Edge, Adversarial & Injected Failure Scenarios)
@@ -275,12 +271,12 @@ Satisfaction
 Pending Real Study (R04)
 Requires 5–10 consenting students +
 independent reviewers
-552
-552
-552
-66
-66
-66
+555
+555
+555
+68
+68
+68
 2026-12-03
 current modules
 Factual Claim
@@ -289,11 +285,9 @@ Earlier receipt
 Earlier Neon receipt only;
 7/10 recovered; 3/10 safely escalated. Recovery
 alone: 70%, target not met.
-Evidence boundary: Synthetic fixtures and local infrastructure checks do not establish real student benefit or complete hosted acceptance. Earlier
-Neon and Ollama receipts are historical; this increment did not repeat those hosted checks.
+Evidence boundary: Actual hosted acceptance passes 17 checks using synthetic applicants and manual test opportunities. This verifies the
+integration, not real student benefit. Earlier Ollama receipts remain historical.
 InternIQ / Team HumanBot / 3 December 2026                                      3 / 5
-
-
 INTERNIQ TECHNICAL REPORT
 TEAM CONTRIBUTIONS, AI DISCLOSURES & OPEN BOUNDARIES
 7.
@@ -387,21 +381,19 @@ test
 Setting runtime secrets ( CRON_SECRET ,
 INTERNIQ_BACKEND_API_KEY ) and verifying live scheduled cron
 execution in Vercel/Render dashboards.
-66
+68
 tools/eligibility.py
 tools/ranker.py
 factual claim audit gate
 Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and
 preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.
-Current verification: 552 tests pass on each Linux architecture, 66 frontend tests and 27 operational checks pass. A separate Gemini-backed
-combined run passes 28 checks. These local synthetic-data results do not establish hosted release or participant outcomes.
+Current verification: 555 Python tests and 68 frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with
+synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Participant outcomes remain unmeasured.
 AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support
 software claims. Individual contributions and each member's full AI-use disclosure require team confirmation.
 Team Responsibilities and Verification Ownership
 fault responses,
 InternIQ / Team HumanBot / 3 December 2026                                      4 / 5
-
-
 Veriﬁcation record and references
 InternIQ, Team HumanBot
 Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
@@ -410,17 +402,18 @@ Computer Science & Engineering
 Agentic AI (AI-IA), academic year 2026
 Instructors: Venkata Gopal E and Mahfooz Ali
 Scope of this revision, 3 December 2026
-The working tree is based on 2e15848 with additional unpublished ﬁxes. The originals remain unchanged. 552 Python tests, 66
-frontend tests and 27 combined checks passed. TypeScript, ESLint and the Next.js production build passed. npm and the
-installed Python dependency audit reported no known vulnerabilities.
-Linux packaging: Both CPU images load the exact 384-dimension MiniLM revision as UID 10001 oﬄine. Each passed 552
-tests: native ARM64 and emulated AMD64. Sizes: 2.54 GB ARM64 and 688 MB AMD64. All 53 application source ﬁles match
-the current tree. No Vercel runtime acceptance is implied.
+Runtime revision 6167aee is deployed on Vercel production. Documentation and evidence are updated separately. The
+originals remain unchanged. 555 Python tests, 68 frontend tests and 27 combined checks passed. TypeScript, ESLint and the
+Next.js production build passed. npm and the installed Python dependency audit reported no known vulnerabilities.
+Linux packaging: Historical oﬄine CPU images passed 552 tests each on native ARM64 and emulated AMD64. The current
+Vercel AMD64 image is rebuilt from revision 6167aee; current macOS regression count is 555. Older image source hashes are
+not the current release.
 Evidence and boundaries
 The operational test uses actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A
 separate actual Gemini-backed combined run passed 28 checks. Browser review covered consent, claim edits, approval,
-preparation and reload; keyboard and responsive checks passed. Hosted deployment and scheduled retention remain
-pending.
+preparation and reload; keyboard and responsive checks passed. Hosted acceptance passes 17 checks against real Vercel,
+Gemini and Neon. Automatic hosted maintenance deleted an expired synthetic workspace. Daily scheduler events have not yet
+been observed.
 Two real goal-speciﬁc Gemini search graphs used conﬁgured Greenhouse and Lever feeds, including one bounded re-plan.
 Their latest snapshot returned 35 internships, all without deadlines: 19 unknown and 16 ineligible for the synthetic proﬁle. No
 live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled.

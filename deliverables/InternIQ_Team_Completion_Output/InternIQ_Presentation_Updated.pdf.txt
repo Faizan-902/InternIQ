@@ -12,14 +12,12 @@ Eligibility Fixture Accuracy
 Unsupported Claims Audited
 Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
 S-VYASA University × NST • Course: Agentic AI (AI-IA) • Slide 1 / 8
-552
-552
-66
-66
+555
+555
+68
+68
 A bounded, human-in-the-loop agent workflow combines authorized discovery, deterministic eligibility, transparent ranking and claim-audited drafts. The website requires explicit review;
 application submission remains a manual student action.
-
-
 1. PROBLEM STATEMENT
 InternIQ
 Key Friction Points
@@ -44,8 +42,6 @@ Slide 2 / 8
 Implemented Safety Controls
 Internship Search Problems to Validate
 The design addresses fragmented sources, uncertain eligibility and unsupported application claims. Student research remains pending.
-
-
 2. PRODUCTION ARCHITECTURE
 InternIQ
 Reconciled Stack: Next.js 15 + FastAPI + Durable Worker + LangGraph
@@ -89,12 +85,10 @@ consent gates and strict hourly quotas.
 Slide 3 / 8
 Production requires successful hosted inference
 AICTE excluded
-Local architecture verified; complete hosted worker acceptance remains pending
+Vercel frontend, private Python API, durable worker and Neon are deployed
 Authorized redirects yield candidate URLs. Exact ATS links
 can corroborate a posting; employer identity remains
 unverified.
-
-
 3. SCOPE ALIGNMENT (R05)
 InternIQ
 Implemented Capabilities vs. Explicitly Deferred Scope
@@ -132,11 +126,9 @@ approved vs. applied confirmation events
 Strictly Out of Scope: Automated application form submission, CAPTCHA bypass,
 unauthorized scraping
 Slide 4 / 8
-66
+68
 AICTE excluded
-Local tests cover implemented contracts; hosted and participant acceptance remain pending
-
-
+Local and hosted checks cover implemented contracts; participant evidence remains pending
 4. EVALUATION METRICS & TEST COVERAGE
 InternIQ
 Verified Post-Integration Software Results (
@@ -186,18 +178,16 @@ Honesty Boundary: High fixture numbers validate software guardrails and determin
 remain uncollected and are NOT substituted by synthetic numbers.
 Full raw artifact outputs preserved in `eval/results/` & `docs/production-agent/evidence/`
 Slide 5 / 8
-552
-552
-66
-66
+555
+555
+68
+68
 Dec 3
 current modules
 20/20 tasks; recovery 7/10; safe escalation 3/10
 Earlier Read-Only ATS Probe:
 Earlier Neon
 Claim Grounding
-
-
 InternIQ
 Team HumanBot — Division of Delivery
 Samriddhi Raj
@@ -235,8 +225,6 @@ Slide 6 / 8
 factual claim audit gate
 Assigned responsibilities; individual contributions await team confirmation
 5. TEAM RESPONSIBILITIES
-
-
 6. GOVERNANCE, AI DISCLOSURE & OPEN GATES
 InternIQ
 AI-Use Disclosure & Genuine Remaining External Work
@@ -250,17 +238,15 @@ Slide 7 / 8
 Runtime AI: Typed adapters support consented extraction, search planning, claim-audited
 drafts and preparation. Production requires hosted inference. Development mode can use
 deterministic execution.
-Actual Gemini: 4 component checks and 28 combined local/operational checks passed.
-Browser editing, audit, approval, preparation and reload were exercised with synthetic data;
-hosted release is pending.
+Hosted Gemini: 17 real Vercel/Neon checks pass, including extraction, audited drafts, explicit
+approval, isolation, preparation and deletion. Browser review verifies tracker persistence. All
+applicants are synthetic.
 Development assistance: Codex supported implementation, tests and documentation.
 Repository evidence records executed checks. Team members must confirm their
 contributions and full AI-use disclosures.
-Release next: Review the schema-checked Vercel candidate, Neon migration and account
-limits. Publish only with approval; verify hosted browser, recovery and scheduled retention.
-Adzuna remains disabled.
-
-
+Deployed: Private API, separate 2 GiB Singapore worker and shared Neon storage.
+Automatic maintenance verified. Hobby quotas limit continuous uptime. Real participant
+research and broad-search setup remain outstanding.
 SUMMARY
 InternIQ
 Thank You
@@ -272,7 +258,7 @@ Team HumanBot: Samriddhi Raj • Sadiqua Parween • Mohd Faizan Khan
 Slide 8 / 8
 5-Page Updated Report
 InternIQ_Report_Updated.pdf
-552 Python + 66 frontend tests pass locally.
-Changes remain unpublished.
-Local safety checks pass; earlier Neon evidence is
-historical. Hosted rollout remains pending.
+555 Python + 68 frontend tests pass. Runtime is
+deployed on Vercel.
+17 hosted checks pass. Applications stay manual.
+Participant research remains pending.

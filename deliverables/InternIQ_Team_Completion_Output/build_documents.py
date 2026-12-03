@@ -71,7 +71,7 @@ def correct(asset, output, deck=False):
         block(doc[0], (34.5, 178.3, 563, 213),
             "Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:", 8.4)
         block(doc[3], (44.7, 344.8, 575, 426),
-            f"Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: {DATA['python_passed']} tests pass on each Linux architecture, {DATA['web_passed']} frontend tests and {DATA['combined_passed']} operational checks pass. A separate Gemini-backed combined run passes 28 checks. These local synthetic-data results do not establish hosted release or participant outcomes.", 8.3)
+            f"Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: {DATA['python_passed']} Python tests and {DATA['web_passed']} frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Participant outcomes remain unmeasured.", 8.3)
         block(doc[3], (44.7, 429.5, 575, 464),
             "AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support software claims. Individual contributions and each member's full AI-use disclosure require team confirmation.", 8.2)
         # Remove orphan bullet markers beside the replaced disclosure paragraphs.
@@ -88,7 +88,7 @@ def correct(asset, output, deck=False):
         block(doc[1], (34.5, 66, 577, 90), "Local tests exercise fail-closed URL checks, evidence states, bounded retries and approval isolation. These controls reduce risk; they do not establish complete security or hosted readiness.", 8.0)
         block(doc[1], (51, 172, 298, 242), "Posting corroboration: Exact matching ATS links in actual HTML attributes can corroborate a custom URL. Bare IDs do not suffice. domain_binding_verified is separate from employer identity, which remains unverified.", 8.2)
         block(doc[2], (211, 476, 400, 499), "7/10 recovered; 3/10 safely escalated. Recovery alone: 70%, target not met.", 8.1)
-        block(doc[2], (43, 589, 577, 625), "Evidence boundary: Synthetic fixtures and local infrastructure checks do not establish real student benefit or complete hosted acceptance. Earlier Neon and Ollama receipts are historical; this increment did not repeat those hosted checks.", 8.2)
+        block(doc[2], (43, 589, 577, 625), "Evidence boundary: Actual hosted acceptance passes 17 checks using synthetic applicants and manual test opportunities. This verifies the integration, not real student benefit. Earlier Ollama receipts remain historical.", 8.2)
         page = doc.new_page(width=595.28, height=841.89)
         linux = html.escape(DATA["linux_status"])
         content = f"""<h1>Verification record and references</h1>
@@ -96,12 +96,12 @@ def correct(asset, output, deck=False):
         S-VYASA University x Newton School of Technology<br>Computer Science &amp; Engineering<br>
         Agentic AI (AI-IA), academic year 2026<br>Instructors: Venkata Gopal E and Mahfooz Ali</p>
         <h2>Scope of this revision, 3 December 2026</h2>
-        <p>The working tree is based on <b>2e15848</b> with additional unpublished fixes. The originals remain unchanged.
+        <p>Runtime revision <b>6167aee</b> is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
         {DATA['python_passed']} Python tests, {DATA['web_passed']} frontend tests and {DATA['combined_passed']} combined checks passed.
         TypeScript, ESLint and the Next.js production build passed. npm and the installed Python dependency audit reported no known vulnerabilities.</p>
         <p><b>Linux packaging:</b> {linux}</p>
         <h2>Evidence and boundaries</h2>
-        <p>The operational test uses actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A separate actual Gemini-backed combined run passed 28 checks. Browser review covered consent, claim edits, approval, preparation and reload; keyboard and responsive checks passed. Hosted deployment and scheduled retention remain pending.</p>
+        <p>The operational test uses actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A separate actual Gemini-backed combined run passed 28 checks. Browser review covered consent, claim edits, approval, preparation and reload; keyboard and responsive checks passed. Hosted acceptance passes 17 checks against real Vercel, Gemini and Neon. Automatic hosted maintenance deleted an expired synthetic workspace. Daily scheduler events have not yet been observed.</p>
         <p>Two real goal-specific Gemini search graphs used configured Greenhouse and Lever feeds, including one bounded re-plan. Their latest snapshot returned 35 internships, all without deadlines: 19 unknown and 16 ineligible for the synthetic profile. No live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled.</p>
         <p>Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish employer legitimacy or domain ownership.
         HTTPS transport validates every DNS answer, pins connections and revalidates redirects within time and size bounds. Human approval remains mandatory. Shared SQL blocks closed-workspace access; separate-host vector erasure uses bounded periodic sweeps.</p>
@@ -147,23 +147,23 @@ def correct(asset, output, deck=False):
         replace(doc[1], "Design Guarantees Enforced", "Implemented Safety Controls")
         replace(doc[1], "Why Traditional Internship Search Fails Students", "Internship Search Problems to Validate")
         block(doc[1], (43, 198.3, 910, 214), "The design addresses fragmented sources, uncertain eligibility and unsupported application claims. Student research remains pending.", 10)
-        replace(doc[2], "Slide architecture matches deployed codebase (`web/` + `backend/` + `agent/` + `tools/`)", "Local architecture verified; complete hosted worker acceptance remains pending")
+        replace(doc[2], "Slide architecture matches deployed codebase (`web/` + `backend/` + `agent/` + `tools/`)", "Vercel frontend, private Python API, durable worker and Neon are deployed")
         replace(doc[5], "Verified across commit history on `Faizan-902/InternIQ` (`main` @ `1a1933f`)", "Assigned responsibilities; individual contributions await team confirmation")
         block(doc[6], (69, 235, 460, 274.3), "Runtime AI: Typed adapters support consented extraction, search planning, claim-audited drafts and preparation. Production requires hosted inference. Development mode can use deterministic execution.", 9.4)
-        block(doc[6], (69, 279.2, 460, 319.2), "Actual Gemini: 4 component checks and 28 combined local/operational checks passed. Browser editing, audit, approval, preparation and reload were exercised with synthetic data; hosted release is pending.", 9.4)
+        block(doc[6], (69, 279.2, 460, 319.2), "Hosted Gemini: 17 real Vercel/Neon checks pass, including extraction, audited drafts, explicit approval, isolation, preparation and deletion. Browser review verifies tracker persistence. All applicants are synthetic.", 9.4)
         block(doc[6], (69, 323.4, 460, 364), "Development assistance: Codex supported implementation, tests and documentation. Repository evidence records executed checks. Team members must confirm their contributions and full AI-use disclosures.", 9.4)
-        block(doc[6], (512.7, 279.2, 899, 319.2), "Release next: Review the schema-checked Vercel candidate, Neon migration and account limits. Publish only with approval; verify hosted browser, recovery and scheduled retention. Adzuna remains disabled.", 9.4)
+        block(doc[6], (512.7, 279.2, 899, 319.2), "Deployed: Private API, separate 2 GiB Singapore worker and shared Neon storage. Automatic maintenance verified. Hobby quotas limit continuous uptime. Real participant research and broad-search setup remain outstanding.", 9.4)
         block(doc[0], (43, 260, 917, 294), "A bounded, human-in-the-loop agent workflow combines authorized discovery, deterministic eligibility, transparent ranking and claim-audited drafts. The website requires explicit review; application submission remains a manual student action.", 10.5)
         replace(doc[4], "20 / 20 tasks; 10 / 10 faults (7 rec, 3 esc)", "20/20 tasks; recovery 7/10; safe escalation 3/10")
         replace(doc[4], "Live Read-Only ATS Probe:", "Earlier Read-Only ATS Probe:")
         replace(doc[4], "Live Neon Privacy", "Earlier Neon")
         block(doc[2], (55.5, 422, 313, 461), "Authorized redirects yield candidate URLs. Exact ATS links can corroborate a posting; employer identity remains unverified.", 9.4)
-        block(doc[7], (132, 307, 366, 338), f"{DATA['python_passed']} Python + {DATA['web_passed']} frontend tests pass locally. Changes remain unpublished.", 10)
-        block(doc[7], (621, 307, 853, 338), "Local safety checks pass; earlier Neon evidence is historical. Hosted rollout remains pending.", 10)
+        block(doc[7], (132, 307, 366, 338), f"{DATA['python_passed']} Python + {DATA['web_passed']} frontend tests pass. Runtime is deployed on Vercel.", 10)
+        block(doc[7], (621, 307, 853, 338), "17 hosted checks pass. Applications stay manual. Participant research remains pending.", 10)
         replace(doc[5], "5. RECONCILED TEAM CONTRIBUTIONS", "5. TEAM RESPONSIBILITIES")
         replace(doc[4], "Zero-Hallucination", "Claim Grounding")
         replace(doc[2], "domain verification", "posting corroboration")
-        replace(doc[3], "Every claim maps directly to executed tests or explicit written scope cuts", "Local tests cover implemented contracts; hosted and participant acceptance remain pending")
+        replace(doc[3], "Every claim maps directly to executed tests or explicit written scope cuts", "Local and hosted checks cover implemented contracts; participant evidence remains pending")
         doc.set_toc([[1, title, i + 1] for i, title in enumerate(["InternIQ", "Research hypothesis", "Architecture", "Scope", "Evaluation", "Team responsibilities", "AI use and remaining acceptance", "Summary"])])
     # Remove only now-empty small inline-code backgrounds left by source redaction.
     for page in doc:
@@ -180,7 +180,7 @@ def correct(asset, output, deck=False):
         for label, url in refs.items():
             for rect in doc[-1].search_for(label): doc[-1].insert_link({"kind": pdf.LINK_URI, "from": rect, "uri": url})
     doc.save(ROOT / output, garbage=4, deflate=True)
-    (ROOT / output.replace('.pdf', '.html')).write_text('<!doctype html><meta charset="utf-8"><title>Editable InternIQ text</title><style>body{font:16px Arial;max-width:900px;margin:40px auto}section{page-break-after:always;white-space:pre-wrap;line-height:1.5}</style>'+''.join('<section>'+html.escape(p.get_text())+'</section>' for p in doc))
+    (ROOT / output.replace('.pdf', '.html')).write_text('<!doctype html><meta charset="utf-8"><title>Editable InternIQ text</title><style>body{font:16px Arial;max-width:900px;margin:40px auto}section{page-break-after:always;white-space:pre-wrap;line-height:1.5}</style>'+''.join('<section>'+html.escape('\n'.join(line.rstrip() for line in p.get_text().splitlines()))+'</section>' for p in doc))
     return {"file": output, "pages": len(doc), "sha256": sha256((ROOT / output).read_bytes()).hexdigest()}
 
 

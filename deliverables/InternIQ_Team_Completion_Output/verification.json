@@ -1,6 +1,7 @@
 {
-  "python_passed": 552,
-  "web_passed": 66,
+  "python_passed": 555,
+  "web_passed": 68,
   "combined_passed": 27,
-  "linux_status": "Both CPU images load the exact 384-dimension MiniLM revision as UID 10001 offline. Each passed 552 tests: native ARM64 and emulated AMD64. Sizes: 2.54 GB ARM64 and 688 MB AMD64. All 53 application source files match the current tree. No Vercel runtime acceptance is implied."
+  "linux_status": "Historical offline CPU images passed 552 tests each on native ARM64 and emulated AMD64. The current Vercel AMD64 image is rebuilt from revision 6167aee; current macOS regression count is 555. Older image source hashes are not the current release.",
+  "hosted_passed": 17
 }

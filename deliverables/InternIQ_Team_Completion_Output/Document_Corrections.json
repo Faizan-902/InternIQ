@@ -3,12 +3,12 @@
     {
       "file": "InternIQ_Report_Updated.pdf",
       "pages": 5,
-      "sha256": "befa41d1cde500c5fd293cec0bf470b291f8cc51416906e725f16e848a1da8a8"
+      "sha256": "0b552b63fa332a2fcd49779bc8ece35dab7407fba040d1ade64beac861fc8d44"
     },
     {
       "file": "InternIQ_Presentation_Updated.pdf",
       "pages": 8,
-      "sha256": "0ad7eb87dc77854b9459e4f617e3cb4079082294bae40b66c01ab4773f033a13"
+      "sha256": "60760cefff6386a9c782f422b8cec7d5453f6337dc39df138fdaf58c894bd7e2"
     }
   ],
   "edits": [
@@ -45,32 +45,32 @@
     {
       "page": 3,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 3,
@@ -90,17 +90,17 @@
     {
       "page": 4,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 4,
@@ -131,7 +131,7 @@
     },
     {
       "page": 4,
-      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 552 tests pass on each Linux architecture, 66 frontend tests and 27 operational checks pass. A separate Gemini-backed combined run passes 28 checks. These local synthetic-data results do not establish hosted release or participant outcomes."
+      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 555 Python tests and 68 frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Participant outcomes remain unmeasured."
     },
     {
       "page": 4,
@@ -191,7 +191,7 @@
     },
     {
       "page": 3,
-      "replacement_block": "Evidence boundary: Synthetic fixtures and local infrastructure checks do not establish real student benefit or complete hosted acceptance. Earlier Neon and Ollama receipts are historical; this increment did not repeat those hosted checks."
+      "replacement_block": "Evidence boundary: Actual hosted acceptance passes 17 checks using synthetic applicants and manual test opportunities. This verifies the integration, not real student benefit. Earlier Ollama receipts remain historical."
     },
     {
       "page": 2,
@@ -200,22 +200,22 @@
     {
       "page": 1,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 1,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 1,
@@ -235,7 +235,7 @@
     {
       "page": 4,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 4,
@@ -245,22 +245,22 @@
     {
       "page": 5,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 5,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 5,
@@ -285,12 +285,12 @@
     {
       "page": 8,
       "old": "490",
-      "new": "552"
+      "new": "555"
     },
     {
       "page": 8,
       "old": "54",
-      "new": "66"
+      "new": "68"
     },
     {
       "page": 8,
@@ -319,7 +319,7 @@
     {
       "page": 3,
       "old": "Slide architecture matches deployed codebase (`web/` + `backend/` + `agent/` + `tools/`)",
-      "new": "Local architecture verified; complete hosted worker acceptance remains pending"
+      "new": "Vercel frontend, private Python API, durable worker and Neon are deployed"
     },
     {
       "page": 6,
@@ -332,7 +332,7 @@
     },
     {
       "page": 7,
-      "replacement_block": "Actual Gemini: 4 component checks and 28 combined local/operational checks passed. Browser editing, audit, approval, preparation and reload were exercised with synthetic data; hosted release is pending."
+      "replacement_block": "Hosted Gemini: 17 real Vercel/Neon checks pass, including extraction, audited drafts, explicit approval, isolation, preparation and deletion. Browser review verifies tracker persistence. All applicants are synthetic."
     },
     {
       "page": 7,
@@ -340,7 +340,7 @@
     },
     {
       "page": 7,
-      "replacement_block": "Release next: Review the schema-checked Vercel candidate, Neon migration and account limits. Publish only with approval; verify hosted browser, recovery and scheduled retention. Adzuna remains disabled."
+      "replacement_block": "Deployed: Private API, separate 2 GiB Singapore worker and shared Neon storage. Automatic maintenance verified. Hobby quotas limit continuous uptime. Real participant research and broad-search setup remain outstanding."
     },
     {
       "page": 1,
@@ -367,11 +367,11 @@
     },
     {
       "page": 8,
-      "replacement_block": "552 Python + 66 frontend tests pass locally. Changes remain unpublished."
+      "replacement_block": "555 Python + 68 frontend tests pass. Runtime is deployed on Vercel."
     },
     {
       "page": 8,
-      "replacement_block": "Local safety checks pass; earlier Neon evidence is historical. Hosted rollout remains pending."
+      "replacement_block": "17 hosted checks pass. Applications stay manual. Participant research remains pending."
     },
     {
       "page": 6,
@@ -386,7 +386,7 @@
     {
       "page": 4,
       "old": "Every claim maps directly to executed tests or explicit written scope cuts",
-      "new": "Local tests cover implemented contracts; hosted and participant acceptance remain pending"
+      "new": "Local and hosted checks cover implemented contracts; participant evidence remains pending"
     }
   ]
 }
