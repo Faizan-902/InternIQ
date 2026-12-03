@@ -1,0 +1,64 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "web",
+      "framework": "nextjs",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "engine",
+          "format": "url",
+          "env": "INTERNIQ_BACKEND_URL"
+        }
+      ]
+    },
+    "engine": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "backend/Dockerfile",
+      "command": [
+        "uvicorn",
+        "backend.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ]
+    }
+  },
+  "daemons": {
+    "workflow-worker": {
+      "root": ".",
+      "entrypoint": "backend/Dockerfile",
+      "command": [
+        "python",
+        "-m",
+        "backend.worker"
+      ],
+      "instances": {
+        "sin1": 1
+      },
+      "resources": {
+        "requests": {
+          "memory": "2Gi"
+        }
+      },
+      "terminationGracePeriodSeconds": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/internal/retention",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

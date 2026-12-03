@@ -1,0 +1,4 @@
+# Linux runtime follows the verified application dependency versions.
+# Resolve/install with uv --torch-backend cpu; the +cpu build avoids CUDA packages.
+-r requirements.txt
+-c requirements.lock.txt

@@ -63,3 +63,4 @@ models/
 .verification-deploy/
 .vercel
 .env*
+.local-runtime/

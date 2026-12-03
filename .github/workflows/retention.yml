@@ -9,6 +9,8 @@ on:
 jobs:
   purge-expired-workspaces:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
     if: ${{ vars.INTERNIQ_FRONTEND_ORIGIN != '' }}
     steps:
       - name: Trigger authenticated frontend retention cascade
@@ -20,11 +22,18 @@ jobs:
             echo "CRON_SECRET secret is required." >&2
             exit 1
           fi
-          code=$(curl -sS -o /tmp/retention_response.json -w "%{http_code}" \
+          code=$(curl -sS --connect-timeout 10 --max-time 90 -o /tmp/retention_response.json -w "%{http_code}" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             "${INTERNIQ_FRONTEND_ORIGIN%/}/api/internal/retention")
           echo "HTTP status: $code"
           if [ "$code" -ne 200 ]; then
-            cat /tmp/retention_response.json >&2 || true
             exit 1
           fi
+          python3 - <<'PY'
+          import json
+          with open('/tmp/retention_response.json') as response:
+              result = json.load(response)
+          if result.get('failed') != 0 or not isinstance(result.get('deleted'), int) or result['deleted'] < 0:
+              raise SystemExit('Retention response did not confirm a complete purge pass.')
+          print('Retention pass completed; deleted count:', result['deleted'])
+          PY
