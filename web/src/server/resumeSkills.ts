@@ -217,7 +217,7 @@ export function extractProfileFromText(text: string, filename: string): StudentP
       if (!cleanLine) continue;
       const bullet = /^[\u0080-\u009f•–\-ˆ\u2022❖▪▸►◦]/.test(line.trim());
       const action = /^(?:built|developed|engineered|secured|designed|planned|collaborated|co-led|implemented|created)\b/i.test(cleanLine);
-      if (!bullet && !action && projects.length < 8) {
+      if ((!bullet && !action && projects.length < 8) || !projects.length) {
         projects.push(cleanLine);
       } else if (projects.length) {
         const index = projects.length - 1;
