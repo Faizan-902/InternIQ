@@ -12,8 +12,8 @@ Eligibility Fixture Accuracy
 Unsupported Claims Audited
 Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
 S-VYASA University × NST • Course: Agentic AI (AI-IA) • Slide 1 / 8
-567
-567
+568
+568
 70
 70
 A bounded, human-in-the-loop agent workflow combines authorized discovery, deterministic eligibility, transparent ranking and claim-audited drafts. The website requires explicit review;
@@ -36,10 +36,12 @@ Zero Autonomous Submission: Human interrupt gate requires explicit review &
 approval before tracker writes; third-party apply stays manual.
 Strict SSRF & Source Register: Public HTTPS-only DNS pinning, two-way custom
 Greenhouse binding ( ?gh_jid= ), and explicit AICTE exclusion.
-Bound Execution & Privacy: Capped at 3 replan rounds / 15 calls / 30s; 30-day
+Bound Execution & Privacy: Capped at 3 replan rounds /
+; 30-day
 immutable expiry triggers + cascade deletes.
 Reconciled Architecture (Streamlit prototype retained for offline reference only)
 Slide 2 / 8
+15 calls / 90s
 Implemented Safety Controls
 Internship Search Problems to Validate
 The design addresses fragmented sources, uncertain eligibility and unsupported application claims. Student research remains pending.
@@ -185,8 +187,8 @@ Honesty Boundary: High fixture numbers validate software guardrails and determin
 remain uncollected and are NOT substituted by synthetic numbers.
 Full raw artifact outputs preserved in `eval/results/` & `docs/production-agent/evidence/`
 Slide 5 / 8
-567
-567
+568
+568
 70
 70
 Dec 3
@@ -266,7 +268,7 @@ Team HumanBot: Samriddhi Raj • Sadiqua Parween • Mohd Faizan Khan
 Slide 8 / 8
 5-Page Updated Report
 InternIQ_Report_Updated.pdf
-567 Python + 70 frontend tests pass. Runtime is
+568 Python + 70 frontend tests pass. Runtime is
 deployed on Vercel.
 17 hosted checks pass. Applications stay manual.
 Participant research remains pending.

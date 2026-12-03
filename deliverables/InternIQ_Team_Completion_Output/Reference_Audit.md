@@ -11,8 +11,12 @@ Official references support interface/design claims; they do not prove an implem
 | [5] | [Gemini OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai) | Server adapter endpoint and compatible request contract | The official endpoint contract is distinct from the separate actual Gemini acceptance receipts |
 | [6] | [Node 22 HTTPS API source](https://raw.githubusercontent.com/nodejs/node/v22.21.1/doc/api/https.md) | HTTPS request options, TLS host verification and custom lookup behavior | Version-specific contract; source tests establish the local transport behavior |
 
+| [7] | [Himalayas API](https://himalayas.app/api) and [terms](https://himalayas.app/terms) | Authorized live keyword search, attribution, original apply links and expiry requirements | Coverage is incomplete; source expiry is not an employer deadline |
+
 The current repository source authorization register and release runbook also reference official Adzuna, Remotive and Docker contracts. Missing credentials/terms review remain explicit. No AICTE API permission or legal compliance certification is asserted.
 
 The current short report does not reproduce the earlier long report's legal reference list. No claim is made that all 18 references of that separate 35-page version were re-audited in this increment. The final 3–5-page course rule and acceptance of a fifth-page verification appendix remain to be confirmed.
 
 CPU packaging and deployment details are supported by the official uv/PyTorch and Vercel sources linked in `../../deployment/README.md`. Source receipts establish scoped Greenhouse/Lever read-only graph execution, not universal search or employer legitimacy.
+
+Fallback model verification: [Google Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) documents the model identifier and structured-output capability. A real structured-output call succeeded. Gemini 2.5 Flash-Lite returned access-unavailable and is not configured.

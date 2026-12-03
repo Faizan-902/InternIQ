@@ -1,18 +1,50 @@
 {
   "InternIQ_Presentation_Updated.html": {
-    "sha256": "a1142479381ab4daeea6ad5a2aef8d324b63439c41b721744ee060ab800d7380",
-    "bytes": 10437
+    "sha256": "16d7fad5402d42a604f2292d8eccebcac54e080f4c8ad8f9bb89309f1d39b154",
+    "bytes": 10438
+  },
+  "InternIQ_Presentation_Updated.pdf.txt": {
+    "sha256": "f4ff21d6403cbd6b6b5fa2b3f0323d998f944f63e02a634573e8d85b607565b2",
+    "bytes": 9917
+  },
+  "Reference_Audit.md": {
+    "sha256": "e89e02b7e3d193e5ba96500d0959bdafaee85cb157da461f999782a60d55be33",
+    "bytes": 3107
   },
   "InternIQ_Report_Updated.pdf": {
-    "sha256": "36176c214819607f5402ccc7877026002f678f07dd4ac60ca4df5263f4353d3e",
-    "bytes": 461959
+    "sha256": "7c26ab820a567ed43f6b20ba59e7b6fcbfce6136b124a726d289389522882e90",
+    "bytes": 461188
+  },
+  "build_documents.py": {
+    "sha256": "17d0364d5f8e38966ca3747aac5d538329050221c01b0571a026412fa217c5a7",
+    "bytes": 20570
+  },
+  "Document_Corrections.json": {
+    "sha256": "1b647dcfbe43c7b3280ba5a323aae14efadb142609726e817701de3a2a498034",
+    "bytes": 12648
+  },
+  "README.md": {
+    "sha256": "ef52f5f197c27ab9821626719084e2d27a1e2eb8b0c5b16b820ddccf229729ac",
+    "bytes": 1572
   },
   "InternIQ_Presentation_Updated.pdf": {
-    "sha256": "4a6049970ba09049746ac36872ef43ce1e89127e663f846053a22077119f31f2",
+    "sha256": "7c91d4211be7883ee1e1590fb5fe0da92e0bdabfb786d8dfce9b2f25e7c6f5c3",
     "bytes": 702843
   },
   "InternIQ_Report_Updated.html": {
-    "sha256": "ed042c93be9559f74fbc2e274d575e8e658cb32a64340e02fc05dfc8d478aeac",
-    "bytes": 20355
+    "sha256": "d471d37deeb25b63843e033f18370e8f7cc333b7eb9e79b1954ae62abc13ea6f",
+    "bytes": 20432
+  },
+  "verification.json": {
+    "sha256": "170f998956557d699ba155caa4fba84b36c0269c17e70a7ae0e6aa615db528b6",
+    "bytes": 281
+  },
+  "InternIQ_Report_Updated.pdf.txt": {
+    "sha256": "fab2607249112b8f37c13c4fbff582be969217613b3499e69558eb5893962ec1",
+    "bytes": 19816
+  },
+  "Correction_Log.md": {
+    "sha256": "7c2f785c22ddf670672a36a3bc32cb033a3d6edff8679f2e0a79f4abdb14b67c",
+    "bytes": 4769
   }
 }

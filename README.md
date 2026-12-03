@@ -17,9 +17,9 @@
 
 The website uses the canonical `ranker_v2`, pinned MiniLM embeddings and evidence-aware skill explanations. Real hosted checks have exercised consented résumé extraction, model-generated packets, unsupported-claim blocking, explicit human approval, duplicate rejection, tracker persistence and workspace isolation using synthetic applicants. Production does not silently substitute deterministic generation. Health reports configuration readiness; actual inference is verified separately.
 
-Latest checks: **555 Python tests**, **68 frontend tests**, typecheck, lint and production build passed. Earlier offline Linux ARM64 and emulated AMD64 images passed 552 tests each; those older images are historical packaging evidence, not the current deployed image. Current authored-fixture evaluation is in `eval/results/production_release_2026_12_03/`.
+Latest checks: **568 Python tests**, **70 frontend tests**, typecheck, lint and production build passed. Earlier offline Linux ARM64 and emulated AMD64 images passed 552 tests each; those older images are historical packaging evidence, not the current deployed image. Current authored-fixture evaluation is in `eval/results/final_integration_2026_12_03/`.
 
-Discovery covers configured Greenhouse Figma and Lever Palantir employer feeds plus student-supplied sources. These are employer-scoped feeds; Adzuna remains disabled because no authorized account is available. Missing deadlines and unparsed requirements remain review cases. Employer identity and universal search coverage are not guaranteed. Application submission remains a manual student action.
+Discovery reads ten configured Greenhouse and Lever employer boards plus authorized Himalayas keyword search and student-supplied sources. A deployed run using the supplied résumé retrieved 73 live postings and returned nine skills-based candidates with explicit eligibility review reasons. Adzuna remains disabled because no authorized account is available. Missing deadlines and unparsed requirements remain review cases. Employer identity and universal search coverage are not guaranteed. Application submission remains a manual student action.
 
 See [current verification](docs/production-agent/CURRENT_STATUS.md), [hosted release evidence](docs/production-agent/HOSTED_RELEASE.md) and [deployment operations](deployment/README.md). Real participant timings, independently reviewed relevance labels, team contribution confirmation and complete individual AI-use statements remain outstanding academic evidence. The 90% recovery target is not established by the authored-fixture protocol's 7/10 full recoveries.
 
@@ -151,7 +151,7 @@ npm run build
 npm start
 ```
 
-For Vercel, import the repository and set the Root Directory to `web`, the preset to **Next.js**, and the Node.js version to 22 or later. Configure server-only `INTERNIQ_BACKEND_URL` + `INTERNIQ_BACKEND_API_KEY` pointing to the hosted FastAPI backend (`render.yaml` / `backend/Dockerfile`), and retain `INTERNIQ_ENGINE_URL` + `INTERNIQ_ENGINE_SECRET` for fresh verification and server-owned tracker writes. Without the optional graph backend, the portal uses stateless verification. Docker users can run `docker compose up --build` from the repository root to start both Next.js (`8000`) and FastAPI (`8001`).
+The deployed Vercel application uses the repository root and root `vercel.json` to build the Next.js frontend, private Python container and separate workflow daemon. A service binding supplies the private backend URL; server credentials and shared Neon storage are configured as described in [deployment operations](deployment/README.md). The historical standalone `web`/Render configuration is not the current production setup. Docker users can run `docker compose up --build` from the repository root to start both Next.js (`8000`) and FastAPI (`8001`).
 
 ---
 

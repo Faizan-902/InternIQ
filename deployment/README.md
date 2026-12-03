@@ -6,7 +6,7 @@ Activated with the user's release authorization on 3 December 2026, on the exist
 - Private engine: container service, accessible through the frontend's runtime service binding and authenticated shared key.
 - Continuous workflow daemon: Linux AMD64, 2 GiB, one instance in `sin1`.
 - Durable application, job, checkpoint, quota and public-source cache storage: shared Neon PostgreSQL in `ap-southeast-1`. Local FAISS files are derived caches.
-- Gemini `gemini-2.5-flash` is configured server-side. Production rejects silent deterministic fallback.
+- Gemini `gemini-2.5-flash` is configured server-side. `LLM_FALLBACK_MODEL=gemini-3.5-flash-lite` selects a second model only after a transient HTTP failure, within two total attempts; metadata records the actual model. Both models passed real structured-output requests. Production rejects silent deterministic generation.
 - Retention: daily Vercel cron and daily GitHub workflow, plus five-minute maintenance on the persistent runtime with a shared quota. GitHub manual dispatch passed; an automatic GitHub schedule event has not been observed.
 
 The production-only legacy engine URL/secret overrides were removed. Packet signing accepts the shared backend key when no separate signing key is configured. Preview deployments are disabled to avoid sharing production data. Configure separate isolated preview resources before enabling them. The old `interniq-verification` project remains paused after cutover.
@@ -32,4 +32,4 @@ Adzuna remains disabled. Public keyword search uses the keyless Himalayas API wi
 - [Daemon configuration](https://vercel.com/docs/daemons/config-reference) and [limits](https://vercel.com/docs/daemons/limits): worker command, shutdown grace, architecture, beta restrictions and quotas.
 - [uv PyTorch integration](https://docs.astral.sh/uv/guides/integration/pytorch/): official CPU wheel index and backend selection. Both Linux locks retain hashed packages and PyTorch 2.15.0+cpu.
 
-No external configuration, migration, commit, push or deployment was performed while preparing this candidate.
+The candidate became the authorized production deployment on 3 December 2026; the release evidence separates earlier preparation from applied changes.

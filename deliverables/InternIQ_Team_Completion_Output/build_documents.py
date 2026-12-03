@@ -58,6 +58,7 @@ def correct(asset, output, deck=False):
         replace(page, "30s Active Timeout", "90s Hosted Timeout")
         replace(page, "30s Active Execution Timeout", "90s Hosted Execution Timeout")
         replace(page, "30s exec", "90s hosted")
+        replace(page, "15 calls / 30s", "15 calls / 90s")
         replace(page, "30s active execution timeout", "90s hosted execution timeout")
         replace(page, "dual SQLite WAL + Neon PostgreSQL persistence", "shared Neon storage and checkpoints; local SQLite")
         replace(page, "HybridSqliteCheckpointer", "Local/Neon checkpoint adapters")
@@ -79,7 +80,7 @@ def correct(asset, output, deck=False):
         block(doc[0], (34.5, 178.3, 563, 213),
             "Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:", 8.4)
         block(doc[3], (44.7, 344.8, 575, 426),
-            f"Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: {DATA['python_passed']} Python tests and {DATA['web_passed']} frontend tests pass. Actual Vercel, Gemini, Neon and worker acceptance passes 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Participant outcomes remain unmeasured.", 8.3)
+            f"Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: {DATA['python_passed']} Python tests and {DATA['web_passed']} frontend tests pass. Earlier hosted acceptance passed 17 checks with synthetic workspaces, including claim blocking, approval, isolation, preparation and deletion. Later provider failures remain recorded. Participant outcomes remain unmeasured.", 8.3)
         block(doc[3], (44.7, 429.5, 575, 464),
             "AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support software claims. Individual contributions and each member's full AI-use disclosure require team confirmation.", 8.2)
         # Remove orphan bullet markers beside the replaced disclosure paragraphs.
@@ -97,6 +98,7 @@ def correct(asset, output, deck=False):
         block(doc[1], (51, 172, 298, 242), "Posting corroboration: Exact matching ATS links in actual HTML attributes can corroborate a custom URL. Bare IDs do not suffice. domain_binding_verified is separate from employer identity, which remains unverified.", 8.2)
         block(doc[2], (211, 476, 400, 499), "7/10 recovered; 3/10 safely escalated. Recovery alone: 70%, target not met.", 8.1)
         block(doc[2], (43, 589, 577, 625), "Evidence boundary: Earlier hosted acceptance passed 17 checks using synthetic applicants and manual test opportunities. This verifies the integration, not real student benefit. Earlier Ollama receipts remain historical.", 8.2)
+        block(doc[3], (310, 590, 576, 625), "Runtime secrets are configured. Manual retention and persistent maintenance passed; automatic daily scheduler events remain unobserved. Monitor Vercel quotas and transient provider failures.", 8.0)
         page = doc.new_page(width=595.28, height=841.89)
         linux = html.escape(DATA["linux_status"])
         content = f"""<h1>Verification record and references</h1>
@@ -104,7 +106,7 @@ def correct(asset, output, deck=False):
         S-VYASA University x Newton School of Technology<br>Computer Science &amp; Engineering<br>
         Agentic AI (AI-IA), academic year 2026<br>Instructors: Venkata Gopal E and Mahfooz Ali</p>
         <h2>Scope of this revision, 3 December 2026</h2>
-        <p>Runtime revision <b>01fbdbc</b> (hosted budget revision) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
+        <p>Runtime revision <b>1d760c8</b> (bounded model-fallback revision) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
         {DATA['python_passed']} Python tests, {DATA['web_passed']} frontend tests and {DATA['combined_passed']} combined checks passed.
         TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are historical evidence.</p>
         <p><b>Linux packaging:</b> {linux}</p>

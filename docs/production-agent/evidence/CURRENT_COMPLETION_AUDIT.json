@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
-  "runtime_commit": "01fbdbc",
-  "python_tests_passed": 567,
+  "runtime_commit": "1d760c8",
+  "python_tests_passed": 568,
   "web_tests_passed": 70,
   "live_search": {
     "retrieved": 73,
@@ -14,18 +14,50 @@
   },
   "hosted_acceptance": {
     "earlier_query_release": "17 checks passed",
-    "current_attempts": [
+    "retry_pending": false,
+    "cleanup": "One failed HTTP deletion was recovered with scoped deletion of the identified synthetic acceptance workspace.",
+    "prior_attempts": [
       "Generation provider failure after 6 checks",
       "Provider unavailable during assessment after 15 checks",
       "Provider unavailable during question generation after 14 checks"
     ],
-    "retry_pending": false,
-    "cleanup": "One failed HTTP deletion was recovered with scoped deletion of the identified synthetic acceptance workspace."
+    "current_release": {
+      "status": "passed",
+      "checks": 17,
+      "cleanup_workspaces": 2,
+      "receipt": "production-acceptance-model-fallback.json"
+    }
   },
   "remaining": [
     "Real student timing observations",
     "Independent relevance labels",
     "Team confirmation of contribution and AI-use statements",
     "Sustained hosting/provider reliability observation"
-  ]
+  ],
+  "deployment": {
+    "id": "dpl_HQzc5UVBXogWCfpi4G7LufyX9gpD",
+    "state": "READY",
+    "production_url": "https://interniq-sigma.vercel.app"
+  },
+  "configured_model_fallback": {
+    "primary": "gemini-2.5-flash",
+    "secondary": "gemini-3.5-flash-lite",
+    "total_attempt_limit": 2,
+    "scope": "transient HTTP failures only",
+    "component_verification": [
+      "structured draft output",
+      "planner function call"
+    ]
+  },
+  "fixture_evaluation": {
+    "path": "eval/results/final_integration_2026_12_03",
+    "reference_date": "2026-11-15",
+    "task_successes": 20,
+    "task_attempts": 20,
+    "full_recoveries": 7,
+    "injected_failures": 10,
+    "safe_escalations": 3,
+    "recovery_target_met": false,
+    "independent_human_validation": false
+  }
 }
