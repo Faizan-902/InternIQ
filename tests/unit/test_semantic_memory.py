@@ -33,6 +33,50 @@ def test_actual_embeddings_are_finite_normalized_and_meaning_sensitive():
     assert np.allclose(first, compute_text_embedding(" Software  engineer building web APIs in Python "))
 
 
+def test_separate_instance_cache_sweep_erases_revoked_scope(tmp_path):
+    from tools.workspace_lifecycle import WorkspaceClosed, close_workspace
+
+    api = AgentMemoryManager(db_path=str(tmp_path / "shared.db"), faiss_index_path=str(tmp_path / "api.bin"))
+    worker = AgentMemoryManager(db_path=str(tmp_path / "shared.db"), faiss_index_path=str(tmp_path / "worker.bin"))
+    fixture = listing("same", "Python Intern", "Build Python tools")
+    for mem in [api, worker]:
+        mem.index_listings([fixture], "owner")
+        mem.index_listings([fixture], "other")
+    close_workspace(api.tracker.backend, "owner")
+    api.delete_vector_scope("owner")
+    assert worker.listing_index.count() == 2  # Separate disk still has stale bytes.
+    with pytest.raises(WorkspaceClosed):
+        worker.retrieve_similar_listings(None, user_scope="owner")
+    assert worker.purge_closed_vector_scopes() == 1
+    assert worker.listing_index.scopes() == {"other"}
+    assert worker.listing_index._index.ntotal == 1
+    reloaded = AgentMemoryManager(db_path=str(tmp_path / "shared.db"), faiss_index_path=str(tmp_path / "worker.bin"))
+    assert reloaded.listing_index.scopes() == {"other"}
+    assert '"owner"' not in (tmp_path / "worker.bin.semantic.bin.meta.json").read_text()
+
+
+def test_cache_sweep_rotates_bounded_pages_and_fails_closed(tmp_path, monkeypatch):
+    from tools.workspace_lifecycle import close_workspace
+
+    mem = manager(tmp_path)
+    fixture = listing("same", "Python Intern", "Build Python tools")
+    for scope in ["a-active", "b-active", "c-closed"]:
+        mem.index_listings([fixture], scope)
+    close_workspace(mem.tracker.backend, "c-closed")
+    assert mem.purge_closed_vector_scopes(batch_size=1) == 0
+    assert mem.purge_closed_vector_scopes(batch_size=1) == 0
+    assert mem.purge_closed_vector_scopes(batch_size=1) == 1
+    assert mem.listing_index.scopes() == {"a-active", "b-active"}
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("synthetic database outage")
+
+    monkeypatch.setattr(mem.tracker.backend, "fetchall", unavailable)
+    with pytest.raises(RuntimeError, match="synthetic database outage"):
+        mem.purge_closed_vector_scopes()
+    assert mem.listing_index.count() == 2
+
+
 def test_same_listing_id_survives_in_two_workspaces_and_deletes_only_owner(tmp_path):
     mem = manager(tmp_path)
     mem.index_listings([listing("shared-id", "Python backend internship", "Develop REST APIs using Python and databases")], "alice")

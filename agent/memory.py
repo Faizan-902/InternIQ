@@ -14,6 +14,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 from contextlib import contextmanager
 from functools import wraps
 from pathlib import Path
@@ -377,6 +378,13 @@ class VectorMemoryIndex:
         return removed
 
     @serialized_vector_write
+    def scopes(self) -> set[str]:
+        """Return scoped cache ownership without exposing vectors or documents."""
+        self._refresh_semantic_snapshot()
+        return {str(item["metadata"]["user_scope"]) for item in self._docs.values()
+                if item["metadata"].get("user_scope")}
+
+    @serialized_vector_write
     def compact(self) -> int:
         if self._write_depth == 1:
             self._refresh_semantic_snapshot()
@@ -660,6 +668,32 @@ class AgentMemoryManager:
     def compact_vectors(self) -> int:
         """Compacts FAISS vector memory by removing tombstones."""
         return self.vector_index.compact() + self.listing_index.compact()
+
+    def purge_closed_vector_scopes(self, batch_size: int = 128) -> int:
+        """Remove this instance's caches revoked by another API/worker instance.
+
+        Shared SQL tombstones block access immediately. Physical caches on other
+        hosts are removed by their own periodic sweeps; this is not a global
+        synchronous deletion acknowledgement. Missing ownership is discarded
+        conservatively. A database failure leaves the cache unchanged and raises.
+        """
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or not 1 <= batch_size <= 128:
+            raise ValueError("Cache sweep batch must be between 1 and 128")
+        scopes = sorted(self.vector_index.scopes() | self.listing_index.scopes())
+        after = getattr(self, "_vector_sweep_after", "")
+        page = [scope for scope in scopes if scope > after][:batch_size] or scopes[:batch_size]
+        if not page:
+            return 0
+        placeholders = ",".join("?" for _ in page)
+        rows = self.tracker.backend.fetchall(
+            f"SELECT workspace_id,status,expires_at FROM workspace_lifecycle WHERE workspace_id IN ({placeholders})",
+            tuple(page),
+        )
+        active = {row["workspace_id"] for row in rows
+                  if row["status"] == "active" and float(row["expires_at"]) > time.time()}
+        removed = sum(self.delete_vector_scope(scope) for scope in page if scope not in active)
+        self._vector_sweep_after = page[-1]
+        return removed
 
     def index_listings(
         self,

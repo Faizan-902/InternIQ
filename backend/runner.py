@@ -54,9 +54,13 @@ class DurableRunner:
             run["status"] = status
 
     async def serve(self):
+        last_pulse = float('-inf')
         try:
             while True:
                 try:
+                    if time.monotonic() - last_pulse >= 5:
+                        await asyncio.to_thread(self.jobs.pulse_worker, self.owner)
+                        last_pulse = time.monotonic()
                     if not await asyncio.to_thread(
                         self.jobs.acquire_worker, self.owner
                     ):
@@ -79,6 +83,7 @@ class DurableRunner:
 
         finally:
             await asyncio.to_thread(self.jobs.release_worker, self.owner)
+            await asyncio.to_thread(self.jobs.retire_worker, self.owner)
 
     async def execute(self, row):
         parent = asyncio.current_task()
@@ -111,6 +116,7 @@ class DurableRunner:
                 await asyncio.sleep(5)
                 try:
                     await asyncio.to_thread(self.jobs.heartbeat, row, self.owner)
+                    await asyncio.to_thread(self.jobs.pulse_worker, self.owner)
                     await account_time()
                 except Exception:  # noqa: BLE001 - cancel owned graph; never log private inputs
                     lease_lost = True

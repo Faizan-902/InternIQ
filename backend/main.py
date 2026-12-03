@@ -29,6 +29,7 @@ from backend.portal_ranking import router as portal_ranking_router
 from backend.portal_engine import app as verification_app
 from backend.workflows import WorkflowService, extract_workspace_id
 from backend.preparation import create_preparation_router
+from backend.readiness import checkpoint_storage_kind
 from tools.preparation_store import PreparationService
 from tools.docgen import generate_configured_application_draft as generate_application_draft
 from tools.eligibility import check_eligibility
@@ -278,6 +279,11 @@ def load_workspace_opportunities(ws_id: str) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 # API Routes
 # ---------------------------------------------------------------------------
+@app.get("/api/live")
+async def liveness():
+    return {"status": "alive", "readiness_verified": False}
+
+
 @app.get("/api/health")
 async def health_check(strict: bool = False):
     from tools.hosted_llm import hosted_provider_status
@@ -302,18 +308,13 @@ async def health_check(strict: bool = False):
     if db_ok:
         try:
             worker_lease_row = tracker.backend.fetchone(
-                "SELECT lease_until FROM workflow_worker_lease WHERE lease_name='graph_writer'"
+                "SELECT MAX(lease_until) AS lease_until FROM workflow_worker_lease WHERE lease_name LIKE 'worker_heartbeat:%'"
             )
         except (sqlite3.Error, RuntimeError, OSError, ValueError):
             worker_lease_row = None
-    worker_alive = inline_worker or (
-        worker_lease_row is not None and float(worker_lease_row.get("lease_until", 0)) > time.time()
-    )
-    checkpointer_kind = (
-        "postgres_durable"
-        if tracker.backend.dialect == "postgres" and workflow_service.checkpointer is not None
-        else ("sqlite_durable" if workflow_service.checkpointer is not None else "in_memory")
-    )
+    worker_until = float((worker_lease_row or {}).get("lease_until") or 0)
+    worker_alive = 0 < worker_until - time.time() <= 30
+    checkpointer_kind = checkpoint_storage_kind(workflow_service.checkpointer)
     shared_cache = (
         "postgres"
         if bool(os.getenv("INTERNIQ_DATABASE_URL") or os.getenv("DATABASE_URL"))
@@ -329,7 +330,7 @@ async def health_check(strict: bool = False):
             and checkpointer_kind != "in_memory"
         )
     else:
-        ready = db_ok
+        ready = db_ok and embedding_ready and worker_alive
 
     payload = {
         "status": "healthy" if ready else "degraded",
@@ -342,6 +343,8 @@ async def health_check(strict: bool = False):
         "checkpointer": checkpointer_kind,
         "auth_configured": auth_configured,
         "model_ready": model_ready,
+        "readiness_scope": "runtime_and_configuration",
+        "hosted_model_access_verified": False,
         "model_provider": model_provider,
         "embedding_ready": embedding_ready,
         "inline_worker": inline_worker,

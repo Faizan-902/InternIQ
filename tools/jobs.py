@@ -117,6 +117,25 @@ class JobStore:
             ("graph_writer", token),
         )
 
+    def pulse_worker(self, token, *, now=None, seconds=20):
+        """An idle worker is alive without holding the graph-writer lease."""
+        clock = time.time() if now is None else now
+        self.backend.execute(
+            """INSERT INTO workflow_worker_lease VALUES(?,?,?)
+            ON CONFLICT(lease_name) DO UPDATE SET lease_until=excluded.lease_until""",
+            (f"worker_heartbeat:{token}", token, clock + seconds),
+        )
+        self.backend.execute(
+            "DELETE FROM workflow_worker_lease WHERE lease_name LIKE 'worker_heartbeat:%' AND lease_until<?",
+            (clock - 60,),
+        )
+
+    def retire_worker(self, token):
+        self.backend.execute(
+            "DELETE FROM workflow_worker_lease WHERE lease_name=? AND owner_token=?",
+            (f"worker_heartbeat:{token}", token),
+        )
+
     def claim(self, worker_token, *, lease_seconds=60, now=None):
         clock = time.time() if now is None else now
         row = self.backend.fetchone(

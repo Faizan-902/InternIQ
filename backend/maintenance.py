@@ -38,6 +38,11 @@ async def run_preparation_retention(service: PreparationService, workflows=None)
             if workflows is not None:
                 await workflows.purge_expired_workspaces()
                 await workflows.purge_expired_jobs()
+                removed = await asyncio.to_thread(workflows.memory_manager.purge_closed_vector_scopes)
+                if removed:
+                    logger.info("Revoked local vector caches removed", extra={
+                        "event_code": "revoked_vector_cache_purged", "vectors_removed": removed,
+                    })
                 if (
                     os.getenv("INTERNIQ_FRONTEND_ORIGIN") or os.getenv("CRON_SECRET")
                 ) and workflows.quota.reserve(
@@ -87,6 +92,7 @@ def main():
                 purge_public_source_cache()
                 await workflows.purge_expired_workspaces()
                 await workflows.purge_expired_jobs()
+                await asyncio.to_thread(workflows.memory_manager.purge_closed_vector_scopes)
             else:
                 await run_preparation_retention(service, workflows)
         finally:

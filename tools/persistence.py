@@ -38,6 +38,8 @@ from langgraph.checkpoint.base import (
     get_checkpoint_metadata,
 )
 
+from tools.checkpoint_serde import checkpoint_serializer
+
 
 def _convert_qmarks_to_pg(sql: str) -> str:
     """Converts SQLite '?' placeholders outside single-quoted literals into Postgres '$1, $2, ...'."""
@@ -313,7 +315,7 @@ class TrackerCheckpointSaver(BaseCheckpointSaver[str]):
     """
 
     def __init__(self, backend: SQLiteBackend | NeonPostgresBackend):
-        super().__init__()
+        super().__init__(serde=checkpoint_serializer())
         self.backend = backend
         self._init_tables()
 

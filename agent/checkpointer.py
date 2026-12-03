@@ -19,12 +19,14 @@ from langgraph.checkpoint.base import BaseCheckpointSaver, CheckpointTuple
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
+from tools.checkpoint_serde import checkpoint_serializer
+
 
 class HybridSqliteCheckpointer(BaseCheckpointSaver):
     """Dual sync/async LangGraph checkpointer backed by SQLite WAL storage."""
 
     def __init__(self, db_path: str = "interniq_checkpoints.db"):
-        super().__init__()
+        super().__init__(serde=checkpoint_serializer())
         self.db_path = db_path
         if db_path != ":memory:":
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
@@ -35,7 +37,7 @@ class HybridSqliteCheckpointer(BaseCheckpointSaver):
             self._sync_conn.execute("PRAGMA journal_mode=WAL")
             self._sync_conn.execute("PRAGMA synchronous=NORMAL")
             self._sync_conn.execute("PRAGMA busy_timeout=5000")
-        self._sync_saver = SqliteSaver(self._sync_conn)
+        self._sync_saver = SqliteSaver(self._sync_conn, serde=self.serde)
         self._sync_saver.setup()
         self._init_registry_table()
         self._async_savers: dict[int, tuple[aiosqlite.Connection, AsyncSqliteSaver]] = {}
@@ -128,7 +130,7 @@ class HybridSqliteCheckpointer(BaseCheckpointSaver):
             await conn.execute("PRAGMA journal_mode=WAL")
             await conn.execute("PRAGMA synchronous=NORMAL")
             await conn.execute("PRAGMA busy_timeout=5000")
-        saver = AsyncSqliteSaver(conn)
+        saver = AsyncSqliteSaver(conn, serde=self.serde)
         await saver.setup()
         self._async_savers[loop_id] = (conn, saver)
         return saver

@@ -22,13 +22,15 @@ def isolated_tracker(tmp_path, monkeypatch):
 
 
 def test_api_health():
-    """Verifies that the /api/health endpoint returns healthy status and active runtime."""
+    """Database liveness alone is not workflow readiness without a worker."""
     res = client.get("/api/health")
     assert res.status_code == 200
     data = res.json()
-    assert data["status"] == "healthy"
+    assert data["status"] == "degraded"
+    assert data["worker_alive"] is False
     assert data["database"] == "sqlite_ready"
     assert data["agent_runtime"] == "langgraph_active"
+    assert client.get("/api/live").json() == {"status": "alive", "readiness_verified": False}
 
 
 def test_trusted_session_deadline_requires_auth_and_cannot_be_extended(monkeypatch):
@@ -73,8 +75,18 @@ def test_api_opportunities():
     assert "breakdown" in first
 
 
-def test_api_sources_ingest_safe_url():
+def test_api_sources_ingest_safe_url(monkeypatch):
     """Verifies that safe external employer URLs pass ingest validation."""
+    # The HTTP path is synthetic; its DNS evidence must be deterministic offline.
+    import socket
+
+    def synthetic_dns(host, port, *args, **kwargs):
+        if host != 'careers.google.com':
+            raise socket.gaierror("Unexpected synthetic DNS target")
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))]
+
+    monkeypatch.setattr("tools.fetchers.url_safety.socket.getaddrinfo", synthetic_dns)
+
     payload = {"url": "https://careers.google.com/jobs/results/?q=software"}
     res = client.post("/api/sources/ingest", json=payload)
     assert res.status_code == 200
@@ -300,4 +312,5 @@ def test_truthful_health_readiness_ops_metrics_and_container_manifest(monkeypatc
     dockerfile = (root / "backend" / "Dockerfile").read_text(encoding="utf-8")
     assert "INTERNIQ_INLINE_WORKER=0" in dockerfile
     assert "HEALTHCHECK" in dockerfile
-    assert "requirements.txt" in dockerfile
+    assert "requirements.linux-" in dockerfile and "--require-hashes" in dockerfile
+    assert "USER interniq" in dockerfile
