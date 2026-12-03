@@ -2,8 +2,7 @@ name: InternIQ Scheduled Retention Purge
 
 on:
   schedule:
-    # Temporary release acceptance schedule; restore daily after an observed run.
-    - cron: "*/5 * * * *"
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 jobs:
