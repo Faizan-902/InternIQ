@@ -24,6 +24,12 @@ test('ordinary end of discovery does not claim a student decision was recorded',
   assert.match(formatNodeMessage('record', {}), /decision recorded/);
 });
 
+test('ranking trace distinguishes review scores from eligible application candidates', () => {
+  const message = formatNodeMessage('rank', { ranked_listing_ids: ['eligible'], review_ranked_listing_ids: ['unknown-a', 'unknown-b'], ranking_weights_version: 'ranker_v2' });
+  assert.match(message, /1 eligible safe listings and scored 2 review-needed roles/);
+  assert.match(message, /do not authorize application preparation/);
+});
+
 test('employer-feed traces identify the board without inventing a search query', () => {
   const message = formatNodeMessage('act', { listings: [], tool_events: [{ provider: 'greenhouse', target_identifier: 'fixture', status: 'ok', count: 20, internship_count: 3 }] });
   assert.match(message, /greenhouse: fixture/);

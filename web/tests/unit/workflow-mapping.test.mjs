@@ -49,6 +49,17 @@ test('the authoritative graph ranking preserves its explicit tie order', () => {
   assert.deepEqual(buildOpportunitiesFromState(listings, eligible, {}, scores, ['first-ranked', 'first-input']).map(item => item.id), ['first-ranked', 'first-input']);
 });
 
+test('high relevance for a review-needed role never changes its eligibility or outranks the eligible group', () => {
+  const sources = ['eligible', 'review'].map(id => ({ id, company: 'Synthetic', role: 'Python Intern', location: 'India', description: 'Python', requiredSkills: ['Python'], eligibleYears: [], branches: [], deadlineDate: null, url: 'https://example.com/role', source: 'csv' }));
+  const result = buildOpportunitiesFromState(sources, { eligible: { verdict: 'eligible' }, review: { verdict: 'unknown', reasons: ['Deadline missing'] } }, {},
+    { eligible: { total_score: .75 }, review: { total_score: .95, matched_skills: ['Python'] } }, ['eligible']);
+  assert.deepEqual(result.map(item => item.id), ['eligible', 'review']);
+  assert.equal(result[1].eligible, 'UNKNOWN');
+  assert.equal(result[1].scoreAvailable, true);
+  assert.equal(result[1].matchScore, 95);
+  assert.deepEqual(result[1].eligibilityReasons, ['Deadline missing']);
+});
+
 const profile = {
   name: 'Test Student',
   email: '',

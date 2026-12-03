@@ -41,6 +41,7 @@ class ApplicationState(InternIQAgentState):
     use_feedback_weights: bool = False
     ranking_weights_version: str = "v1.0-default"
     ranking_weights_used: dict[str, float] = Field(default_factory=dict)
+    review_ranked_listing_ids: list[str] = Field(default_factory=list)
     faiss_matches: list[dict[str, Any]] = Field(default_factory=list)
     source_verification: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
@@ -127,13 +128,14 @@ def rank_node(
         listing for listing in state.listings
         if listing.listing_id not in applied_ids
         and listing.listing_id in state.eligibility_map
-        and state.eligibility_map[listing.listing_id].verdict == EligibilityVerdict.ELIGIBLE
+        and state.eligibility_map[listing.listing_id].verdict in {EligibilityVerdict.ELIGIBLE, EligibilityVerdict.UNKNOWN}
         and not state.risk_map.get(listing.listing_id, [])
     ]
     max_batch = max(1, getattr(new_budget, "max_candidate_batch", 50))
     candidates = candidates[:max_batch]
 
-    # Index eligible candidates in FAISS with user scope and retrieve semantic matches
+    # Relevance is separate from eligibility: safe UNKNOWN roles can be scored
+    # for review, but only ELIGIBLE IDs may enter draft generation below.
     faiss_matches: list[dict[str, Any]] = []
     scope = state.workspace_id
     if memory_manager is not None and candidates:
@@ -167,7 +169,12 @@ def rank_node(
     return {
         "budget": new_budget,
         "scores_map": {listing.listing_id: score for listing, score in ranked},
-        "ranked_listing_ids": [listing.listing_id for listing, score in ranked if score.total_score is not None],
+        "ranked_listing_ids": [listing.listing_id for listing, score in ranked
+                               if score.total_score is not None
+                               and state.eligibility_map[listing.listing_id].verdict == EligibilityVerdict.ELIGIBLE],
+        "review_ranked_listing_ids": [listing.listing_id for listing, score in ranked
+                                      if score.total_score is not None
+                                      and state.eligibility_map[listing.listing_id].verdict == EligibilityVerdict.UNKNOWN],
         "ranking_weights_version": weights_version,
         "ranking_weights_used": recorded_weights,
         "faiss_matches": faiss_matches,

@@ -161,7 +161,7 @@ export function buildOpportunitiesFromState(
       } catch {
         /* Keep malformed links unavailable. */
       }
-      const scoreAvailable = total !== null && Number.isFinite(total) && eligible === 'ELIGIBLE' && !scamSignal;
+      const scoreAvailable = total !== null && Number.isFinite(total) && eligible !== 'INELIGIBLE' && !scamSignal;
 
       return {
         id: src.id,

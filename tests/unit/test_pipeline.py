@@ -49,6 +49,34 @@ def test_exhausted_source_budget_prevents_generation_egress(workflow):
     assert result["completion_status"] == "partial_budget_exhausted"
 
 
+def test_review_needed_role_has_relevance_score_without_draft_or_tracker_write(workflow):
+    _, tracker, state, _ = workflow
+    listing = state["listings"][0].model_copy(update={"deadline": None})
+    app = build_application_graph(tracker, draft_generator=lambda *a, **k: pytest.fail("Unknown eligibility reached generation"))
+    result = app.invoke({**state, "run_id": "unknown-review", "listings": [listing]},
+                        {"configurable": {"thread_id": "unknown-review"}})
+    assert result["eligibility_map"]["safe"].verdict.value == "unknown"
+    assert result["scores_map"]["safe"].total_score is not None
+    assert result["review_ranked_listing_ids"] == ["safe"]
+    assert result["ranked_listing_ids"] == []
+    assert result["packets"] == {}
+    assert tracker.get_events() == []
+
+
+def test_review_scoring_still_excludes_expired_and_risky_roles(workflow):
+    from agent.pipeline import ApplicationState, rank_node, vet_node
+    _, _, state, _ = workflow
+    base = state["listings"][0]
+    listings = [base.model_copy(update={"listing_id": "unknown", "deadline": None}),
+                base.model_copy(update={"listing_id": "expired", "deadline": "2020-01-01"}),
+                base.model_copy(update={"listing_id": "fee", "description": "Pay a registration fee to apply.", "deadline": None})]
+    typed = ApplicationState(**{**state, "listings": listings})
+    typed = typed.model_copy(update=vet_node(typed))
+    result = rank_node(typed)
+    assert set(result["scores_map"]) == {"unknown"}
+    assert result["ranked_listing_ids"] == []
+
+
 def test_approval_time_refetch_cannot_exceed_tool_budget(workflow):
     from agent.limits import ExecutionBudget
 

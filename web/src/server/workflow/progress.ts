@@ -64,8 +64,9 @@ export function formatNodeMessage(node: string, payload: RawRecord): string {
   }
   if (node === 'rank') {
     const ids = Array.isArray(payload.ranked_listing_ids) ? payload.ranked_listing_ids.length : 0;
+    const review = Array.isArray(payload.review_ranked_listing_ids) ? payload.review_ranked_listing_ids.length : 0;
     const ver = typeof payload.ranking_weights_version === 'string' ? payload.ranking_weights_version : 'v1.0-default';
-    return `Ranked ${ids} eligible safe listings (weights ${ver}).`;
+    return `Ranked ${ids} eligible safe listings and scored ${review} review-needed roles (weights ${ver}). Review scores do not authorize application preparation.`;
   }
   if (node === 'generate') {
     const pkts = (payload.packets as Record<string, unknown> | undefined) ?? {};

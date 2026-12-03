@@ -83,7 +83,7 @@ export function DiscoverPage({ portal = false }: { portal?: boolean }) {
     if (activeFilter === 'location') return /bengaluru|bangalore|remote/i.test(item.location);
     if (activeFilter === 'scam') return item.scamSignal;
     return true;
-  }).sort((a, b) => (resumeEvidence.get(b.id)?.length ?? 0) - (resumeEvidence.get(a.id)?.length ?? 0));
+  });
 
   // Filtering can hide a selected listing. Only display details and actions for visible results.
   const details = filtered.find((item) => item.id === selected.id) ?? filtered[0];
