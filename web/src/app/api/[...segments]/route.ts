@@ -57,7 +57,7 @@ export async function GET(request: Request, { params }: Context) {
       }, { status: 503 });
     }
     try {
-      const res = await fetch(`${pythonUrl}/api/health?strict=true`, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5_000) });
+      const res = await fetch(`${pythonUrl}/api/health?strict=true`, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(30_000) });
       const data = await res.json().catch(() => null);
       const ready = backendReadiness(res.ok, data);
       return Response.json(
