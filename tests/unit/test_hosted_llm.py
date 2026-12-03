@@ -279,3 +279,24 @@ def test_gemini_regenerates_invalid_structured_content_within_call_budget():
     assert adapter("confirmed facts")["bullets"] == ["I use Python."]
     assert len(calls) == 2 and adapter.metadata["output_tokens"] == 10
     assert "rejected model text" not in str(calls[1]["messages"])
+
+
+def test_transient_provider_error_uses_configured_model_within_two_calls():
+    calls = []
+
+    def handler(request):
+        calls.append(json.loads(request.content)["model"])
+        if len(calls) == 1:
+            return httpx.Response(503, json={"error": "transient"}, headers={"retry-after": "0"})
+        result = response({"bullets": ["I use Python."], "cover_letter": "Thank you."})
+        payload = result.json()
+        payload["model"] = "alternate/model"
+        return httpx.Response(200, json=payload)
+
+    adapter = model(HostedDraftModel, handler)
+    adapter.fallback_model = "alternate/model"
+    assert adapter("confirmed facts")["bullets"] == ["I use Python."]
+    assert calls == ["verified/model", "alternate/model"]
+    assert adapter.metadata["fallback_reason"] == "transient_provider_status"
+
+    assert adapter.metadata["actual_model"] == "alternate/model"

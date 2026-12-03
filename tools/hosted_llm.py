@@ -132,6 +132,7 @@ class HostedModel:
     max_output_tokens: int = 1200
     client: httpx.Client | None = field(default=None, repr=False)
     metadata: dict = field(default_factory=dict)
+    fallback_model: str | None = None
 
     def __post_init__(self):
         parsed = urlparse(self.base_url)
@@ -187,6 +188,7 @@ class HostedModel:
                 timeout=float(os.getenv("LLM_TIMEOUT_SECONDS", "25")),
                 max_output_tokens=int(os.getenv("LLM_MAX_OUTPUT_TOKENS", "1200")),
                 client=client,
+                fallback_model=os.getenv("LLM_FALLBACK_MODEL", "").strip() or None,
             )
         except ModelFailure:
             raise
@@ -265,6 +267,10 @@ class HostedModel:
                             )
                         except ValueError:
                             delay = 0.25
+                        if self.fallback_model:
+                            payload["model"] = self.fallback_model
+                            self.metadata["fallback_model"] = self.fallback_model
+                            self.metadata["fallback_reason"] = "transient_provider_status"
                         time.sleep(delay)
                         continue
                     if not response.is_success:
