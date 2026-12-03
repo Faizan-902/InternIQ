@@ -347,7 +347,9 @@ def act_node(state: InternIQAgentState) -> dict[str, Any]:
                 from tools.fetchers.job_search import SearchQuery, search_opportunities
                 queries = _get_plan_field(current_plan, "search_queries", [])
                 provider = os.getenv("JOB_SEARCH_PROVIDER", "adzuna")
-                for query in queries[:3]:
+                for query_index, query in enumerate(queries[:3]):
+                    if provider == "himalayas" and query_index:
+                        time.sleep(2.1)
                     if not new_budget.can_call_tool():
                         budget_exhausted = True
                         break
