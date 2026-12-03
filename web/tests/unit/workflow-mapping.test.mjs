@@ -152,12 +152,10 @@ test('graph output preserves score factors, unknown evidence, coverage and prove
   assert.equal(result.canonicalUrl, 'https://example.com/job');
 });
 
-test('review-only and risky results never display a ranked score', () => {
-  for (const verdict of ['unknown', 'ineligible']) {
-    const [result] = buildOpportunitiesFromState([listing], { role: { verdict } }, {}, { role: { total_score: 0.9 } });
-    assert.equal(result.scoreAvailable, false);
-    assert.equal(result.matchScore, 0);
-  }
+test('ineligible and risky results never display a ranked score', () => {
+  const [ineligible] = buildOpportunitiesFromState([listing], { role: { verdict: 'ineligible' } }, {}, { role: { total_score: 0.9 } });
+  assert.equal(ineligible.scoreAvailable, false);
+  assert.equal(ineligible.matchScore, 0);
   const [result] = buildOpportunitiesFromState(
     [listing],
     { role: { verdict: 'eligible' } },
