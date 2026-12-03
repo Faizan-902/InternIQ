@@ -90,6 +90,7 @@ def test_only_authorized_planner_function_call_is_accepted():
 @pytest.mark.parametrize(
     "status,category",
     [
+        (400, "model_request_rejected"),
         (401, "model_authentication_failed"),
         (403, "model_access_or_customer_verification_required"),
         (429, "model_rate_limited"),
@@ -156,6 +157,21 @@ def test_production_requires_real_credentials(monkeypatch):
         configured_draft_model()
 
 
+@pytest.mark.parametrize("endpoint", ["http://api.openai.com/v1", "https://user:pass@api.openai.com/v1", "https://api.openai.com/v1?key=private", "https://api.openai.com:invalid/v1"])
+def test_provider_diagnostics_use_same_endpoint_validation_as_adapter(monkeypatch, endpoint):
+    from tools.hosted_llm import hosted_provider_status
+
+    monkeypatch.setenv("LLM_PROVIDER", "openai_compatible")
+    monkeypatch.setenv("LLM_API_KEY", "synthetic-secret")
+    monkeypatch.setenv("LLM_MODEL", "synthetic-model")
+    monkeypatch.setenv("LLM_BASE_URL", endpoint)
+    status = hosted_provider_status()
+    assert status["ready"] is False
+    assert status["access_verified"] is False
+    assert "synthetic-secret" not in str(status)
+    assert "private" not in str(status)
+
+
 @pytest.mark.parametrize("missing", ["model", "usage"])
 def test_hosted_identity_and_usage_are_not_invented_when_absent(missing):
     def handler(request):
@@ -185,6 +201,7 @@ def test_hosted_identity_and_usage_are_not_invented_when_absent(missing):
 )
 def test_alternative_hosted_provider_presets_from_env(monkeypatch, provider, env_var, expected_host):
     from urllib.parse import urlparse
+
     from tools.hosted_llm import HostedModel, hosted_provider_status
 
     for key in (
@@ -222,3 +239,28 @@ def test_unsupported_hosted_provider_fails_closed(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "any")
     with pytest.raises(ModelFailure, match="unsupported_model_provider"):
         HostedModel.from_env()
+
+
+def test_gemini_nested_extraction_keeps_server_limits_with_simpler_wire_schema():
+    from pydantic import ValidationError
+
+    from tools.hosted_llm import strict_schema
+    from tools.resume_intelligence import ResumeExtraction
+
+    original = strict_schema(ResumeExtraction)
+    wire = strict_schema(ResumeExtraction, provider="gemini")
+    assert original["properties"]["skills"]["maxItems"] == 80
+    assert "maxItems" not in wire["properties"]["skills"]
+    assert wire["additionalProperties"] is False
+    assert wire["required"] == list(wire["properties"])
+    assert wire["$defs"]["EvidenceValue"]["properties"]["value"]["anyOf"]
+    # Removing provider grammar bounds must not relax acceptance on our server.
+    with pytest.raises(ValidationError):
+        ResumeExtraction.model_validate({
+            "full_name": {"value": None, "quote": None},
+            "email": {"value": None, "quote": None},
+            "phone": {"value": None, "quote": None},
+            "education": [], "projects": [], "experience": [],
+            "skills": [{"value": "Python", "quote": "Python"}] * 81,
+        })
+    assert "maxItems" in strict_schema(ResumeExtraction)["properties"]["skills"]

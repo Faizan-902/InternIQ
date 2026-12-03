@@ -57,68 +57,58 @@ DEFAULT_ALLOWED_HOSTED_HOSTS = frozenset(
 
 
 def hosted_provider_status() -> dict[str, object]:
-    """Return secret-free hosted AI readiness diagnostics for health/ops endpoints."""
+    """Report configuration validation only; this probe makes no model request."""
     from tools.runtime import configured_provider, production_mode
 
     provider = configured_provider()
     model = os.getenv("LLM_MODEL", "").strip()
+    common = {"provider": provider, "readiness_scope": "configuration_only",
+        "access_status": "not_probed", "access_verified": False}
     if provider in {"deterministic", "mock", "none", ""}:
-        return {
-            "provider": provider or "deterministic",
-            "mode": "deterministic",
-            "ready": not production_mode(),
-            "credentials_configured": False,
-            "model_configured": False,
-            "reason": "deterministic_production_mode_forbidden" if production_mode() else None,
-        }
+        return {**common, "mode": "deterministic", "ready": not production_mode(),
+            "credentials_configured": False, "model_configured": False,
+            "reason": "deterministic_production_mode_forbidden" if production_mode() else None}
     if provider == "ollama":
-        return {
-            "provider": "ollama",
-            "mode": "local_ollama",
-            "ready": bool(model),
-            "credentials_configured": True,
-            "model_configured": bool(model),
-            "reason": None if model else "local_model_missing",
-        }
+        allowed = not production_mode()
+        return {**common, "mode": "local_ollama", "ready": allowed and bool(model),
+            "credentials_configured": False, "model_configured": bool(model),
+            "reason": "local_model_not_hosted" if not allowed else None if model else "local_model_missing"}
     preset = HOSTED_PROVIDER_PRESETS.get(provider)
-    key_envs = preset["key_envs"] if preset else ("LLM_API_KEY", "OPENAI_API_KEY")
-    has_key = any(bool(os.getenv(k, "").strip()) for k in key_envs)
-    base_url = (
-        str(preset["base_url"])
-        if preset
-        else os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
-    )
-    host = urlparse(base_url).hostname or ""
-    allowed = DEFAULT_ALLOWED_HOSTED_HOSTS | {
-        name.strip().lower()
-        for name in os.getenv("LLM_ALLOWED_HOSTS", "").split(",")
-        if name.strip()
-    }
-    host_allowed = host in allowed and base_url.startswith("https://")
-    ready = bool(model) and has_key and host_allowed
-    reason = None
-    if not host_allowed:
-        reason = "invalid_hosted_model_endpoint"
-    elif not has_key or not model:
-        reason = "hosted_model_credentials_or_model_missing"
-    return {
-        "provider": provider,
-        "mode": "hosted",
-        "ready": ready,
-        "credentials_configured": has_key,
-        "model_configured": bool(model),
-        "endpoint_host": host or None,
-        "reason": reason,
-    }
+    keys = preset["key_envs"] if preset else ("LLM_API_KEY", "OPENAI_API_KEY")
+    has_key = any(bool(os.getenv(key, "").strip()) for key in keys)
+    host, ready, reason = None, False, None
+    try:
+        adapter = HostedModel.from_env()
+        host = urlparse(adapter.base_url).hostname
+        ready = True
+    except ModelFailure as exc:
+        known = {"unsupported_model_provider", "invalid_hosted_model_endpoint",
+            "hosted_model_credentials_or_model_missing", "invalid_model_execution_limits",
+            "invalid_hosted_model_configuration"}
+        code = str(exc)
+        reason = code if code in known else "invalid_hosted_model_configuration"
+        if preset:
+            host = urlparse(str(preset["base_url"])).hostname
+    return {**common, "mode": "hosted", "ready": ready,
+        "credentials_configured": has_key, "model_configured": bool(model),
+        "endpoint_host": host, "reason": reason}
 
 
-def strict_schema(model: type[BaseModel]) -> dict:
+def strict_schema(model: type[BaseModel], *, provider: str | None = None) -> dict:
     """Convert Pydantic defaults to the strict provider schema subset."""
     schema = deepcopy(model.model_json_schema())
 
     def visit(value):
         if isinstance(value, dict):
             value.pop("default", None)
+            if provider == "gemini":
+                # Counted arrays multiply Gemini's constrained-decoder states.
+                # Keep the original Pydantic model authoritative after generation.
+                # https://ai.google.dev/gemini-api/docs/structured-output#simplifying-complex-schemas
+                for bound in ("minItems", "maxItems", "minimum", "maximum",
+                              "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+                              "minLength", "maxLength"):
+                    value.pop(bound, None)
             if value.get("type") == "object":
                 value["additionalProperties"] = False
                 value["required"] = list(value.get("properties", {}))
@@ -190,9 +180,9 @@ class HostedModel:
             raise ModelFailure("unsupported_model_provider")
         try:
             return cls(
-                model=os.getenv("LLM_MODEL", ""),
+                model=os.getenv("LLM_MODEL", "").strip(),
                 base_url=base,
-                api_key=key or "",
+                api_key=(key or "").strip(),
                 provider=provider,
                 timeout=float(os.getenv("LLM_TIMEOUT_SECONDS", "25")),
                 max_output_tokens=int(os.getenv("LLM_MAX_OUTPUT_TOKENS", "1200")),
@@ -221,7 +211,7 @@ class HostedModel:
             ],
             "max_tokens": self.max_output_tokens,
         }
-        schema = strict_schema(output)
+        schema = strict_schema(output, provider=self.provider)
         if tool_name:
             payload.update(
                 tools=[
@@ -260,6 +250,7 @@ class HostedModel:
                     timeout=self.timeout,
                     follow_redirects=False,
                 ) as response:
+                    self.metadata["last_http_status"] = response.status_code
                     if (
                         response.status_code in {429, 500, 502, 503, 504}
                         and attempt == 0
@@ -279,6 +270,7 @@ class HostedModel:
                     if not response.is_success:
                         # Classify without copying possibly sensitive provider bodies.
                         code = {
+                            400: "model_request_rejected",
                             401: "model_authentication_failed",
                             402: "model_credits_unavailable",
                             403: "model_access_or_customer_verification_required",
