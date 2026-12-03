@@ -7,7 +7,7 @@ from tools.persistence import NeonPostgresBackend
 from tools.tracker import ApplicationTracker
 
 
-def test_neon_erasure_uses_one_atomic_write_batch_and_five_http_calls():
+def test_neon_erasure_uses_one_atomic_delete_batch_and_six_http_calls():
     requests = []
 
     def respond(request):
@@ -31,13 +31,15 @@ def test_neon_erasure_uses_one_atomic_write_batch_and_five_http_calls():
         receipt = tracker.delete_workspace_with_receipt()
     finally:
         client.close()
-    assert len(requests) == 5
+    assert len(requests) == 6
     assert receipt['deleted_counts']['profiles'] == 2
     assert receipt['deleted_counts']['langgraph_checkpoints'] == 3
     batches = [payload['queries'] for payload in requests if 'queries' in payload]
     assert len(batches) == 1
     writes = batches[0]
-    assert writes[0]['query'].startswith('INSERT INTO revoked_checkpoint_threads')
+    revoke_position = next(i for i, item in enumerate(requests) if item.get('query', '').startswith('INSERT INTO revoked_checkpoint_threads'))
+    count_position = next(i for i, item in enumerate(requests) if 'COUNT(*) AS total' in item.get('query', ''))
+    assert revoke_position < count_position
     assert all(not item['query'].lstrip().startswith('SELECT') for item in writes)
     assert all('owner' not in item['query'] for item in writes)
     checkpoint_delete = next(i for i, item in enumerate(writes) if item['query'].startswith('DELETE FROM lg_checkpoints'))

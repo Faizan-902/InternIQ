@@ -1004,6 +1004,13 @@ class ApplicationTracker:
             "UNION SELECT ? || ':' || run_id FROM runs WHERE workspace_id = ?"
         )
         thread_params = (ws, ws, ws)
+        # Bare legacy checkpoint threads are not workspace-prefixed. Revoke
+        # them before counting so a late checkpoint write cannot change the
+        # erasure counts between this snapshot and the delete batch.
+        self.backend.execute(
+            f"INSERT INTO revoked_checkpoint_threads (thread_id) {threads} ON CONFLICT DO NOTHING",
+            thread_params,
+        )
         counts_sql = " UNION ALL ".join(
             f"SELECT '{table}' AS table_name, COUNT(*) AS total FROM {table} WHERE workspace_id = ?"
             for table in tables
@@ -1022,10 +1029,6 @@ class ApplicationTracker:
         deleted_counts.setdefault("langgraph_checkpoints", 0)
 
         with self.backend.transaction() as conn:
-            conn.execute(
-                f"INSERT INTO revoked_checkpoint_threads (thread_id) {threads} ON CONFLICT DO NOTHING",
-                thread_params,
-            )
             if has_checkpoints:
                 # Keep run identifiers until every related checkpoint table is
                 # erased; delete runs only in the table loop below.
