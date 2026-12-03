@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tools.hosted_llm import HostedModel
 from tools.llm import ModelFailure
-from tools.parser import extract_raw_text
+from tools.parser import extract_raw_text, is_education_header
 from tools.schemas import Education, EvidenceFact, Experience, Profile, Project
 
 PROMPT_VERSION = "resume-quoted-extraction-v1"
@@ -154,6 +154,7 @@ def extract_profile_ai(
         "Use null value and null quote for absent information; do not infer graduation year, grading scale, university, skills or experience. "
         "GPA and scale are separate numeric strings without labels. A scale must be explicitly stated. "
         "Descriptions are verbatim excerpts, never rewritten achievements. Group fields only when they describe the same education, project or experience entry. "
+        "Never use education table column headings as institution names. "
         "Keep quotes to the shortest exact span that supports the value. "
         "Limit each description to one short verbatim sentence, skills to 25 explicit skills, "
         "projects to three and experience to three relevant entries. "
@@ -163,6 +164,10 @@ def extract_profile_ai(
     if not isinstance(result, ResumeExtraction):
         result = ResumeExtraction.model_validate(result)
     _verify_evidence(result, document)
+    if any(item.institution.value and is_education_header(item.institution.value)
+           for item in result.education):
+        # A verbatim table heading is evidence of a column, not an institution.
+        raise ModelFailure("resume_evidence_mismatch")
     education = []
     warnings = []
     for item in result.education:

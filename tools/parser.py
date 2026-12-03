@@ -176,6 +176,15 @@ def extract_contact_info(text: str) -> tuple[str, str | None, str | None]:
     return full_name, email, phone
 
 
+def is_education_header(value: str) -> bool:
+    """Reject column labels, including labels merged by PDF text extraction."""
+    words = re.findall(r"[a-z]+", value.casefold())
+    labels = {"year", "degree", "exam", "institute", "institution", "cgpa",
+              "gpa", "marks", "percentage", "qualification", "course", "board",
+              "university", "college", "duration", "score"}
+    return bool(words) and all(word in labels for word in words)
+
+
 def extract_institution(text: str) -> str:
     """Keep candidate names inside a source line/cell; never bridge contacts.
 
@@ -183,7 +192,7 @@ def extract_institution(text: str) -> str:
     names. Hosted evidence-grounded extraction remains a separate boundary.
     """
     for line in text.splitlines():
-        for part in re.split(r"[,|;\t]", line):
+        for part in re.split(r"[,|;\t]|\s{2,}", line):
             candidate = part.strip(" :,-•*\t")
             if not candidate or "@" in candidate or re.search(r"https?://|www\.", candidate, re.IGNORECASE):
                 continue
@@ -198,6 +207,8 @@ def extract_institution(text: str) -> str:
                     continue
                 if re.match(r"^(?:i|we|skills|projects|experience)\b", candidate, re.IGNORECASE):
                     continue
+            if is_education_header(candidate):
+                continue
             if 3 <= len(candidate) <= 160 and re.search(r"[A-Za-z]", candidate):
                 return candidate
     return ""

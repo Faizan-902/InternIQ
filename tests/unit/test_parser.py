@@ -148,3 +148,14 @@ def test_empty_and_incomplete_documents_preserve_unknowns():
     assert partial.education[0].cgpa is None
     assert partial.education[0].is_verified is False
     assert all(f.confirmed_by_user is False for f in partial.confirmed_facts)
+
+
+@pytest.mark.parametrize("header", [
+    "Year Degree/Exam Institute CGPA/Marks",
+    "Year | Degree/Exam | Institute | CGPA/Marks",
+    "Institute",
+])
+def test_institution_skips_table_headers(header):
+    from tools.parser import extract_institution
+    assert extract_institution(header + "\n2027  B.Tech  Synthetic University  8.5/10") == "Synthetic University"
+    assert extract_institution(header) == ""
