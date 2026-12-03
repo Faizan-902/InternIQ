@@ -1,8 +1,8 @@
 {
   "date": "2026-12-03",
-  "runtime_commit": "cfe7c1b",
-  "python_tests_passed": 572,
-  "web_tests_passed": 76,
+  "runtime_commit": "a55e9b5",
+  "python_tests_passed": 576,
+  "web_tests_passed": 78,
   "live_search": {
     "retrieved": 73,
     "skills_candidates": 9,
@@ -25,14 +25,23 @@
       "status": "passed",
       "checks": 22,
       "cleanup_workspaces": 2,
-      "receipt": "production-acceptance-ranking-feedback.json",
-      "runtime_commit": "0749bed"
+      "receipt": "production-acceptance-review-scoring.json",
+      "runtime_commit": "a55e9b5"
     },
     "previous_release": {
       "status": "passed",
-      "checks": 17,
+      "checks": 22,
       "cleanup_workspaces": 2,
-      "receipt": "production-acceptance-model-fallback.json"
+      "receipt": "production-acceptance-ranking-feedback.json",
+      "runtime_commit": "0749bed"
+    },
+    "final_currency_revision": {
+      "runtime_commit": "a01415b",
+      "checks": 22,
+      "status": "failed_cleanup",
+      "scoped_cleanup_recovered": true,
+      "receipt": "production-acceptance-final-integration.json",
+      "actual_generation_model": "gemini-2.5-flash"
     }
   },
   "remaining": [
@@ -44,8 +53,9 @@
     "Automatic daily scheduler observation and sustained hosting/provider reliability"
   ],
   "deployment": {
-    "id": "dpl_sD9jKLRLDphxz4CiUExdrt2VwczN",
+    "id": "dpl_4X3p8K2JbMgNiCJeECTZJra24uRp",
     "state": "READY",
+    "runtime_commit": "a01415bad4811d453f2ad083c6098b5ac59b4be5",
     "production_url": "https://interniq-sigma.vercel.app"
   },
   "configured_model_fallback": {
@@ -56,10 +66,12 @@
     "component_verification": [
       "structured draft output",
       "planner function call"
-    ]
+    ],
+    "observed_in_current_hosted_receipt": true,
+    "actual_generation_model": "gemini-3.5-flash-lite"
   },
   "fixture_evaluation": {
-    "path": "eval/results/feedback_release_2026_12_03",
+    "path": "eval/results/final_integration_2026_12_03",
     "reference_date": "2026-11-15",
     "task_successes": 20,
     "task_attempts": 20,
@@ -93,16 +105,46 @@
   ],
   "browser_restoration_retest": {
     "status": "passed",
-    "receipt": "browser-feedback-restoration.json",
+    "receipt": "browser-review-scoring.json",
     "retrieved": 73,
+    "scored_review_roles": 50,
     "skills_candidates_before_reload": 9,
     "skills_candidates_after_reload": 9,
-    "feedback_restored": true,
     "mobile_overflow": false,
     "cleanup_http_status": 200
   },
   "documentation_commit": "ee2282a",
-  "remaining_software_review": [
-    "Canonical relevance scoring for UNKNOWN/review-needed roles without allowing application generation or approval"
-  ]
+  "remaining_software_review": [],
+  "ci_commit": "a01415b",
+  "ci": {
+    "observed_at": "2026-12-03T16:56:09.301723+00:00",
+    "run_id": 47156105711,
+    "url": "https://github.com/Faizan-902/InternIQ/actions/runs/47156105711",
+    "event": "push",
+    "commit": "a01415bad4811d453f2ad083c6098b5ac59b4be5",
+    "conclusion": "success",
+    "os": "Ubuntu 24.04 native AMD64",
+    "python": "3.11.15",
+    "python_tests_passed": 576,
+    "frontend_tests_passed": 78,
+    "node": "22",
+    "typecheck": "passed",
+    "lint": "passed",
+    "production_build": "passed",
+    "npm_audit_vulnerabilities": 0,
+    "fixture_gates": "passed; full recovery remains 7/10, target not met",
+    "production_secrets_used": false,
+    "prior_workflow_failure": "Job-level runner context rejected before jobs; corrected to initialize paths inside a runner step.",
+    "previous_successful_run": 47152558680
+  },
+  "dependency_audit": "dependency-audit-summary.json",
+  "reproducibility_manifest": "final-integration-manifest.json",
+  "ci_workflow": ".github/workflows/ci.yml",
+  "ci_push_observed": true,
+  "latest_runtime_commit": "a01415b",
+  "currency_safety": {
+    "commit": "a01415b",
+    "local_tests_passed": 576,
+    "behavior": "Non-INR hard-minimum comparisons require review; no invented conversion"
+  }
 }

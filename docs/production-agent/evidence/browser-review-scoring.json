@@ -1,0 +1,17 @@
+{
+  "scope": "Actual deployed browser, supplied resume, temporary private workspace; feedback is synthetic QA, not participant labels",
+  "checks": [
+    "actual_resume_uploaded",
+    "ranking_opt_in_off_by_default_and_editable",
+    "canonical_relevance_scores_visible_without_eligibility_promotion",
+    "feedback_saved_by_visible_form",
+    "saved_feedback_restored_after_full_reload",
+    "resume_match_count_preserved_after_reload",
+    "mobile_has_no_horizontal_overflow"
+  ],
+  "fetchedCount": 73,
+  "scoredReviewRoles": 50,
+  "resumeMatchCountBeforeReload": 9,
+  "resumeMatchCountAfterReload": 9,
+  "cleanup": 200
+}

@@ -62,12 +62,15 @@ Shared Neon Checkpoints + FAISS IndexFlatIP
 Hosted LLM
 Hosted AI required in production
 AICTE excluded
+Figure 1. Deployed workflow. Relevance scores cover eligible and review-needed roles; only eligible, risk-cleared roles enter generation. Review
+scores do not authorize a packet or application.
 A bounded, human-in-the-loop agent workflow retrieves opportunities from authorized sources, checks eligibility and risk, ranks
 evidence of fit, and generates claim-audited application packets. Applications remain manual student actions.
 Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan | Instructors: Venkata Gopal E, Mahfooz Ali | 3 December 2026
 Design hypothesis: students may spend substantial time finding internships and checking eligibility across fragmented sources. The team has
 not yet validated the prevalence or size of this problem through student research. InternIQ addresses the following engineering risks:
 InternIQ / Team HumanBot / 3 December 2026                                      1 / 5
+
 INTERNIQ TECHNICAL REPORT
 GUARDRAILS, EDGE CASES, EXCEPTIONS & FAILURE HANDLING
 3. Guardrails, Edge Cases, Exceptions & Failure Handling
@@ -182,6 +185,7 @@ remains unverified.
 Live agent: 73 postings from ten boards and keyword
 search; nine skill candidates with eligibility review.
 InternIQ / Team HumanBot / 3 December 2026                                      2 / 5
+
 INTERNIQ TECHNICAL REPORT
 TEST SET COVERAGE & EVALUATION METRICS
 5. Test Set Coverage (Standard, Edge, Adversarial & Injected Failure Scenarios)
@@ -276,12 +280,12 @@ Satisfaction
 Pending Real Study (R04)
 Requires 5–10 consenting students +
 independent reviewers
-572
-572
-572
-76
-76
-76
+576
+576
+576
+78
+78
+78
 2026-12-03
 current modules
 Factual Claim
@@ -293,6 +297,7 @@ alone: 70%, target not met.
 Evidence boundary: Earlier hosted acceptance passed 17 checks using synthetic applicants and manual test opportunities. This verifies the
 integration, not real student benefit. Earlier Ollama receipts remain historical.
 InternIQ / Team HumanBot / 3 December 2026                                      3 / 5
+
 INTERNIQ TECHNICAL REPORT
 TEAM CONTRIBUTIONS, AI DISCLOSURES & OPEN BOUNDARIES
 7.
@@ -385,13 +390,13 @@ proof, .github/workflows/retention.yml , built route
 test
 Local/Neon checkpoint adapters
 Himalayas query search enabled; collecting
-76
+78
 tools/eligibility.py
 tools/ranker.py
 factual claim audit gate
 Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and
 preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.
-Current verification: 572 Python tests and 76 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic
+Current verification: 576 Python tests and 78 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic
 workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes
 remain unmeasured.
 AI-use disclosure: This revision uses OpenAI Codex for code review, implementation, tests and editorial correction. Repository artifacts support
@@ -402,6 +407,7 @@ Runtime secrets are configured. Manual retention and persistent
 maintenance passed; automatic daily scheduler events remain
 unobserved. Monitor Vercel quotas and transient provider failures.
 InternIQ / Team HumanBot / 3 December 2026                                      4 / 5
+
 Veriﬁcation record and references
 InternIQ, Team HumanBot
 Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
@@ -410,18 +416,20 @@ Computer Science & Engineering
 Agentic AI (AI-IA), academic year 2026
 Instructors: Venkata Gopal E and Mahfooz Ali
 Scope of this revision, 3 December 2026
-Runtime revision 0749bed (owned-feedback integration revision) is deployed on Vercel production. Documentation and
-evidence are updated separately. The originals remain unchanged. 572 Python tests, 76 frontend tests and 27 combined
-checks passed. TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency
-audits are historical evidence.
-Linux packaging: Historical Linux CPU-image checks remain archived. Current source tests were executed on Python 3.11
-macOS. Vercel builds the AMD64 service image during deployment.
+Runtime revision a01415b (review-score and currency-safety revision) is deployed on Vercel production. Documentation and
+evidence are updated separately. The originals remain unchanged. 576 Python tests and 78 frontend tests passed. TypeScript
+and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are historical evidence.
+Linux veriﬁcation: Native Ubuntu 24.04 AMD64 GitHub CI passed all 576 Python tests with Python 3.11.15 and the hash-
+pinned CPU dependency set. This is source-test evidence; Vercel container acceptance is reported separately. CI evidence:
+[8].
 Evidence and boundaries
-Historical operational checks used actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic
-data. A separate actual Gemini-backed combined run passed 28 checks. Browser review covered proﬁle conﬁrmation, claim
-edits, approval, preparation and reload; keyboard and responsive checks passed. Earlier hosted acceptance passed 17 checks
-against real Vercel, Gemini and Neon; release-speciﬁc checks are recorded separately. Automatic hosted maintenance deleted
-an expired synthetic workspace. Daily scheduler events have not yet been observed.
+Review-score hosted acceptance passed 22 checks with synthetic applicants and opportunities: actual Gemini generation,
+private feedback, claim edits, approval, exactly-once records, isolation, interview preparation, retention and deletion. The
+conﬁgured Gemini 3.5 Flash-Lite alternate was observed in serving metadata after a transient provider response. Earlier local
+27/28-check receipts remain historical. The actual-resume browser check preserved nine skill matches after reload, restored
+feedback and passed mobile layout; its workspace was deleted. The ﬁnal currency revision also passed 22 functional checks;
+one HTTP cleanup failed and its exact synthetic workspace was erased through scoped recovery. That receipt retains
+failed_cleanup. Daily scheduler events remain unobserved.
 Two real goal-speciﬁc Gemini search graphs used conﬁgured Greenhouse and Lever feeds, including one bounded re-plan. A
 later actual-resume run retrieved 73 postings across ten employer boards and Himalayas search, and displayed nine skills-
 based candidates with eligibility reasons. The parser extracted graduation year 2029 from the education table. No live eligible-
@@ -449,5 +457,6 @@ References
 [5] Google, Gemini OpenAI compatibility.
 [6] Node.js, Node 22 HTTPS request options.
 [7] Himalayas, Remote Jobs API and API terms.
+[8] Team HumanBot, InternIQ regression checks, GitHub Actions run 47156105711, Dec. 3, 2026.
 All accessed 3 December 2026. Technical checks do not constitute legal certiﬁcation.
 InternIQ / Team HumanBot / 3 December 2026                                      5 / 5

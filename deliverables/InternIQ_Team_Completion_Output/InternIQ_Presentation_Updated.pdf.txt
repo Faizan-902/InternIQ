@@ -12,12 +12,13 @@ Eligibility Fixture Accuracy
 Unsupported Claims Audited
 Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan
 S-VYASA University × NST • Course: Agentic AI (AI-IA) • Slide 1 / 8
-572
-572
-76
-76
+576
+576
+78
+78
 A bounded, human-in-the-loop agent workflow combines authorized discovery, deterministic eligibility, transparent ranking and claim-audited drafts. The website requires explicit review;
 application submission remains a manual student action.
+
 1. PROBLEM STATEMENT
 InternIQ
 Key Friction Points
@@ -44,6 +45,7 @@ Slide 2 / 8
 Implemented Safety Controls
 Internship Search Problems to Validate
 The design addresses fragmented sources, uncertain eligibility and unsupported application claims. Student research remains pending.
+
 2. PRODUCTION ARCHITECTURE
 InternIQ
 Reconciled Stack: Next.js 15 + FastAPI + Durable Worker + LangGraph
@@ -94,6 +96,7 @@ Vercel frontend, private Python API, durable worker and Neon are deployed
 Authorized redirects yield candidate URLs. Exact ATS links
 can corroborate a posting; employer identity remains
 unverified.
+
 3. SCOPE ALIGNMENT (R05)
 InternIQ
 Implemented Capabilities vs. Explicitly Deferred Scope
@@ -131,9 +134,10 @@ approved vs. applied confirmation events
 Strictly Out of Scope: Automated application form submission, CAPTCHA bypass,
 unauthorized scraping
 Slide 4 / 8
-76
+78
 AICTE excluded
 Local and hosted checks cover implemented contracts; participant evidence remains pending
+
 4. EVALUATION METRICS & TEST COVERAGE
 InternIQ
 Verified Post-Integration Software Results (
@@ -183,16 +187,17 @@ Honesty Boundary: High fixture numbers validate software guardrails and determin
 remain uncollected and are NOT substituted by synthetic numbers.
 Full raw artifact outputs preserved in `eval/results/` & `docs/production-agent/evidence/`
 Slide 5 / 8
-572
-572
-76
-76
+576
+576
+78
+78
 Dec 3
 current modules
 20/20 tasks; recovery 7/10; safe escalation 3/10
 Earlier Read-Only ATS Probe:
 Earlier Neon
 Claim Grounding
+
 InternIQ
 Team HumanBot — Division of Delivery
 Samriddhi Raj
@@ -230,6 +235,7 @@ Local/Neon checkpoint adapters
 factual claim audit gate
 Assigned responsibilities; individual contributions await team confirmation
 5. TEAM RESPONSIBILITIES
+
 6. GOVERNANCE, AI DISCLOSURE & OPEN GATES
 InternIQ
 AI-Use Disclosure & Genuine Remaining External Work
@@ -250,6 +256,7 @@ contributions and full AI-use disclosures.
 Deployed: Private API, Singapore worker and shared Neon storage. Himalayas enables
 keyword search. Hosting quotas and transient errors remain operational limits. Real
 participant research is pending.
+
 SUMMARY
 InternIQ
 Thank You
@@ -261,7 +268,7 @@ Team HumanBot: Samriddhi Raj • Sadiqua Parween • Mohd Faizan Khan
 Slide 8 / 8
 5-Page Updated Report
 InternIQ_Report_Updated.pdf
-572 Python + 76 frontend tests pass. Runtime is
+576 Python + 78 frontend tests pass. Runtime is
 deployed on Vercel.
 22 hosted checks pass. Applications stay manual.
 Participant research remains pending.

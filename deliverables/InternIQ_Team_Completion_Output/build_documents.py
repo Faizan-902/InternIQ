@@ -75,6 +75,7 @@ def correct(asset, output, deck=False):
             ("Zero-Hallucination Claim", "Factual Claim"), ("zero-hallucination gate", "factual claim audit gate")]:
             replace(page, old, new)
     if not deck:
+        block(doc[0], (45, 625, 583, 667), "Figure 1. Deployed workflow. Relevance scores cover eligible and review-needed roles; only eligible, risk-cleared roles enter generation. Review scores do not authorize a packet or application.", 8.2, fontname="HBReview")
         block(doc[0], (34.5, 84, 577, 121), "A bounded, human-in-the-loop agent workflow retrieves opportunities from authorized sources, checks eligibility and risk, ranks evidence of fit, and generates claim-audited application packets. Applications remain manual student actions.", 9.1)
         block(doc[0], (42, 127, 577, 149), "Team HumanBot: Samriddhi Raj, Sadiqua Parween, Mohd Faizan Khan | Instructors: Venkata Gopal E, Mahfooz Ali | 3 December 2026", 7.5)
         block(doc[0], (34.5, 178.3, 563, 213),
@@ -106,12 +107,12 @@ def correct(asset, output, deck=False):
         S-VYASA University x Newton School of Technology<br>Computer Science &amp; Engineering<br>
         Agentic AI (AI-IA), academic year 2026<br>Instructors: Venkata Gopal E and Mahfooz Ali</p>
         <h2>Scope of this revision, 3 December 2026</h2>
-        <p>Runtime revision <b>0749bed</b> (owned-feedback integration revision) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
-        {DATA['python_passed']} Python tests, {DATA['web_passed']} frontend tests and {DATA['combined_passed']} combined checks passed.
+        <p>Runtime revision <b>{html.escape(DATA.get("runtime_revision", "unknown"))}</b> (review-score and currency-safety revision) is deployed on Vercel production. Documentation and evidence are updated separately. The originals remain unchanged.
+        {DATA['python_passed']} Python tests and {DATA['web_passed']} frontend tests passed.
         TypeScript and ESLint passed. Vercel builds the deployed frontend and Python service. Earlier dependency audits are historical evidence.</p>
-        <p><b>Linux packaging:</b> {linux}</p>
+        <p><b>Linux verification:</b> {linux} CI evidence: [8].</p>
         <h2>Evidence and boundaries</h2>
-        <p>Historical operational checks used actual local Next.js, Python, a durable worker and disposable PostgreSQL with synthetic data. A separate actual Gemini-backed combined run passed 28 checks. Browser review covered profile confirmation, claim edits, approval, preparation and reload; keyboard and responsive checks passed. Earlier hosted acceptance passed 17 checks against real Vercel, Gemini and Neon; release-specific checks are recorded separately. Automatic hosted maintenance deleted an expired synthetic workspace. Daily scheduler events have not yet been observed.</p>
+        <p>Review-score hosted acceptance passed 22 checks with synthetic applicants and opportunities: actual Gemini generation, private feedback, claim edits, approval, exactly-once records, isolation, interview preparation, retention and deletion. The configured Gemini 3.5 Flash-Lite alternate was observed in serving metadata after a transient provider response. Earlier local 27/28-check receipts remain historical. The actual-resume browser check preserved nine skill matches after reload, restored feedback and passed mobile layout; its workspace was deleted. The final currency revision also passed 22 functional checks; one HTTP cleanup failed and its exact synthetic workspace was erased through scoped recovery. That receipt retains failed_cleanup. Daily scheduler events remain unobserved.</p>
         <p>Two real goal-specific Gemini search graphs used configured Greenhouse and Lever feeds, including one bounded re-plan. A later actual-resume run retrieved 73 postings across ten employer boards and Himalayas search, and displayed nine skills-based candidates with eligibility reasons. The parser extracted graduation year 2029 from the education table. No live eligible-packet success, universal search coverage or employer legitimacy is claimed. Adzuna is disabled. Himalayas adds public keyword search with country, timezone, internship, quota and expiry controls. Apply URLs are preserved and Himalayas is visibly attributed.</p>
         <p>Source checks distinguish ATS availability, matching application URLs and public posting backlinks. Backlinks do not establish employer legitimacy or domain ownership.
         HTTPS transport validates every DNS answer, pins connections and revalidates redirects within time and size bounds. Private feedback supports opt-in, uncalibrated weight adjustment. Human approval remains mandatory. Shared SQL blocks closed-workspace access; separate-host vector erasure uses bounded periodic sweeps.</p>
@@ -129,7 +130,7 @@ def correct(asset, output, deck=False):
         [4] OWASP, <a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">SSRF Prevention Cheat Sheet</a>.<br>
         [5] Google, <a href="https://ai.google.dev/gemini-api/docs/openai">Gemini OpenAI compatibility</a>.<br>
         [6] Node.js, <a href="https://raw.githubusercontent.com/nodejs/node/v22.21.1/doc/api/https.md">Node 22 HTTPS request options</a>.<br>
-        [7] Himalayas, <a href="https://himalayas.app/api">Remote Jobs API</a> and <a href="https://himalayas.app/terms">API terms</a>.<br>All accessed 3 December 2026. Technical checks do not constitute legal certification.</p>"""
+        [7] Himalayas, <a href="https://himalayas.app/api">Remote Jobs API</a> and <a href="https://himalayas.app/terms">API terms</a>.<br>[8] Team HumanBot, <a href="https://github.com/Faizan-902/InternIQ/actions/runs/47156105711">InternIQ regression checks, GitHub Actions run 47156105711</a>, Dec. 3, 2026.<br>All accessed 3 December 2026. Technical checks do not constitute legal certification.</p>"""
         spare, scale = page.insert_htmlbox(pdf.Rect(44, 35, 552, 795), content, css="body{font-family:Arial,sans-serif;font-size:9pt;line-height:1.2;color:#15243a}h1{font-size:19pt;color:#12326b}h2{font-size:10.5pt;margin:10pt 0 4pt}p{margin:0 0 7pt}a{color:#174fa3}", scale_low=1)
         if spare < 0 or scale != 1:
             raise ValueError("Verification appendix overflow")
@@ -187,6 +188,7 @@ def correct(asset, output, deck=False):
         if empty: page.apply_redactions(images=0, graphics=1)
     if not deck:
         refs = {"Job Board API": "https://docs.greenhouse.io/job-board.html", "Postings API documentation": "https://github.com/lever/postings-api", "LangGraph persistence": "https://docs.langchain.com/oss/python/langgraph/persistence", "SSRF Prevention Cheat Sheet": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html", "Gemini OpenAI compatibility": "https://ai.google.dev/gemini-api/docs/openai", "Node 22 HTTPS request options": "https://raw.githubusercontent.com/nodejs/node/v22.21.1/doc/api/https.md"}
+        refs.update({"Remote Jobs API": "https://himalayas.app/api", "API terms": "https://himalayas.app/terms", "InternIQ regression checks, GitHub Actions run 47156105711": "https://github.com/Faizan-902/InternIQ/actions/runs/47156105711"})
         for label, url in refs.items():
             for rect in doc[-1].search_for(label): doc[-1].insert_link({"kind": pdf.LINK_URI, "from": rect, "uri": url})
     doc.save(ROOT / output, garbage=4, deflate=True)

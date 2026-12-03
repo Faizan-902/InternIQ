@@ -30,3 +30,11 @@ Final runtime verification: revision `1d760c8` passed 17 hosted checks; both syn
 Feedback-release refresh: 572 Python tests and 76 frontend tests pass; the backend passed 22 hosted checks with synthetic workspaces. Optional private feedback, explicit weight-adjustment opt-in, export/deletion and source-owned checkpoint checks are implemented. Saved-result restoration and a bounded thirty-second deletion transport allowance address browser findings. The report and all slides were rebuilt and visually inspected; no participant measurements or independent labels were created.
 
 Persistence metadata correction: work mode, availability, posting/check times and stipend metadata now survive the saved-result schema, preserving remote-India résumé matching after reload. Dark-action hover contrast and narrow-panel source-identifier wrapping were corrected after visual review.
+
+Final review-score and CI refresh: counts are 574 Python and 78 frontend tests, with a successful native Linux CI run and a fresh 22-check hosted run. Figure 1 now explicitly distinguishes relevance scores from eligibility required for generation. Review scores preserve UNKNOWN status; expired and risky roles remain excluded. The latest actual-resume browser check passed score display, feedback save/reload, stable match count, mobile layout and cleanup. The model-alternate invocation is now observed rather than inferred. Reference [8] links the immutable CI run.
+
+Final currency-safety increment: non-INR stipends remain UNKNOWN under an INR hard minimum; no exchange rate is invented. Two regression cases added; 576 local Python tests passed. Earlier hosted/browser receipts are explicitly revision-scoped.
+
+Latest native Linux CI verified revision a01415b: 576 Python and 78 frontend tests, typecheck, lint, production build and fixture gates passed. CI reference [8] updated to actual successful run 47156105711.
+
+Final hosted recheck: 22 functional checks passed; one HTTP cleanup failed. Exact synthetic workspace recovered and zero remaining records verified; failed_cleanup remains in receipt. Report appendix records this limitation separately from the earlier fully clean 22-check receipt.

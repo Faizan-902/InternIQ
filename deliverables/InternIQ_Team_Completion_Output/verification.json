@@ -1,7 +1,8 @@
 {
-  "python_passed": 572,
-  "web_passed": 76,
+  "python_passed": 576,
+  "web_passed": 78,
   "combined_passed": 27,
-  "linux_status": "Historical Linux CPU-image checks remain archived. Current source tests were executed on Python 3.11 macOS. Vercel builds the AMD64 service image during deployment.",
-  "hosted_passed": 22
+  "linux_status": "Native Ubuntu 24.04 AMD64 GitHub CI passed all 576 Python tests with Python 3.11.15 and the hash-pinned CPU dependency set. This is source-test evidence; Vercel container acceptance is reported separately.",
+  "hosted_passed": 22,
+  "runtime_revision": "a01415b"
 }

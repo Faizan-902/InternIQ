@@ -1,0 +1,19 @@
+{
+  "tool": "pip-audit 2.10.1",
+  "observed_at": "2026-12-03T16:45:48.320050+00:00",
+  "local_environment": {
+    "packages": 105,
+    "known_vulnerabilities": 0,
+    "skipped": 0
+  },
+  "linux_amd64_lock": {
+    "entries": 106,
+    "audited": 105,
+    "known_vulnerabilities": 0,
+    "skipped": [
+      "torch 2.15.0+cpu: distribution version not found in PyPI advisory lookup"
+    ]
+  },
+  "torch_upstream": "The macOS environment audit includes torch 2.15.0; this does not audit the separate CPU wheel binary. The CPU distribution remains hash-pinned from the official PyTorch index.",
+  "limits": "Advisory coverage and package integrity do not establish complete application security."
+}

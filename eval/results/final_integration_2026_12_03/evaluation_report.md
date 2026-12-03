@@ -1,6 +1,6 @@
 # InternIQ evaluation and verification results
 
-Executed: 2026-12-03T15:43:26.904906+00:00 UTC. Ranker: ranker_v2.
+Executed: 2026-12-03T16:54:37.424472+00:00 UTC. Ranker: ranker_v2.
 Reference date: 2026-11-15. Original corpus: 42 constructed/labelled fixture opportunities.
 These are executed software/fixture results. No user interview, independent human labelling, live source authorization, or student time-saving result is claimed.
 
@@ -98,7 +98,7 @@ The Ollama adapter generates complete JSON bullets and a cover letter from suppl
 
 ## Reproducibility
 
-Git base: 1d760c80abaa827fde4500de945a201a2dca1a28; working tree dirty: True. Source fingerprint: 9074c3d9817c58197164fb54d752f4a46318460c5779588861608fe4f08ee547.
+Git base: a01415bad4811d453f2ad083c6098b5ac59b4be5; working tree dirty: True. Source fingerprint: 347a80e2fb84d34559dd624ffdc3ff975cd2b7c37ef1f48cd521a0e71b9de4cc.
 Embedding: sentence-transformers/all-MiniLM-L6-v2 at immutable revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41; actual backend: sentence-transformers/all-MiniLM-L6-v2.
 runtime_manifest.json freezes source/dataset hashes, installed versions, preprocessing, weight and normalization policy, CPU device and prompt version. requirements.lock.txt captures the verified platform's exact environment. Model weights remain a separate pinned cache artifact.
 

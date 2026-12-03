@@ -3,12 +3,12 @@
     {
       "file": "InternIQ_Report_Updated.pdf",
       "pages": 5,
-      "sha256": "f1333e656fc29b4e9abe614f1359c5e8e9baa6a300469c84ced7fbf9ba367b5d"
+      "sha256": "cb8498b9342953b982cadf6bfa29027e7039ba9f088887c37dbd87a433c3e44d"
     },
     {
       "file": "InternIQ_Presentation_Updated.pdf",
       "pages": 8,
-      "sha256": "c38c2b09b730a5a3382608fd154564322bdf3b1a50d803d71aa52775c21bfd36"
+      "sha256": "7df31c9a7beb9a1c4b8b1281baba81a79a69ee3228f6949d6f6cd8395d120910"
     }
   ],
   "edits": [
@@ -65,32 +65,32 @@
     {
       "page": 3,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 3,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 3,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 3,
@@ -120,17 +120,17 @@
     {
       "page": 4,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 4,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 4,
@@ -149,6 +149,10 @@
     },
     {
       "page": 1,
+      "replacement_block": "Figure 1. Deployed workflow. Relevance scores cover eligible and review-needed roles; only eligible, risk-cleared roles enter generation. Review scores do not authorize a packet or application."
+    },
+    {
+      "page": 1,
       "replacement_block": "A bounded, human-in-the-loop agent workflow retrieves opportunities from authorized sources, checks eligibility and risk, ranks evidence of fit, and generates claim-audited application packets. Applications remain manual student actions."
     },
     {
@@ -161,7 +165,7 @@
     },
     {
       "page": 4,
-      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 572 Python tests and 76 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes remain unmeasured."
+      "replacement_block": "Runtime AI roles: Actual Gemini checks cover consented resume extraction, configured-source planning, independently audited drafting and preparation. Production blocks silent deterministic fallback. Explicit development mode retains rules and test adapters.\n\nCurrent verification: 576 Python tests and 78 frontend tests pass. Current backend acceptance passed 22 hosted checks with synthetic workspaces, including feedback persistence, isolation, export and deletion. Earlier provider failures remain recorded. Participant outcomes remain unmeasured."
     },
     {
       "page": 4,
@@ -234,22 +238,22 @@
     {
       "page": 1,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 1,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 1,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 1,
@@ -284,7 +288,7 @@
     {
       "page": 4,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 4,
@@ -294,22 +298,22 @@
     {
       "page": 5,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 5,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 5,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 5,
@@ -339,12 +343,12 @@
     {
       "page": 8,
       "old": "490",
-      "new": "572"
+      "new": "576"
     },
     {
       "page": 8,
       "old": "54",
-      "new": "76"
+      "new": "78"
     },
     {
       "page": 8,
@@ -421,7 +425,7 @@
     },
     {
       "page": 8,
-      "replacement_block": "572 Python + 76 frontend tests pass. Runtime is deployed on Vercel."
+      "replacement_block": "576 Python + 78 frontend tests pass. Runtime is deployed on Vercel."
     },
     {
       "page": 8,

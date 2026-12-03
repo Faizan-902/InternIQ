@@ -6,7 +6,7 @@ Implements the report's FR-10 and episodic-memory feedback requirement through t
 
 Discovery details provide an optional assessment (good match, poor match or irrelevant) and a reason of at most 500 characters. Saving is an explicit user action. The next visit restores the latest saved assessment. The Profile option to use feedback-adjusted weights is off by default; changing it requires profile reconfirmation through the existing workflow. Hard eligibility, risk and approval rules always remain mandatory.
 
-The canonical graph's eligible-result ranker may use feedback only when opted in. Review-only results do not become eligible. Effective weights and score factors remain inspectable. The adjustment is a bounded, uncalibrated heuristic: skill mentions in reasons increase the skill factor; positive role/domain mentions increase semantic weight. A reason without those signals does not change weights. No model, demographic inference or hidden preference overwrite is involved. This heuristic is not a demonstrated quality improvement.
+The canonical graph's relevance ranker may use feedback only when opted in. Review-needed roles can receive relevance scores, but only eligible, risk-cleared IDs enter draft generation. Effective weights and score factors remain inspectable. The adjustment is a bounded, uncalibrated heuristic: skill mentions in reasons increase the skill factor; positive role/domain mentions increase semantic weight. A reason without those signals does not change weights. No model, demographic inference or hidden preference overwrite is involved. This heuristic is not a demonstrated quality improvement.
 
 ## Contracts and ownership
 

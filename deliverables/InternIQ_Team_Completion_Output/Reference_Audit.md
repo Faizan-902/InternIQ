@@ -20,3 +20,5 @@ The current short report does not reproduce the earlier long report's legal refe
 CPU packaging and deployment details are supported by the official uv/PyTorch and Vercel sources linked in `../../deployment/README.md`. Source receipts establish scoped Greenhouse/Lever read-only graph execution, not universal search or employer legitimacy.
 
 Fallback model verification: [Google Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) documents the model identifier and structured-output capability. A real structured-output call succeeded. Gemini 2.5 Flash-Lite returned access-unavailable and is not configured.
+
+[8] Team HumanBot, [regression check run 47156105711](https://github.com/Faizan-902/InternIQ/actions/runs/47156105711), 3 December 2026. The push-triggered native Linux run passed 576 Python tests, 78 frontend tests, fixture software gates, typecheck, lint, npm audit and the production build. This supports software execution counts, not real participant outcomes or the full-recovery target. The first workflow definition was rejected for an unavailable job-scope context; the corrected run is recorded separately.
